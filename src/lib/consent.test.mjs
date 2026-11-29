@@ -70,10 +70,11 @@ test('nazwy cookies do usunięcia po wycofaniu zgody (GA: _ga, _ga_<ID>, _gid, _
   assert.deepEqual(metaCookieNames(undefined), [])
 })
 
-test('wersja zgody 3: zapisy ze starą wersją (v1, v2) = brak zgody, ponowne pytanie; domyślnie oba marketingowe wyłączone', () => {
-  assert.equal(CONSENT_VERSION, 3)
+test('wersja zgody 4: zapisy ze starą wersją (v1, v2) = brak zgody, ponowne pytanie; domyślnie oba marketingowe wyłączone', () => {
+  assert.equal(CONSENT_VERSION, 4)
   for (const old of [JSON.stringify({ v: 1, analytics: true, marketing: true, ts: NOW }), JSON.stringify({ v: 2, analytics: true, marketing: true, ts: NOW }),
-    JSON.stringify({ v: 2, analytics: true, attribution: true, ads: true, ts: NOW })]) {
+    JSON.stringify({ v: 2, analytics: true, attribution: true, ads: true, ts: NOW }),
+    JSON.stringify({ v: 3, analytics: true, attribution: true, ads: true, ts: NOW })]) {
     assert.equal(parseConsent(old, NOW + 1000), null)
     const s = readStoredConsent({ getItem: () => old, setItem() {} }, NOW + 1000)
     assert.equal(s, null)
@@ -92,7 +93,7 @@ test('rozłączność zgód: attribution (UTM) bez ads i odwrotnie; brak wyboru 
   assert.equal(attributionAllowed(adsOnly), false); assert.equal(adsAllowed(adsOnly), true)
   // parse zachowuje oba klucze niezależnie
   assert.deepEqual(parseConsent(serializeConsent(adsOnly), NOW + 1000), adsOnly)
-  assert.equal(parseConsent(JSON.stringify({ v: 3, analytics: true, attribution: true, ts: NOW }), NOW), null, 'brak klucza ads = nieprawidłowy zapis')
+  assert.equal(parseConsent(JSON.stringify({ v: 4, analytics: true, attribution: true, ts: NOW }), NOW), null, 'brak klucza ads = nieprawidłowy zapis')
 })
 test('wycofanie zgody marketingowej czyści ir_attr i cookies Meta tylko w trybie Pixel; ads pozostaje rozłączne', () => {
   assert.equal(ATTRIBUTION_SESSION_KEY, 'ir_attr')
@@ -127,8 +128,10 @@ test('język po ścieżce: /de i /de/... = niemiecki, reszta (także /dekoracje)
     assert.ok(c.necessary.alwaysActive)
     assert.ok(/reklam|Werbung/.test(c.intro), 'pierwsza warstwa informuje o pomiarze reklam')
     assert.ok(!/Meta|Pixel|CAPI/i.test(c.marketing.desc), 'opis Marketingowych (UTM, dane wewnętrzne) nie wspomina o Meta/Pixel')
-    assert.ok(/Meta/.test(c.ads.name) && /Meta/.test(c.ads.desc) && c.ads.badge, 'Reklamowe = Meta, z plakietką planowane')
-    assert.ok(!/(wykorzystujemy|nutzen wir|używamy Pixel)/i.test(c.ads.desc), 'ads.desc nie opisuje niewdrożonego Pixela jako faktu')
+    assert.ok(/Meta/.test(c.ads.desc) && /Google Ireland Limited/.test(c.ads.desc) && c.ads.badge, 'Reklamowe v4 = Meta i Google (warunkowo), z plakietką')
+    assert.ok(/Jeśli korzystamy|Sofern wir/.test(c.ads.desc), 'ads.desc warunkowy: nie opisuje niewdrożonego narzędzia jako faktu')
+    assert.equal(c.ads.desc, c.ads.liveDesc, 'v4: jeden tekst dla stanu aktywnego i planowanego')
+    assert.ok(!/(wykorzystujemy|używamy Pixel)/i.test(c.ads.desc), 'ads.desc nie opisuje niewdrożonego Pixela jako faktu')
   }
   assert.ok(CONSENT_COPY.pl.marketing.desc.startsWith('pozwalają nam mierzyć skuteczność kampanii reklamowych, np. zapisując, z jakiej kampanii przyszedł użytkownik'))
   assert.equal(CONSENT_COPY.pl.privacyHref, '/rodo')
@@ -204,4 +207,59 @@ test('Meta: przy fladze OFF (domyslnie) ADS_AVAILABLE=false, ads nigdy true, wyc
   const r = applyChoice(granted, { analytics: true, attribution: false, ads: true }, NOW + 1)
   assert.equal(r.next.ads, false)
   assert.equal(r.clearMeta, false)
+})
+test('Google Ads Consent Mode za flaga NEXT_PUBLIC_GOOGLE_ADS_CONSENT: OFF = ad_* zawsze denied; ON = granted tylko przy zgodzie Reklamowe', async () => {
+  assert.equal(googleConsentArgs(makeConsent(ACCEPT_ALL, NOW)).ad_storage, 'denied')
+  const prev = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT
+  process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT = 'on'
+  try {
+    const on = await import('./consent.ts?gads-on')
+    assert.equal(on.GOOGLE_ADS_CONSENT_ENABLED, true)
+    const all = on.googleConsentArgs(on.makeConsent(on.ACCEPT_ALL, NOW))
+    assert.deepEqual(all, { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' })
+    const noAds = on.googleConsentArgs(on.makeConsent({ analytics: true, attribution: true, ads: false }, NOW))
+    assert.deepEqual([noAds.analytics_storage, noAds.ad_storage, noAds.ad_user_data, noAds.ad_personalization], ['granted', 'denied', 'denied', 'denied'])
+    assert.equal(on.googleConsentArgs(null).ad_storage, 'denied')
+    assert.equal(on.googleConsentArgs(on.makeConsent({ analytics: false, attribution: false, ads: true }, NOW)).analytics_storage, 'denied')
+  } finally {
+    if (prev === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT; else process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT = prev
+  }
+})
+
+test('v5 zgody za flaga NEXT_PUBLIC_GOOGLE_ADS_CONSENT: OFF = wersja 4 i teksty bez zmian; ON = wersja 5, Reklamowe z Google Ads i cookies _gcl_*, zdanie o modelu konwersji, ads dostepne', async () => {
+  const offCopy = JSON.stringify(CONSENT_COPY)
+  assert.equal(CONSENT_VERSION, 4)
+  assert.ok(!offCopy.includes('_gcl_aw'))
+  assert.ok(!offCopy.includes('model konwersji'))
+  const prev = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT
+  process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT = 'on'
+  try {
+    const c = await import('./consent.ts?v5-on')
+    const copy = await import('./consentCopy.ts?v5-on')
+    assert.equal(c.CONSENT_VERSION, 5)
+    assert.equal(c.ADS_AVAILABLE, true)
+    assert.equal(c.makeConsent(c.ACCEPT_ALL, NOW).v, 5)
+    assert.equal(c.makeConsent(c.ACCEPT_ALL, NOW).ads, true)
+    // zapis z v4 = ponowne pytanie
+    assert.equal(c.parseConsent(JSON.stringify({ v: 4, analytics: true, attribution: true, ads: false, ts: NOW }), NOW), null)
+    for (const l of ['pl', 'de']) {
+      assert.match(copy.CONSENT_COPY[l].ads.liveDesc, /_gcl_aw, _gcl_au/)
+      assert.match(copy.CONSENT_COPY[l].ads.liveDesc, /Google/)
+      assert.match(copy.CONSENT_COPY[l].ads.liveDesc, /Meta/)
+      assert.match(copy.CONSENT_COPY[l].analytics.desc, /Google Ads/)
+    }
+    assert.deepEqual(c.googleAdsCookieNames('_gcl_aw=GCL.1.x; _gcl_au=1.1.2; _ga=GA1.1; _fbp=fb.1; _gcl_aw_xyz=1; sid=1'), ['_gcl_aw', '_gcl_au', '_gcl_aw_xyz'])
+  } finally {
+    if (prev === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT; else process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT = prev
+  }
+})
+
+test('kasowanie cookies: kandydaci domen obejmuja .investrent.com.pl dla www.investrent.com.pl (cookies Google na domenie nadrzednej)', async () => {
+  const { cookieDomainCandidates } = await import('./consent.ts')
+  const d = cookieDomainCandidates('www.investrent.com.pl')
+  assert.ok(d.includes('www.investrent.com.pl'))
+  assert.ok(d.includes('.investrent.com.pl'))
+  assert.ok(d.includes('investrent.com.pl'))
+  assert.deepEqual(cookieDomainCandidates('localhost'), [])
+  assert.deepEqual(cookieDomainCandidates('investrent.com.pl').includes('.investrent.com.pl'), true)
 })

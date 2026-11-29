@@ -25,3 +25,20 @@ export const WYCENA_LAYOUT_V4_ACTIVE: boolean = WYCENA_LAYOUT_V4_FLAG && MARKET_
 /** wynik_v2 (makieta 3, 09.11.2026): dwa osobne bloki cen (oferty / sprzedane), ramka roznicy, stale zastrzezenie. Wartosci: "on" = dla wszystkich, "ab" = test A/B 50/50 losowany przy wejsciu na strone (bez cookies i storage). Dziala WYLACZNIE razem z aktywnym ukladem v4. */
 export const WYCENA_RESULT_V2_MODE: 'on' | 'ab' | 'off' = process.env.NEXT_PUBLIC_WYCENA_RESULT_V2 === 'on' ? 'on' : process.env.NEXT_PUBLIC_WYCENA_RESULT_V2 === 'ab' ? 'ab' : 'off'
 export const WYCENA_RESULT_V2_ELIGIBLE: boolean = WYCENA_RESULT_V2_MODE !== 'off' && WYCENA_LAYOUT_V4_ACTIVE
+
+/** Ekran 1 v4 (makieta E1i, 11.11.2026): "on" = wariant B (4 pola: metraz, miejscowosc, pokoje, pietro) dla wszystkich; "ab" = test A (2 pola) / B (4 pola) 50/50 losowany przy wejsciu (pamiec strony, bez cookies i storage). Dziala WYLACZNIE razem z aktywnym ukladem v4. */
+export const WYCENA_SCREEN1_V4_MODE: 'on' | 'ab' | 'off' = process.env.NEXT_PUBLIC_WYCENA_SCREEN1_V4 === 'on' ? 'on' : process.env.NEXT_PUBLIC_WYCENA_SCREEN1_V4 === 'ab' ? 'ab' : 'off'
+export const WYCENA_SCREEN1_V4_ELIGIBLE: boolean = WYCENA_SCREEN1_V4_MODE !== 'off' && WYCENA_LAYOUT_V4_ACTIVE
+// Wynik v4f (makieta v4f, Daniel 11.11.2026): dwa kafle (transakcje, oferty), zawezanie, trend, szczegoly. Dziala tylko przy aktywnym ukladzie v4 i gdy backend zwroci pole v4 (PUBLIC_MARKET_CARD_V4_ENABLED); inaczej dotychczasowa karta.
+export const WYCENA_RESULT_V4F_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_RESULT_V4F === 'on'
+export const WYCENA_RESULT_V4F_ELIGIBLE: boolean = WYCENA_RESULT_V4F_FLAG && WYCENA_LAYOUT_V4_ACTIVE
+
+/** Spojny modul zdarzen lejka (wycenaFunnelEvents.ts): Meta custom events WycenaStart/WycenaWynik (tylko po zgodzie Reklamowych, bez PII) + wariant A/B w custom_data Lead i parametrach GA4. OFF = zero zmian. */
+export const WYCENA_FUNNEL_EVENTS_V2: boolean = process.env.NEXT_PUBLIC_WYCENA_FUNNEL_EVENTS_V2 === 'on'
+
+/** Urzadzenie (mobile|tablet|desktop z szerokosci okna) w kroku licznika lejka; wymaga migracji CRM #2790 i FUNNEL_DEVICE_ENABLED w CRM. OFF = brak pola device. */
+export const WYCENA_FUNNEL_DEVICE_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_FUNNEL_DEVICE === 'on'
+/** Krok contact_click (klikniecie tel/WhatsApp na /wycena i /sprzedaj-z-investrent); wymaga migracji CRM #2791 i FUNNEL_CONTACT_CLICK_ENABLED w CRM. OFF = brak wywolan. */
+export const WYCENA_CONTACT_CLICK_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_CONTACT_CLICK === 'on'
+/** Nowy gotowy tekst WhatsApp kalkulatora (zatwierdzony przez Daniela 19.11.2026); CRM rozpoznaje go po rdzeniu "kalkulatora InvestRent" (CRM #2793). OFF = dotychczasowy tekst. */
+export const WYCENA_WA_TEXT_V2_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_WA_TEXT_V2 === 'on'

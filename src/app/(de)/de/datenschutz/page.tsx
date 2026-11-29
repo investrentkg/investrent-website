@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import LegalShell, { H2, H3, P, UL, LI } from '@/components/legal/LegalShell'
 import CookieTable from '@/components/legal/CookieTable'
+import { GOOGLE_ADS_CONSENT_ENABLED as GADS, GCLID_DISCLOSURE_ENABLED as GCLID_DISCLOSURE } from '@/lib/consent'
 
 // Niemieckie tlumaczenie polskiej polityki prywatnosci (/rodo) + uzupelnienia
 // dla odbiorcow z Niemiec (kalkulator wyceny AI, Cloudflare Turnstile, formularze
@@ -89,12 +90,15 @@ export default function DatenschutzPage() {
       {/* COOKIES (09.10.2026): tekst Prawnika DOSLOWNIE - _wspolne_pliki\prawnik_baner_zgod_cookies_PL_DE_2026_10_09.md pkt 6 (DE). Zmieniac razem z /rodo (czesc "Hosting i techniczne udostepnianie strony"). Jako H3 w sekcji 3, zeby nie przenumerowywac odwolan (Abschnitt 3/8/10/11). */}
       <H3>Cookies und ähnliche Technologien</H3>
       <P>
-        Unsere Website verwendet Cookies und ähnliche Technologien zur Speicherung von Informationen auf Ihrem Endgerät. Wir unterscheiden drei Kategorien:
+        Unsere Website verwendet Cookies und ähnliche Technologien zur Speicherung von Informationen auf Ihrem Endgerät. Wir unterscheiden {GADS ? 'vier' : 'drei'} Kategorien:
       </P>
       <UL>
         <LI><strong>Notwendig</strong> — erforderlich für die ordnungsgemäße Funktion der Website (z. B. Speicherung Ihrer Auswahl im Einwilligungsbanner). Erfordern keine Einwilligung.</LI>
-        <LI><strong>Analyse</strong> — helfen uns zu verstehen, wie Sie unsere Website nutzen (z. B. Google Analytics 4). Werden nur nach erteilter Einwilligung aktiviert.</LI>
-        <LI><strong>Marketing</strong> — ermöglichen die Messung der Wirksamkeit unserer Werbekampagnen. Werden nur nach erteilter Einwilligung aktiviert. Haben Sie in die Kategorie Marketing eingewilligt, können die Angaben zu der Kampagne, über die Sie zu uns gekommen sind (UTM-Parameter sowie eine Kennzeichnung, dass der Besuch über einen Werbelink auf Facebook erfolgte), Ihrer abgesendeten Anfrage beigefügt werden, ausschließlich zur Bewertung der Wirksamkeit unserer Kampagnen; diese Angaben selbst enthalten keine personenbezogenen Daten von Ihnen.</LI>
+        <LI><strong>Analyse</strong> — helfen uns zu verstehen, wie Sie unsere Website nutzen (z. B. Google Analytics 4). Werden nur nach erteilter Einwilligung aktiviert.{GADS && ' Die Daten aus Google Analytics speisen zudem das aggregierte Conversion-Modell von Google Ads.'}</LI>
+        <LI><strong>Marketing</strong> — ermöglichen die Messung der Wirksamkeit unserer Werbekampagnen. Werden nur nach erteilter Einwilligung aktiviert. Haben Sie in die Kategorie Marketing eingewilligt, können die Angaben zu der Kampagne, über die Sie zu uns gekommen sind (UTM-Parameter sowie eine Kennzeichnung, dass der Besuch über einen Werbelink auf Facebook oder Google erfolgte), Ihrer abgesendeten Anfrage beigefügt werden, ausschließlich zur Bewertung der Wirksamkeit unserer Kampagnen; diese Angaben selbst enthalten keine personenbezogenen Daten von Ihnen.</LI>
+        {GADS && (
+          <LI><strong>Werbung</strong> — ermöglichen uns, die Wirksamkeit und Ausrichtung unserer Werbung (Google Ads, Meta) zu messen. Mit Ihrer Einwilligung „Werbung“ kann Ihr Browser Cookies von Google (_gcl_aw und _gcl_au) und, falls wir das Meta-Pixel einsetzen, Cookies von Meta (_fbp und _fbc) speichern; Google Analytics (aktiviert durch die Einwilligung „Analyse“) erhält dann Einwilligungssignale für Werbung, mit denen Google die Wirksamkeit von Werbung messen kann. Google Ireland Limited und Meta Platforms Ireland Limited sind eigenständige Verantwortliche für diese Daten; die Daten können außerhalb des Europäischen Wirtschaftsraums übermittelt werden. {GCLID_DISCLOSURE ? ' Nach Widerruf der Einwilligung „Werbung“ löscht unsere Website in Ihrem Browser die Cookies _gcl_*, den Eintrag _gcl_ls und die im Sitzungsspeicher abgelegte Kennung (ir_gclid, ir_gclid_type). Haben Sie in „Werbung“ eingewilligt, kann die Google-Klick-ID (gclid, gbraid oder wbraid) bei Ihrer Anfrage in unserem CRM-System gespeichert werden, ausschließlich zur Erfolgsmessung unserer Werbung; wir löschen sie automatisch spätestens 90 Tage nach der Anfrage und auf Ihr Verlangen (biuro@investrent.com.pl) unverzüglich, spätestens innerhalb eines Monats. Daten, die bereits an Google übermittelt wurden, verarbeitet Google als eigenständiger Verantwortlicher nach der eigenen Datenschutzerklärung; Ihr Anliegen können Sie insoweit auch an Google richten.' : ' Nach Widerruf der Einwilligung werden die Cookies sofort gelöscht.'} Die Einwilligung ist freiwillig.</LI>
+        )}
       </UL>
       <P>
         Sie können Ihre Einwilligung bei Ihrem ersten Besuch im Einwilligungsbanner erteilen, ablehnen oder anpassen sowie Ihre Auswahl jederzeit später über die Einstellungen ändern. Ihre Wahl wird 12 Monate lang gespeichert; danach fragen wir erneut. Eine Beschreibung der einzelnen Kategorien finden Sie im Einwilligungspanel.
@@ -206,6 +210,7 @@ export default function DatenschutzPage() {
         <LI>Apify und Bright Data – Abruf öffentlich zugänglicher Immobilienanzeigen von Portalen sowie Bildbearbeitungsdienste für Objektfotos;</LI>
         <LI>Cloudflare, Inc. (USA) – Schutz vor automatisierten Zugriffen (Turnstile, nur auf der polnischsprachigen Rechner-Seite);</LI>
         <LI>Meta Platforms Ireland Limited (Irland) – Kontaktformulare auf Facebook/Instagram sowie, soweit Sie uns Ihre Einwilligung erteilt haben, Kontaktaufnahme über WhatsApp (WhatsApp Business);</LI>
+        {GADS && <LI>Google Ireland Limited (Irland) – nach Ihrer Einwilligung „Werbung“: Cookies _gcl_aw und _gcl_au, ein Eintrag im Browserspeicher (localStorage) _gcl_ls sowie Einwilligungssignale für Werbung in Google Analytics zur Messung der Wirksamkeit von Google-Ads-Werbung (eigenständiger Verantwortlicher);</LI>}
         <LI>Google Ireland Limited (Irland) – Google-Dienste (siehe Abschnitte 3 und 9).</LI>
       </UL>
       {/* ERLEDIGT (Przeglad 3.8, uwaga 15): kategorie odbiorcow wg prawnika + doprecyzowanie kancelarii/ksiegowych. Daniel/Backend (pkt 9 listy): potwierdzic, czy Brevo jest faktycznie uzywane (jesli nie - usunac pozycje tu i w /rodo); lista dostawcow to jedno zrodlo prawdy z /rodo (art. 30, art. 28). */}

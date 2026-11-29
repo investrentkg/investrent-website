@@ -2,6 +2,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { submitLead } from '@/lib/api'
 import { CONSENT_OPEN_EVENT } from '@/lib/consent'
+import { hasGoogleAdsConsent } from '@/lib/consentStore'
+import { getAttribution } from '@/lib/attribution'
+import { sendFunnelStep } from '@/lib/funnel'
+import { sprzedajLeadAds } from '@/lib/sprzedajAds'
+import { formatRatingPl, opinieForm, type VerifiedRating } from '@/lib/schemaRating'
 import s from './page.module.css'
 
 // Strona docelowa reklam Google Ads (sprzedaz/wycena). 1:1 z makieta M_v8n. ROBOCZA: nie wdrazac przed slowem Daniela.
@@ -9,10 +14,11 @@ import s from './page.module.css'
 // W SaaS: dane biura/oceny z konfiguracji tenanta (tu na sztywno, strona robocza dla InvestRent).
 const PHONE_DISPLAY = '731 554 341'
 const PHONE_HREF = 'tel:+48731554341'
-const RATING = '4,9'
-const REVIEWS = 79
 // Godziny 8-20 pokazujemy dopiero po tescie przekierowania po 16:00 i w sob/niedz (warunek Prawnika); do tego czasu flaga OFF.
 const SHOW_HOURS = process.env.NEXT_PUBLIC_ADS_HOURS_8_20 === 'on'
+// CRO v1 (15.11.2026, Dyrektor): naglowek zgodny z fraza reklamy Google. Domyslnie OFF (merge nie zmienia produkcji); wlaczenie = NEXT_PUBLIC_LP_CRO_V1=on + redeploy.
+const LP_CRO_V1 = process.env.NEXT_PUBLIC_LP_CRO_V1 === 'on'
+const H1_TEXT = LP_CRO_V1 ? 'Sprzedaj mieszkanie w Kołobrzegu z lokalnym biurem' : 'Sprzedaż mieszkania lub domu w Kołobrzegu'
 // Zrodlo leada: kod 'ads_sprzedaj' (Bezp, PR #2460). Do czasu migracji CHECK i flagi ADS_SPRZEDAJ_SOURCE_ENABLED backend
 // bezpiecznie zapisuje 'website'; rozpoznawalnosc kanalu daje wtedy znacznik w notatce (zostaje).
 const SOURCE = 'ads_sprzedaj'
@@ -93,13 +99,22 @@ const pin = (
   </svg>
 )
 
-export default function SprzedajPage() {
+export default function SprzedajPage({ rating }: { rating: VerifiedRating | null }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [hp, setHp] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [sentPhone, setSentPhone] = useState('')
   const heroCallRef = useRef<HTMLAnchorElement>(null)
+  const viewLogged = useRef(false)
+
+  // Licznik wejsc na landing reklam (Bezp 15.11.2026): agregat dzienny z utm_source/utm_campaign przez istniejacy lejek (CRM funnel-step, krok landing_view).
+  // Bez cookies i bez danych osobowych; gclid NIE jest wysylany (utmFromSearch bierze tylko dwa klucze UTM). Wylaczony razem z lejkiem (NEXT_PUBLIC_WYCENA_FUNNEL).
+  useEffect(() => {
+    if (viewLogged.current) return
+    viewLogged.current = true
+    sendFunnelStep('landing_view')
+  }, [])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -107,7 +122,9 @@ export default function SprzedajPage() {
     const digits = nineDigits(phone)
     if (!digits) { setStatus('invalid'); return }
     setStatus('loading')
-    const res = await submitLead({ full_name: name.trim() || undefined, phone: digits, source: SOURCE, client_type: 'seller', notes: NOTES_MARKER, hp_field: hp })
+    // gclid do CRM tylko przy zgodzie Reklamowe v5 (hasGoogleAdsConsent) + własny znacznik [Zgoda-reklamowe] w notes; bez zgody payload bez zmian.
+    const ads = sprzedajLeadAds({ adsOk: hasGoogleAdsConsent(), notes: NOTES_MARKER, attribution: getAttribution() })
+    const res = await submitLead({ full_name: name.trim() || undefined, phone: digits, source: SOURCE, client_type: 'seller', notes: ads.notes, hp_field: hp, ...(ads.attribution ? { attribution: ads.attribution } : {}) })
     if (res?.ok) { setSentPhone(digits); setStatus('ok') } else setStatus('error')
   }
 
@@ -137,7 +154,7 @@ export default function SprzedajPage() {
         {done ? (
           <section className={s.hero}>
             <div className={`${s.wrapd} ${s.oneH1}`}>
-              <div className={s.in}><h1>Sprzedaż mieszkania lub domu w Kołobrzegu</h1></div>
+              <div className={s.in}><h1>{H1_TEXT}</h1></div>
               <div className={s.in}>
                 <div className={s.done} role="status">
                   <h2>Dziękujemy, numer zapisany</h2>
@@ -151,11 +168,11 @@ export default function SprzedajPage() {
           <section className={s.hero}>
             <div className={s.wrapd}>
               <div className={s.in}>
-                <h1>Sprzedaż mieszkania lub domu w Kołobrzegu</h1>
+                <h1>{H1_TEXT}</h1>
                 <p className={s.sub}>Zadzwoń lub zostaw numer: porozmawiamy o sprzedaży lub wycenie. Oddzwonimy w ciągu 24&nbsp;godzin.</p>
-                <a ref={heroCallRef} className={s.call} href={PHONE_HREF} data-phone-position="main">Zadzwoń: {PHONE_DISPLAY}</a>
+                <a ref={heroCallRef} className={s.call} href={PHONE_HREF} data-phone-position="main">{SHOW_HOURS ? `Zadzwoń 8–20: ${PHONE_DISPLAY}` : `Zadzwoń: ${PHONE_DISPLAY}`}</a>
                 {SHOW_HOURS && <div className={s.hours}>Telefon odbieramy codziennie 8:00–20:00</div>}
-                <div className={s.tl}>Biuro w Kołobrzegu · ★ {RATING} w Google ({REVIEWS} opinii)</div>
+                <div className={s.tl}>Biuro w Kołobrzegu{rating && <> · ★ {formatRatingPl(rating.rating)} w Google ({rating.total} {opinieForm(rating.total)})</>}</div>
               </div>
               <div className={s.in}><Form id="hero" {...formProps} /></div>
             </div>
@@ -166,9 +183,9 @@ export default function SprzedajPage() {
           {steps(done)}
           <section className={`${s.sec} ${s.trustc}`}>
             <h2>Dlaczego InvestRent</h2>
-            <div className={s.rate}><i aria-hidden="true">★★★★★</i> {RATING} w Google · {REVIEWS} opinii</div>
-            <p>Ponad 150 zrealizowanych transakcji w historii biura.</p>
+            {rating && <div className={s.rate}><i aria-hidden="true">★★★★★</i> {formatRatingPl(rating.rating)} w Google · {rating.total} {opinieForm(rating.total)}</div>}
             <p>{pin}<span>Biuro w Kołobrzegu: ul. Ratuszowa 12/1 lok.&nbsp;3, <span style={{ whiteSpace: "nowrap" }}>78-100 Kołobrzeg</span>.</span></p>
+            <p>{pin}<span>Ponad 150 zrealizowanych transakcji w historii biura.</span></p>
           </section>
         </div>
 
