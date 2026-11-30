@@ -57,3 +57,15 @@ test('WycenaClient: ekran 1 v4 tylko za flagą i aktywnym układem v4; piętro n
   assert.match(flags, /WYCENA_SCREEN1_V4_ELIGIBLE: boolean = WYCENA_SCREEN1_V4_MODE !== 'off' && WYCENA_LAYOUT_V4_ACTIVE/)
   assert.match(flags, /process\.env\.NEXT_PUBLIC_WYCENA_SCREEN1_V4 === 'on'/)
 })
+
+test('ekran 1 v4 (E1i): bez notki o gwiazdkach i dzielnicy, „Nie wiem” w obrysie, bez bąbla na /wycena', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  assert.match(src, /\{!s1Active && <p [^\n]*T\.requiredNote/)
+  assert.match(src, /className=\{s1Active \? 'wy-sr' : undefined\}/)
+  assert.match(src, /o\.value === 'unknown' \? 'wy-chip wy-chip-dflt' : 'wy-chip'/)
+  assert.match(await read('../app/globals.css'), /\.wy-chip\.wy-chip-dflt\[aria-pressed="true"\] \{ background: white/)
+  const chat = await read('../components/ChatWidget.tsx')
+  assert.match(chat, /isContactPage\(path\) \|\| path === '\/wycena'/)
+  assert.match(chat, /if \(noHints\) \{ setTeaser\(false\); setBubble\(false\); return \}/)
+})

@@ -275,9 +275,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {!available && <LeadPanel outcome={null} values={EMPTY_FORM} />}
 
         {available && phase !== 'after' && (
-          <form onSubmit={onSubmit} noValidate style={card} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
-            <h2 id="wy-form-title" style={h2}>{T.formTitle}</h2>
-            <p style={{ ...hint, marginTop: 0, marginBottom: 20 }}>{T.requiredNote}</p>
+          <form onSubmit={onSubmit} noValidate style={card} className={s1Active ? 'wy-s1' : undefined} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
+            {/* ekran 1 v4 (E1i): bez nagłówka i bez notki o gwiazdkach/dzielnicy - tych pól tu nie ma; tytuł zostaje dla czytników */}
+            <h2 id="wy-form-title" className={s1Active ? 'wy-sr' : undefined} style={s1Active ? undefined : h2}>{T.formTitle}</h2>
+            {!s1Active && <p style={{ ...hint, marginTop: 0, marginBottom: 20 }}>{T.requiredNote}</p>}
 
             {/* Honeypot: ukryte pole, czlowiek go nie widzi ani nie dotyka */}
             <div className="wy-hp" aria-hidden="true">
@@ -362,7 +363,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
                 <Calculator size={18} aria-hidden="true" /> {phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
               </button>
-              <p role="status" aria-live="polite" style={{ ...hint, textAlign: 'center' }}>
+              <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
               </p>
               <p style={{ ...hint, marginTop: 8 }}>{s1Active ? S1.fine : T.disclaimerMore}</p>
@@ -429,7 +430,7 @@ function ChipGroup<V extends string>({ id, legend, optionalText, options, value,
         {options.map(o => {
           const on = value === o.value
           return (
-            <button key={o.value} type="button" className="wy-chip" aria-pressed={on} onClick={() => onChange(o.value)}>
+            <button key={o.value} type="button" className={o.value === 'unknown' ? 'wy-chip wy-chip-dflt' : 'wy-chip'} aria-pressed={on} onClick={() => onChange(o.value)}>
               {on ? <span aria-hidden="true">{'✓ '}</span> : null}{o.label}
             </button>
           )
