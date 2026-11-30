@@ -647,10 +647,6 @@ html, body {
   .wy-pad:has(form.wy-start.wy-s1) .wy-s1-fields { gap: 12px !important; }
   .wy-pad:has(form.wy-start.wy-s1) .wy-s1-submit { margin-top: 12px !important; }
 }
-@media (max-width: 375px) {
-  .wy-hero:has(+ .wy-pad form.wy-start.wy-s1) .container > :first-child { display: none; }
-  .wy-hero:has(+ .wy-pad form.wy-start.wy-s1) .wy-intro-short { display: none; }
-}
 .wy-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 640px) { .wy-grid { grid-template-columns: 1fr 1fr; } }
 .wy-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

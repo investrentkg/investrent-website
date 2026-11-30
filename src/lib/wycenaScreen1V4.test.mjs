@@ -91,5 +91,6 @@ test('CTA E1i: kompaktowe reguły układu obejmują telefon i desktop bez zmiany
   assert.match(src, /className="wy-s1-fields"/)
   assert.match(css, /@media \(min-width: 640px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
   assert.match(css, /@media \(max-width: 639px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
-  assert.match(css, /@media \(max-width: 375px\) \{[\s\S]*?form\.wy-start\.wy-s1\) \.wy-intro-short \{ display: none; \}/)
+  assert.doesNotMatch(css, /@media \(max-width: 375px\)[\s\S]*?\.wy-intro-short \{ display: none; \}/)
+  assert.doesNotMatch(css, /@media \(max-width: 375px\)[\s\S]*?\.container > :first-child \{ display: none; \}/)
 })
