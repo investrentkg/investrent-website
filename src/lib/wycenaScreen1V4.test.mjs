@@ -69,3 +69,10 @@ test('ekran 1 v4 (E1i): bez notki o gwiazdkach i dzielnicy, „Nie wiem” w obr
   assert.match(chat, /isContactPage\(path\) \|\| path === '\/wycena'/)
   assert.match(chat, /if \(noHints\) \{ setTeaser\(false\); setBubble\(false\); return \}/)
 })
+
+test('ekran 1 v4 (E1i): link „Jak liczymy” prowadzi do istniejącej sekcji', async () => {
+  const src = await readFile(new URL('../app/(pl)/wycena/WycenaClient.tsx', import.meta.url), 'utf8')
+  assert.equal(S1.howLink, 'Jak liczymy')
+  assert.match(src, /\{s1Active && <a href="#wy-how"/)
+  assert.match(src, /<h2 id="wy-how"/)
+})

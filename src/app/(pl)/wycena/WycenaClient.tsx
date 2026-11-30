@@ -367,6 +367,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
               </p>
               <p style={{ ...hint, marginTop: 8 }}>{s1Active ? S1.fine : T.disclaimerMore}</p>
+              {s1Active && <a href="#wy-how" className="wy-howlink">{S1.howLink}</a>}
               <p style={{ ...hint, textAlign: 'center', marginTop: 12 }}>
                 {T.callInstead}{' '}
                 <button type="button" className="wy-linkbtn" onClick={() => setModalOpen(true)}>{T.callInsteadLink}</button>
@@ -396,7 +397,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
         {available && (
           <section style={{ padding: '0 4px' }} aria-labelledby="wy-how">
-            <h2 id="wy-how" style={{ ...h2, fontSize: 18 }}>{T.how.title}</h2>
+            <h2 id="wy-how" style={{ ...h2, fontSize: 18, scrollMarginTop: 88 }}>{T.how.title}</h2>
             <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{T.how.body[0]}</p>
             <details className="wy-details">
               <summary>{T.how.moreSummary}</summary>
