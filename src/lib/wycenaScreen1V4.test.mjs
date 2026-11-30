@@ -83,3 +83,13 @@ test('telefon: przycisk czatu ukryty tylko na ekranie startowym /wycena', async 
   assert.equal(src.match(/wy-start/g).length, 2) // tylko formularz startowy (oba warianty klasy), nie wynik
   assert.match(await read('../app/globals.css'), /@media \(max-width: 767px\) \{\s*body:has\(form\.wy-start\) \.lnch-root \{ display: none; \}\s*\}/)
 })
+
+test('CTA E1i: kompaktowe reguły układu obejmują telefon i desktop bez zmiany treści formularza', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  const css = await read('../app/globals.css')
+  assert.match(src, /className="wy-s1-fields"/)
+  assert.match(css, /@media \(min-width: 640px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
+  assert.match(css, /@media \(max-width: 639px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
+  assert.match(css, /@media \(max-width: 375px\) \{[\s\S]*?form\.wy-start\.wy-s1\) \.wy-intro-short \{ display: none; \}/)
+})

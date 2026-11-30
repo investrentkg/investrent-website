@@ -359,7 +359,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               </div>
             )}
 
-            <div style={{ marginTop: 24 }}>
+            <div className="wy-s1-submit" style={{ marginTop: 24 }}>
               <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
                 <Calculator size={18} aria-hidden="true" /> {phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
               </button>
@@ -448,7 +448,7 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
   rooms: RoomsChoice; setRooms: (v: RoomsChoice) => void; floor: FloorChoice; setFloor: (v: FloorChoice) => void
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="wy-s1-fields" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : S1.area.error) : undefined}>
         <div style={{ position: 'relative' }}>
           <input id="wy-area_m2" className="wy-field" type="text" inputMode="decimal" autoComplete="off" required aria-required="true" placeholder={S1.area.placeholder}
