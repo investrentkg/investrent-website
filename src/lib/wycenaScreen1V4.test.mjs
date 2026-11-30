@@ -76,3 +76,10 @@ test('ekran 1 v4 (E1i): link „Jak liczymy” prowadzi do istniejącej sekcji',
   assert.match(src, /\{s1Active && <a href="#wy-how"/)
   assert.match(src, /<h2 id="wy-how"/)
 })
+
+test('telefon: przycisk czatu ukryty tylko na ekranie startowym /wycena', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  assert.equal(src.match(/wy-start/g).length, 2) // tylko formularz startowy (oba warianty klasy), nie wynik
+  assert.match(await read('../app/globals.css'), /@media \(max-width: 767px\) \{\s*body:has\(form\.wy-start\) \.lnch-root \{ display: none; \}\s*\}/)
+})

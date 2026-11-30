@@ -620,6 +620,10 @@ html, body {
 /* Ekran 1 v4 (makieta E1i): domyślne „Nie wiem” w obrysie, wypełnienie tylko dla wybranej wartości; na telefonie chipy w jednym rzędzie. */
 .wy-chip.wy-chip-dflt[aria-pressed="true"] { background: white; border: 2px solid #0d2a5c; color: #0d2a5c; }
 .wy-howlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #0d2a5c; text-decoration: underline; white-space: nowrap; }
+/* /wycena na telefonie, tylko ekran startowy (formularz .wy-start w DOM): bez okrągłego przycisku czatu. Na wyniku i innych stronach zostaje. */
+@media (max-width: 767px) {
+  body:has(form.wy-start) .lnch-root { display: none; }
+}
 .wy-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 480px) {
   .wy-pad > .container:has(.wy-s1) { padding-left: 12px !important; padding-right: 12px !important; }

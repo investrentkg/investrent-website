@@ -275,7 +275,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {!available && <LeadPanel outcome={null} values={EMPTY_FORM} />}
 
         {available && phase !== 'after' && (
-          <form onSubmit={onSubmit} noValidate style={card} className={s1Active ? 'wy-s1' : undefined} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
+          <form onSubmit={onSubmit} noValidate style={card} className={s1Active ? 'wy-start wy-s1' : 'wy-start'} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
             {/* ekran 1 v4 (E1i): bez nagłówka i bez notki o gwiazdkach/dzielnicy - tych pól tu nie ma; tytuł zostaje dla czytników */}
             <h2 id="wy-form-title" className={s1Active ? 'wy-sr' : undefined} style={s1Active ? undefined : h2}>{T.formTitle}</h2>
             {!s1Active && <p style={{ ...hint, marginTop: 0, marginBottom: 20 }}>{T.requiredNote}</p>}
