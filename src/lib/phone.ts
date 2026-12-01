@@ -27,3 +27,13 @@ export function formatPhoneHref(raw: string | null | undefined): string {
   const digits = raw.replace(/[^\d]/g, '')
   return digits.startsWith('48') ? `+${digits}` : `+48${digits}`
 }
+
+// Przyjmuje polski numer 9-cyfrowy, opcjonalnie z prefiksem 48/+48.
+// Dozwolone separatory to spacje i myślniki; inne znaki nie mogą być po cichu usuwane.
+export function normalizePolishPhone(raw: string): string | null {
+  const value = raw.trim()
+  if (!/^\+?[\d -]+$/.test(value)) return null
+  const compact = value.replace(/[ -]/g, '')
+  if (/^\+?48\d{9}$/.test(compact)) return compact.replace(/^\+?48/, '')
+  return /^\d{9}$/.test(compact) ? compact : null
+}

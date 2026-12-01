@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from 'react'
 import { submitLead } from '@/lib/api'
+import { normalizePolishPhone } from '@/lib/phone'
 import { CONSENT_OPEN_EVENT } from '@/lib/consent'
 import { formatRatingPl, opinieForm, type VerifiedRating } from '@/lib/schemaRating'
 import s from './page.module.css'
@@ -22,8 +23,7 @@ const TYPES = ['Mieszkanie', 'Dom', 'Działka', 'Inne'] as const
 type Status = 'idle' | 'loading' | 'ok' | 'invalid' | 'error'
 
 function nineDigits(p: string): string | null {
-  const d = p.replace(/\D/g, '').replace(/^48(?=\d{9}$)/, '')
-  return d.length === 9 ? d : null
+  return normalizePolishPhone(p)
 }
 
 type Extra = {

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from 'react'
 import { submitLead } from '@/lib/api'
+import { normalizePolishPhone } from '@/lib/phone'
 import { CONSENT_OPEN_EVENT } from '@/lib/consent'
 import { hasGoogleAdsConsent } from '@/lib/consentStore'
 import { getAttribution } from '@/lib/attribution'
@@ -28,8 +29,7 @@ const ERR_PHONE = 'Podaj 9 cyfr numeru albo zadzwoń do nas.'
 type Status = 'idle' | 'loading' | 'ok' | 'invalid' | 'error'
 
 function nineDigits(p: string): string | null {
-  const d = p.replace(/\D/g, '').replace(/^48(?=\d{9}$)/, '')
-  return d.length === 9 ? d : null
+  return normalizePolishPhone(p)
 }
 
 function Form({ id, status, phone, setPhone, name, setName, hp, setHp, onSubmit }: {
