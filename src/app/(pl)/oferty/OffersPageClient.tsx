@@ -268,7 +268,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
 
           {/* Zaawansowane filtry */}
           {showAdvanced && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10, paddingTop: 14, borderTop: '1px solid #f0f0f0' }}>
+            <div className="offers-advanced-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 10, paddingTop: 14, borderTop: '1px solid #f0f0f0' }}>
               <div>
                 <label style={{ fontSize: 11, fontWeight: 700, color: '#6b7280', letterSpacing: '.5px', textTransform: 'uppercase' as const, display: 'block', marginBottom: 5 }}>Pokoje</label>
                 <SEL aria-label="Liczba pokoi" value={filters.rooms} onChange={f('rooms')} style={{ width: '100%' }}>

@@ -8,7 +8,7 @@ import SuccessBadge from '@/components/SuccessBadge'
 // Logika wysyłki bez zmian (source callback_strip).
 export default function CallbackStrip() {
   const [phone, setPhone] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'invalid' | 'error'>('idle')
 
   function isValidPhone(p: string) {
     const cleaned = p.replace(/[\s\-()]/g, '')
@@ -17,9 +17,12 @@ export default function CallbackStrip() {
 
   async function handleCall(e: React.FormEvent) {
     e.preventDefault()
-    if (!phone.trim()) return
+    if (!phone.trim()) {
+      setStatus('invalid')
+      return
+    }
     if (!isValidPhone(phone)) {
-      setStatus('error')
+      setStatus('invalid')
       return
     }
     setStatus('loading')
@@ -48,12 +51,13 @@ export default function CallbackStrip() {
                 <input
                   type="tel" aria-label="Numer telefonu" value={phone} onChange={e => setPhone(e.target.value)}
                   placeholder="+48 Numer telefonu" autoComplete="tel"
-                  aria-invalid={status === 'error'}
+                  aria-invalid={status === 'invalid'} aria-describedby={status === 'invalid' ? 'callback-phone-error' : undefined}
                 />
                 <button type="submit" disabled={status === 'loading'}>
                   {status === 'loading' ? '…' : 'Zostaw numer, oddzwonimy!'}
                 </button>
-                {status === 'error' && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c', fontSize: 13, margin: 0 }}>Nie udało się wysłać. Sprawdź numer telefonu i spróbuj ponownie.</p>}
+                {status === 'invalid' && <p id="callback-phone-error" role="alert" style={{ flexBasis: '100%', color: '#b91c1c', fontSize: 13, margin: 0 }}>{phone.trim() ? 'Podaj poprawny numer telefonu, np. +48 600 123 456.' : 'Wpisz numer telefonu, żebyśmy mogli oddzwonić.'}</p>}
+                {status === 'error' && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c', fontSize: 13, margin: 0 }}>Nie udało się wysłać. Spróbuj ponownie.</p>}
                 <span className="m3-wa">lub napisz na <a href="https://wa.me/48731554341" target="_blank" rel="noopener noreferrer">WhatsApp</a></span>
                 <PrivacyNote color="#5a6680" size={11} style={{ flexBasis: '100%', textAlign: 'left' }} />
               </>

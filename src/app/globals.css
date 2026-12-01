@@ -87,6 +87,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 
 /* ── Telefon mały (< 480px) ── */
 @media (max-width: 479px) {
+  .offers-advanced-filters { grid-template-columns: minmax(0, 1fr) !important; }
   .container {
     padding-left: 16px;
     padding-right: 16px;
@@ -119,6 +120,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 
 /* ── Telefon duży / phablet (480–767px) ── */
 @media (min-width: 480px) and (max-width: 767px) {
+  .offers-advanced-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   [style*="grid-template-columns: 1fr 1fr"],
   [style*="grid-template-columns: 1fr 1.2fr"],
   [style*="grid-template-columns: 1fr 380px"],
@@ -1182,3 +1184,5 @@ h1.m3-h1 > span::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
   .wy-r4-ans { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .wy-r4 * { transition: none !important; } }
+/* Strona używa jawnej jasnej palety; nie pozwól przeglądarce przyciemniać natywnych kontrolek osobno. */
+:root { color-scheme: light; }

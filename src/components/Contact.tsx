@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Phone, Mail, Clock, MapPin, Send, MessageSquare } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import { formatPhoneDisplay } from '@/lib/phone'
+import { isValidPhone } from '@/lib/valuation'
 import SuccessBadge from '@/components/SuccessBadge'
 import MapEmbed from '@/components/ConsentEmbed'
 import PrivacyNote from '@/components/PrivacyNote'
@@ -43,7 +44,8 @@ export default function Contact({ office }: { office: Office | null }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.phone && !form.email) { setValidationError('Podaj telefon lub email, żebyśmy mogli się odezwać.'); return }
+    if (!form.phone.trim() && !form.email.trim()) { setValidationError('Podaj telefon lub email, żebyśmy mogli się odezwać.'); return }
+    if (form.phone.trim() && !isValidPhone(form.phone)) { setValidationError('Podaj poprawny numer telefonu albo zostaw telefon pusty i wpisz email.'); return }
     setValidationError('')
     setStatus('loading')
     const res = await submitLead({
@@ -52,7 +54,7 @@ export default function Contact({ office }: { office: Office | null }) {
       email: form.email,
       notes: form.notes ? `[${form.topic}] ${form.notes}` : form.topic,
       source: 'contact_form',
-      client_type: CLIENT_TYPE[form.topic] ?? 'buyer',
+      client_type: CLIENT_TYPE[form.topic] ?? 'other',
       heard_from: normalizeHeardFrom(form.heardFrom),
     })
     setStatus(res?.ok ? 'ok' : 'error')
@@ -129,7 +131,7 @@ export default function Contact({ office }: { office: Office | null }) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
-                <select value={form.topic} onChange={set('topic')} aria-label="Czego dotyczy zapytanie?"
+                <select required value={form.topic} onChange={set('topic')} aria-label="Czego dotyczy zapytanie?"
                   className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-[13px] text-slate-700 outline-none focus:border-blue w-full">
                   <option value="">Czego dotyczy zapytanie?</option>
                   {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
@@ -137,7 +139,8 @@ export default function Contact({ office }: { office: Office | null }) {
                 <div className="grid grid-cols-2 gap-2.5">
                   <input type="text" placeholder="Imię i nazwisko" aria-label="Imię i nazwisko" value={form.name} onChange={set('name')}
                     className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-[13px] outline-none focus:border-blue" />
-                  <input type="tel" placeholder="+48 telefon" aria-label="Numer telefonu" value={form.phone} onChange={set('phone')}
+                  <input type="tel" placeholder="+48 telefon" aria-label="Numer telefonu" value={form.phone} onChange={e => { set('phone')(e); setValidationError('') }}
+                    aria-invalid={Boolean(validationError && form.phone.trim() && !isValidPhone(form.phone))} aria-describedby={validationError && form.phone.trim() && !isValidPhone(form.phone) ? 'contact-phone-error' : undefined}
                     className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-[13px] outline-none focus:border-blue" />
                 </div>
                 <input type="email" placeholder="Email (opcjonalnie)" aria-label="Adres e-mail (opcjonalnie)" value={form.email} onChange={set('email')}
@@ -156,7 +159,7 @@ export default function Contact({ office }: { office: Office | null }) {
                   {status === 'loading' ? 'Wysyłanie…' : 'Wyślij — odpiszemy najpóźniej w ciągu 24 godzin'}
                 </button>
                 {validationError && (
-                  <p className="text-red-500 text-[12px] text-center">{validationError}</p>
+                  <p id={form.phone.trim() && !isValidPhone(form.phone) ? 'contact-phone-error' : undefined} role="alert" className="text-red-500 text-[12px] text-center">{validationError}</p>
                 )}
                 {status === 'error' && (
                   <p className="text-red-500 text-[12px] text-center">Błąd wysyłania. Spróbuj ponownie lub zadzwoń.</p>
