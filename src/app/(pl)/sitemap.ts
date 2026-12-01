@@ -15,7 +15,6 @@ const BASE_URL = 'https://www.investrent.com.pl'
 const LANGUAGE_ALTERNATES: Record<string, Record<string, string>> = {
   '': { pl: BASE_URL, de: `${BASE_URL}/de/immobilien-kolberg`, 'x-default': BASE_URL },
   '/de/immobilien-kolberg': { pl: BASE_URL, de: `${BASE_URL}/de/immobilien-kolberg`, 'x-default': BASE_URL },
-  '/de/datenschutz': { pl: `${BASE_URL}/rodo`, de: `${BASE_URL}/de/datenschutz`, 'x-default': `${BASE_URL}/rodo` },
 }
 
 const STATIC_PAGES = [
@@ -69,53 +68,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   //
   // NAPRAWA (01.08.2026, Google Search Console: "Nie udalo sie pobrac" przy
   // proble mapy strony): backend na Railway usypia przy bezczynnosci -
-  // pierwsze zapytanie po przerwie bywa wolne (znany, wczesniejszy problem
-  // w tym projekcie). fetch() w apiFetch() nie mial ZADNEGO limitu czasu -
-  // przy wolnym "wybudzeniu" backendu, generowanie calej mapy strony moglo
-  // sie nie zdazyc na czas, i Google dostawal blad zamiast tresci zamiast
-  // przynajmniej statycznych podstron. Dodany jawny, krotki timeout (8s) -
-  // w najgorszym razie mapa strony wraca z samymi statycznymi podstronami
-  // zamiast wisiec/zawiesic sie calkowicie.
-  let offerEntries: MetadataRoute.Sitemap = []
-  try {
-    let page = 1
-    let pages = 1
-    do {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 8000)
-      let res
-      try {
-        res = await getPublicOffers({ page, limit: 100 }, controller.signal)
-      } finally {
-        clearTimeout(timeoutId)
-      }
-      if (!res) break
-      offerEntries = offerEntries.concat(
-        sitemapOfferEntries(res.data as any[], BASE_URL)
-      )
-      pages = res.pagination.pages
-      page++
-    } while (page <= pages && page <= 20)
-  } catch {
-    // Jesli API akurat niedostepne przy generowaniu sitemapy - lepiej zwrocic
-    // same strony statyczne niz wywalic caly build.
-  }
+  // pierwsze zapytanie po przerwie bywa wolne. Jawny timeout (8s) ogranicza
+  // oczekiwanie; niepełna odpowiedź przerywa generowanie, żeby sitemap nie
+  // udawała kompletnej po pominięciu ofert.
+  const offerEntries: MetadataRoute.Sitemap = []
+  let page = 1
+  let pages = 1
+  do {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
+    let res
+    try {
+      res = await getPublicOffers({ page, limit: 100 }, controller.signal)
+    } finally {
+      clearTimeout(timeoutId)
+    }
+    if (!res || !Array.isArray(res.data) || !Number.isInteger(res.pagination?.pages) || res.pagination.pages < 0) {
+      throw new Error(`Niekompletna odpowiedź API ofert przy generowaniu sitemap (strona ${page})`)
+    }
+    offerEntries.push(...sitemapOfferEntries(res.data as any[], BASE_URL))
+    pages = res.pagination.pages
+    if (pages > 20) {
+      throw new Error(`API ofert zwróciło ${pages} stron; limit sitemap wynosi 20`)
+    }
+    page++
+  } while (page <= pages)
 
-  // NOWE (14.08) - wpisy bloga, ten sam wzorzec ochronny co oferty wyzej
-  // (jesli API akurat niedostepne, zwracamy sitemape bez tej czesci
-  // zamiast wywalic caly build).
-  let blogEntries: MetadataRoute.Sitemap = []
-  try {
-    const posts = await getPublicBlogPosts()
-    blogEntries = (posts || []).map(p => ({
-      url: `${BASE_URL}/blog/${p.slug}`,
-      lastModified: new Date(p.published_at),
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    }))
-  } catch {
-    // jw.
+  // Brak listy wpisów oznacza niekompletną odpowiedź API; przerwij generowanie
+  // zamiast zwracać sitemapę bez części blogowej.
+  const posts = await getPublicBlogPosts()
+  if (!Array.isArray(posts)) {
+    throw new Error('Niekompletna odpowiedź API bloga przy generowaniu sitemap')
   }
+  const blogEntries: MetadataRoute.Sitemap = posts.map(p => ({
+    url: `${BASE_URL}/blog/${p.slug}`,
+    lastModified: new Date(p.published_at),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }))
 
   return [...staticEntries, ...offerEntries, ...blogEntries]
 }
