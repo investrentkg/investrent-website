@@ -15,7 +15,7 @@ const BASE_URL = 'https://www.investrent.com.pl'
 const LANGUAGE_ALTERNATES: Record<string, Record<string, string>> = {
   '': { pl: BASE_URL, de: `${BASE_URL}/de/immobilien-kolberg`, 'x-default': BASE_URL },
   '/de/immobilien-kolberg': { pl: BASE_URL, de: `${BASE_URL}/de/immobilien-kolberg`, 'x-default': BASE_URL },
-  '/de/datenschutz': { pl: `${BASE_URL}/rodo`, de: `${BASE_URL}/de/datenschutz`, 'x-default': `${BASE_URL}/rodo` },
+  // Strona PL /rodo ma noindex, więc nie deklarujemy hreflang dla DE.
 }
 
 const STATIC_PAGES = [
@@ -77,9 +77,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // w najgorszym razie mapa strony wraca z samymi statycznymi podstronami
   // zamiast wisiec/zawiesic sie calkowicie.
   let offerEntries: MetadataRoute.Sitemap = []
+  let page = 1
+  let pages = 1
   try {
-    let page = 1
-    let pages = 1
     do {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 8000)
@@ -96,9 +96,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       pages = res.pagination.pages
       page++
     } while (page <= pages && page <= 20)
-  } catch {
+  } catch (error) {
+    console.error('[sitemap] Nie udało się pobrać ofert; mapa zawiera tylko dostępne wpisy.', error)
     // Jesli API akurat niedostepne przy generowaniu sitemapy - lepiej zwrocic
     // same strony statyczne niz wywalic caly build.
+  }
+
+  if (page > 20 && pages >= page) {
+    console.warn('[sitemap] Osiągnięto limit 20 stron ofert; dalsze wpisy nie zostały pobrane.')
   }
 
   // NOWE (14.08) - wpisy bloga, ten sam wzorzec ochronny co oferty wyzej
@@ -113,7 +118,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     }))
-  } catch {
+  } catch (error) {
+    console.error('[sitemap] Nie udało się pobrać wpisów bloga; mapa nie zawiera wpisów blogowych.', error)
     // jw.
   }
 

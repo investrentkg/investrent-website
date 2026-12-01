@@ -111,6 +111,7 @@ export default function Hero({ stats, googleRating = null, googleTotal = null }:
             muted
             loop
             playsInline
+            preload="none"
             poster="/hero.jpg"
             onCanPlay={() => setVideoReady(true)}
           >

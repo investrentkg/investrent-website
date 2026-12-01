@@ -97,7 +97,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                 {post.cover_image_url.startsWith('https://images.unsplash.com/')
                   ? <Image src={post.cover_image_url} alt={post.title} width={1200} height={630} sizes="(max-width: 800px) 100vw, 780px" style={{ width: '100%', height: 'auto', display: 'block' }} />
                   // eslint-disable-next-line @next/next/no-img-element
-                  : <img src={post.cover_image_url} alt={post.title} style={{ width: '100%', display: 'block' }} />}
+                  : <img src={post.cover_image_url} alt={post.title} loading="lazy" width="1200" height="630" style={{ width: '100%', height: 'auto', aspectRatio: '1200 / 630', display: 'block' }} />}
               </div>
               {/* NOWE (16.08) - wymog licencyjny Unsplash API Guidelines:
                   kazde uzyte zdjecie musi byc widocznie podpisane autorem

@@ -87,6 +87,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 
 /* ── Telefon mały (< 480px) ── */
 @media (max-width: 479px) {
+  .offers-advanced-filters { grid-template-columns: minmax(0, 1fr) !important; }
   .container {
     padding-left: 16px;
     padding-right: 16px;
@@ -119,6 +120,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 
 /* ── Telefon duży / phablet (480–767px) ── */
 @media (min-width: 480px) and (max-width: 767px) {
+  .offers-advanced-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   [style*="grid-template-columns: 1fr 1fr"],
   [style*="grid-template-columns: 1fr 1.2fr"],
   [style*="grid-template-columns: 1fr 380px"],
