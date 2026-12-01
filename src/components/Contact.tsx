@@ -7,6 +7,7 @@ import SuccessBadge from '@/components/SuccessBadge'
 import MapEmbed from '@/components/ConsentEmbed'
 import PrivacyNote from '@/components/PrivacyNote'
 import { HEARD_FROM_OPTIONS, normalizeHeardFrom } from '@/lib/heardFrom'
+import { isValidContactPhone } from '@/lib/phoneValidation.mjs'
 import type { Office } from '@/types'
 
 const TOPICS = [
@@ -44,6 +45,13 @@ export default function Contact({ office }: { office: Office | null }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.phone && !form.email) { setValidationError('Podaj telefon lub email, żebyśmy mogli się odezwać.'); return }
+    if (form.phone && !isValidContactPhone(form.phone)) {
+      const isGerman = document.documentElement.lang.toLowerCase().startsWith('de')
+      setValidationError(isGerman
+        ? 'Bitte geben Sie eine gültige Telefonnummer ein.'
+        : 'Podaj poprawny numer telefonu (może być zagraniczny).')
+      return
+    }
     setValidationError('')
     setStatus('loading')
     const res = await submitLead({
@@ -137,7 +145,7 @@ export default function Contact({ office }: { office: Office | null }) {
                 <div className="grid grid-cols-2 gap-2.5">
                   <input type="text" placeholder="Imię i nazwisko" aria-label="Imię i nazwisko" value={form.name} onChange={set('name')}
                     className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-[13px] outline-none focus:border-blue" />
-                  <input type="tel" placeholder="+48 telefon" aria-label="Numer telefonu" value={form.phone} onChange={set('phone')}
+                  <input type="tel" placeholder="+48 telefon" aria-label="Numer telefonu" aria-invalid={Boolean(validationError)} aria-describedby={validationError ? 'contact-validation-error' : undefined} value={form.phone} onChange={set('phone')}
                     className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-[13px] outline-none focus:border-blue" />
                 </div>
                 <input type="email" placeholder="Email (opcjonalnie)" aria-label="Adres e-mail (opcjonalnie)" value={form.email} onChange={set('email')}
@@ -156,7 +164,7 @@ export default function Contact({ office }: { office: Office | null }) {
                   {status === 'loading' ? 'Wysyłanie…' : 'Wyślij — odpiszemy najpóźniej w ciągu 24 godzin'}
                 </button>
                 {validationError && (
-                  <p className="text-red-500 text-[12px] text-center">{validationError}</p>
+                  <p id="contact-validation-error" role="alert" className="text-red-500 text-[12px] text-center">{validationError}</p>
                 )}
                 {status === 'error' && (
                   <p className="text-red-500 text-[12px] text-center">Błąd wysyłania. Spróbuj ponownie lub zadzwoń.</p>
