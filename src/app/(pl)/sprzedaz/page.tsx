@@ -48,7 +48,7 @@ const POST_SALE = [
 const FAQ_BASE = [
   { q: 'Ile kosztuje wycena nieruchomości?', a: 'Bezpłatna wycena nie kosztuje nic i nie zobowiązuje do niczego. Analizujemy realne, aktualne transakcje z Twojej okolicy, nie tylko ceny ofertowe konkurencji, żeby dać Ci wycenę opartą na faktach rynkowych.' },
   { q: 'Ile trwa sprzedaż nieruchomości?', a: 'Nie podamy jednej liczby, bo czas sprzedaży zależy od lokalizacji, ceny, stanu nieruchomości i rynku. Pomaga realistyczna cena na starcie. W rozmowie powiemy, czego możesz się spodziewać w Twoim przypadku.' },
-  { q: 'Ile kosztuje prowizja za sprzedaż?', a: 'Prowizję ustalamy indywidualnie, zależnie od nieruchomości i zakresu pracy. Płatna jest dopiero po skutecznej sprzedaży.' },
+  { q: 'Ile kosztuje prowizja za sprzedaż?', a: 'Prowizję ustalamy indywidualnie, zależnie od nieruchomości i zakresu pracy. Płatna jest dopiero po skutecznej sprzedaży. Nie pobieramy opłat z góry ani za samą wycenę czy sesję zdjęciową.' },
   { q: 'Co jeśli moja nieruchomość ma jakieś prawne komplikacje (hipoteka, brak księgi wieczystej, sprawa spadkowa)?', a: 'To akurat nasza specjalność — zobacz stronę Trudne nieruchomości. Weryfikujemy stan prawny na starcie i pomagamy uporządkować formalności, zanim zaczniemy szukać kupującego.', linkLabel: 'Trudne nieruchomości', linkHref: '/trudne-nieruchomosci' },
   { q: 'Czy muszę być obecny przy prezentacjach nieruchomości?', a: 'Nie musisz — możemy prowadzić prezentacje samodzielnie, informując Cię na bieżąco o zainteresowaniu i feedbacku od oglądających. Wielu naszych klientów sprzedaje nieruchomość, mieszkając w innym mieście.' },
 ]
