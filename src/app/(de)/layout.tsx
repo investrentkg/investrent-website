@@ -39,7 +39,7 @@ export default function GermanRootLayout({ children }: { children: React.ReactNo
       <body>
         <AttributionCapture />
         <div className="page-wrap">{children}</div>
-        {gaId && <GoogleAnalytics gaId={gaId} />}
+        {gaId && <GoogleAnalytics gaId={gaId} secondaryId={process.env.NEXT_PUBLIC_GA_SECONDARY_ID} />}
         <ConsentManager />
       </body>
     </html>
