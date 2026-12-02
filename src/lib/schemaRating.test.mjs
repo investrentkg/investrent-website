@@ -53,19 +53,10 @@ test('domyslne now dziala (bez drugiego argumentu)', () => {
 // ---- wyrenderowany JSON-LD (ta sama funkcja, ktorej uzywa komponent JsonLd) ----
 const office = { name: 'InvestRent Nieruchomości', logo_url: null, address: 'Ratuszowa 12/1 lok.3, 78-100 Kołobrzeg', phone: '731554341', email: 'biuro@investrent.com.pl', website: null, working_hours: null, facebook_url: 'https://www.facebook.com/profile.php?id=61578147880836', instagram_url: 'https://www.instagram.com/invest.rent/' }
 
-test('JSON-LD z wiarygodna ocena: aggregateRating jako LICZBY, zgodne z obiektem zrodlowym', () => {
-  const rating = getVerifiedRating(good, NOW)
-  const s = buildOfficeSchema(office, rating)
-  assert.deepEqual(s.aggregateRating, { '@type': 'AggregateRating', ratingValue: 4.9, reviewCount: 73 })
-  assert.equal(typeof s.aggregateRating.ratingValue, 'number')
-  assert.equal(typeof s.aggregateRating.reviewCount, 'number')
-})
-test('JSON-LD bez wiarygodnej oceny: brak klucza aggregateRating (a nie 0 / 55)', () => {
-  for (const r of [null, undefined, getVerifiedRating({ ...good, stale: true }, NOW)]) {
-    const s = buildOfficeSchema(office, r)
-    assert.equal('aggregateRating' in s, false)
-    assert.ok(!JSON.stringify(s).includes('aggregateRating'))
-  }
+test('JSON-LD nigdy nie zawiera aggregateRating ani Review (takze przy wiarygodnej ocenie)', () => {
+  const s = buildOfficeSchema(office, getVerifiedRating(good, NOW))
+  assert.equal('aggregateRating' in s, false)
+  assert.ok(!/aggregateRating|AggregateRating|"Review"/.test(JSON.stringify(s)))
 })
 test('geo: wspolrzedne biura z 5 miejscami po przecinku (OSM)', () => {
   const s = buildOfficeSchema(office, null)
