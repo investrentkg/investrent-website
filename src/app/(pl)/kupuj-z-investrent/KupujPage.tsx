@@ -87,6 +87,7 @@ function Form({ id, status, phone, setPhone, name, setName, hp, setHp, onSubmit,
         Zostawiając numer, prosisz o telefon w sprawie poszukiwania nieruchomości. <strong>To nie jest zgoda na oferty marketingowe.</strong>{' '}
         Administratorem jest Investrent sp. z o.o. Informacje o przetwarzaniu danych: <a href="/rodo" target="_blank" rel="noopener noreferrer">Klauzula informacyjna</a>.
       </p>
+      <p className={s.area}>Oferujemy nieruchomości w Kołobrzegu i okolicach.</p>
     </form>
   )
 }
@@ -198,6 +199,7 @@ export default function KupujPage({ rating }: { rating: VerifiedRating | null })
                 <h1>Kupno mieszkania lub domu w Kołobrzegu</h1>
                 <p className={s.sub}>Zadzwoń lub zostaw numer: porozmawiamy, czego szukasz. Oddzwonimy&nbsp;w&nbsp;ciągu&nbsp;24&nbsp;godzin.</p>
                 <a ref={heroCallRef} className={s.call} href={PHONE_HREF} data-phone-position="main">Zadzwoń: {PHONE_DISPLAY}</a>
+                <div className={s.hours}>Telefon odbieramy codziennie 8:00–20:00</div>
                 <div className={s.tl}>Biuro w Kołobrzegu{rating && <> · ★ {formatRatingPl(rating.rating)} w Google ({rating.total} {opinieForm(rating.total)})</>}</div>
               </div>
               <div className={s.in}><Form id="hero" {...formProps} /></div>
