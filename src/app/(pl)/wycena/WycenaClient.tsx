@@ -23,6 +23,8 @@ import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import { sendFunnelStep } from '@/lib/funnel'
+import AnalizaForm from './AnalizaForm'
+import { WYCENA_ANALIZA_ON } from '@/lib/wycenaFlags'
 import {
   CONDITIONS, EMPTY_FORM, OFFICE_PHONE, PROPERTY_TYPES,
   TS_STUCK_MS, bucketMs, buildLeadRequest, buildPayload, inAppBrowserClass, isKolobrzeg, isMachineCode, fieldApplies, formatPLN, formatRange, formatRetryAfter, isOutOfScope, isValidPhone,
@@ -250,11 +252,17 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
   // wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): blok numeru przenosi sie DO karty wyniku (kolejnosc wg makiety: kafle, szczegoly, numer, trend i zawezanie, zastrzezenie)
   const v4fActive = cardKind === 'v4f'
-  const leadNode = WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (
+  // flaga ANALIZA: jedno krotkie pole od razu pod przedzialem ZASTEPUJE dotychczasowy panel kontaktu (jeden formularz, jeden Turnstile)
+  const analizaNode = WYCENA_ANALIZA_ON && outcome?.kind === 'range' ? (
+    <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
+      <AnalizaForm outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+    </div>
+  ) : null
+  const leadNode = analizaNode ?? (WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
       <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
     </div>
-  ) : null
+  ) : null)
 
   return (
     <>
@@ -381,13 +389,13 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
               marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
-                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, onAgain: reset } : undefined} /> : undefined}
-              leadSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
+                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset } : undefined} /> : undefined}
+              leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
                   <PhoneBlock outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
                 </div>
               ) : undefined} />
-            {!(WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range') && !(PHONE_BLOCK_ON && outcome?.kind === 'range') && (
+            {!((WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range') && !(PHONE_BLOCK_ON && outcome?.kind === 'range') && (
               <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
                 <LeadPanel outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
               </div>

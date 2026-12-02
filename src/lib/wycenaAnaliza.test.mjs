@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { ANALIZA_CONSENT_VERSION, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, buildAnalizaRequest } from './wycenaAnaliza.ts'
+import { EMPTY_FORM, trackValuation } from './valuation.ts'
+import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
+import { safeUtmValue } from './funnel.ts'
+import { normalizeAttributionValue } from './attribution.ts'
+
+const input = { name: 'ZZ Test', phone: '500600700', values: { ...EMPTY_FORM, property_type: 'mieszkanie', city: 'Kołobrzeg', area_m2: '45' }, outcome: null, utm: 'utm_source=meta utm_campaign=x' }
+
+test('prosba o analize: source wycena_lp, znacznik zgody pierwszy, linia prosby druga, limit 500', () => {
+  const r = buildAnalizaRequest({ ...input, utm: 'utm_source=' + 'x'.repeat(600) })
+  const lines = r.notes.split('\n')
+  assert.equal(r.source, 'wycena_lp')
+  assert.equal(r.full_name, 'ZZ Test')
+  assert.match(lines[0], /^\[Zgoda-kalkulator\] kanał=telefon-wycena; /)
+  assert.ok(lines[0].endsWith(`wersja=${ANALIZA_CONSENT_VERSION}`))
+  assert.equal(lines[1], ANALIZA_NOTE_LINE)
+  assert.ok(r.notes.length <= 500)
+  assert.equal(r.calculator_intent, 'analysis_with_viewing')
+})
+
+test('imie opcjonalne; zgoda marketingowa tylko po zaznaczeniu', () => {
+  assert.equal(buildAnalizaRequest({ ...input, name: '' }).full_name, 'Właściciel')
+  assert.doesNotMatch(buildAnalizaRequest(input).notes, /marketing-telefon/)
+  assert.match(buildAnalizaRequest({ ...input, marketing: true }).notes.split('\n')[0], /kanał=telefon-wycena,marketing-telefon;/)
+})
+
+test('zgoda marketingowa nieaktywna, dopoki tekst jest szkicem (nawet przy fladze ON)', () => {
+  assert.equal(MARKETING_TEXT_APPROVED, false)
+  assert.equal(analizaMarketingActive(true), false)
+  assert.equal(analizaMarketingActive(false, true), false)
+})
+
+test('GA4: parametr urzadzenia z szerokosci okna', () => {
+  const calls = []
+  globalThis.window = { innerWidth: 390, gtag: (...a) => calls.push(a) }
+  try { trackValuation('wycena_lead_panel_viewed', { placement: 'analiza' }) } finally { delete globalThis.window }
+  assert.deepEqual(calls[0], ['event', 'wycena_lead_panel_viewed', { placement: 'analiza', urzadzenie: 'mobile' }])
+})
+
+test('slownik UTM przechodzi przez licznik lejka i atrybucje', () => {
+  for (const set of Object.values(UTM_SLOWNIK)) {
+    for (const v of Object.values(set)) { assert.equal(safeUtmValue(v), v); assert.equal(normalizeAttributionValue(v), v) }
+  }
+  assert.match(wycenaLink('partner', 'kancelaria_a'), /utm_source=partner&utm_medium=referral&utm_campaign=wycena_partner&utm_content=kancelaria_a$/)
+})
+
+test('Meta Pixel laduje tylko WycenaMetaPixel, za zgoda Reklamowe', () => {
+  const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })
+  const hits = walk('src').filter(p => /\.(ts|tsx)$/.test(p) && /fbevents\.js|facebook\.com\/tr\?/.test(readFileSync(p, 'utf8'))).map(p => p.replace(/\\/g, '/'))
+  assert.deepEqual(hits, ['src/components/WycenaMetaPixel.tsx'])
+  assert.match(readFileSync('src/components/WycenaMetaPixel.tsx', 'utf8'), /pixelConsentAction\(\{ enabled: WYCENA_META_TRACKING_ON, pixelId: PIXEL_ID, marketingConsent: hasAdsConsent\(\) \}\)/)
+})
