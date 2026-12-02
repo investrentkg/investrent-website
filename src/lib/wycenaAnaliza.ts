@@ -47,3 +47,10 @@ export function buildAnalizaRequest(input: Omit<Parameters<typeof buildLeadReque
   const notes = [marker, ANALIZA_NOTE_LINE, ...other].join('\n').slice(0, 500)
   return { ...req, notes, calculator_intent: ANALIZA_INTENT }
 }
+
+/** Co pokazac w miejscu kontaktu: 'form' = nowe pole (przedzial na ekranie), 'wait' = karta rynku jeszcze laduje, 'old' = dotychczasowy uklad. */
+export function analizaSlot(enabled: boolean, layoutV4: boolean, cardKind: 'card' | 'nodata' | 'none' | 'v4f' | null): 'form' | 'wait' | 'old' {
+  if (!enabled) return 'old'
+  if (!layoutV4 || cardKind === 'card' || cardKind === 'v4f') return 'form'
+  return cardKind === null ? 'wait' : 'old'
+}

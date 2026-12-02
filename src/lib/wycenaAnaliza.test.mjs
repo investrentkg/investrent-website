@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { ANALIZA_CONSENT_VERSION, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, buildAnalizaRequest } from './wycenaAnaliza.ts'
+import { ANALIZA_CONSENT_VERSION, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, analizaSlot, buildAnalizaRequest } from './wycenaAnaliza.ts'
 import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
 import { safeUtmValue } from './funnel.ts'
@@ -53,4 +53,14 @@ test('Meta Pixel laduje tylko WycenaMetaPixel, za zgoda Reklamowe', () => {
   const hits = walk('src').filter(p => /\.(ts|tsx)$/.test(p) && /fbevents\.js|facebook\.com\/tr\?/.test(readFileSync(p, 'utf8'))).map(p => p.replace(/\\/g, '/'))
   assert.deepEqual(hits, ['src/components/WycenaMetaPixel.tsx'])
   assert.match(readFileSync('src/components/WycenaMetaPixel.tsx', 'utf8'), /pixelConsentAction\(\{ enabled: WYCENA_META_TRACKING_ON, pixelId: PIXEL_ID, marketingConsent: hasAdsConsent\(\) \}\)/)
+})
+
+test('formularz tylko przy przedziale na ekranie; w trakcie ladowania karty nic, bez danych dotychczasowy panel', () => {
+  assert.equal(analizaSlot(false, true, 'v4f'), 'old')
+  assert.equal(analizaSlot(true, true, null), 'wait')
+  assert.equal(analizaSlot(true, true, 'v4f'), 'form')
+  assert.equal(analizaSlot(true, true, 'card'), 'form')
+  assert.equal(analizaSlot(true, true, 'nodata'), 'old')
+  assert.equal(analizaSlot(true, true, 'none'), 'old')
+  assert.equal(analizaSlot(true, false, null), 'form')
 })
