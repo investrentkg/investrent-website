@@ -24,6 +24,12 @@ function isContactPage(path: string | null) {
   return path.startsWith('/oferty/') || path === '/kontakt' || path === '/sprzedaz'
 }
 
+// Kalkulator /wycena: bez zachęty i bąbla „Napisz do nas” (na telefonie zasłaniały pola i zastrzeżenie).
+// Sam przycisk zostaje i nadal chowa się przy przewijaniu, dlatego to osobny warunek od isContactPage.
+function hasNoHints(path: string | null) {
+  return isContactPage(path) || path === '/wycena'
+}
+
 function seen(flag: string): boolean {
   try { return (sessionStorage.getItem(SESSION_KEY) || '').split(',').includes(flag) } catch { return false }
 }
@@ -37,6 +43,7 @@ function markSeen(flag: string) {
 export default function ChatWidget() {
   const pathname = usePathname()
   const contactPage = isContactPage(pathname)
+  const noHints = hasNoHints(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [open, setOpen]         = useState(false) // panel czatu
   const [hidden, setHidden]     = useState(false)
@@ -60,7 +67,7 @@ export default function ChatWidget() {
 
   // Zachęta (pastylka) 4 s po wejściu - raz na sesję; bąbel powitalny po 30 s - raz na sesję.
   useEffect(() => {
-    if (contactPage) { setTeaser(false); setBubble(false); return }
+    if (noHints) { setTeaser(false); setBubble(false); return }
     const timers: ReturnType<typeof setTimeout>[] = []
     if (!seen('teaser')) {
       markSeen('teaser'); setTeaser(true)
@@ -74,7 +81,7 @@ export default function ChatWidget() {
       timers.push(setTimeout(() => setBubble(false), 38000))
     }
     return () => timers.forEach(clearTimeout)
-  }, [contactPage])
+  }, [noHints])
 
   // Chowanie przy przewijaniu w dół; powrót po przewinięciu w górę o >=8 px lub ~600 ms po zatrzymaniu scrolla.
   useEffect(() => {
