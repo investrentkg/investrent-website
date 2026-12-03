@@ -70,7 +70,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
             <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15 }}>Kołobrzeg, Mielno, Dźwirzyno i okolice Bałtyku</p>
           </div>
         </div>
-        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} />
+        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} priorityFirst />
         {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={transaction_type === 'wynajem' ? 'Wszystkie oferty wynajmu' : transaction_type === 'sprzedaz' ? 'Wszystkie oferty sprzedaży' : 'Wszystkie oferty'} />}
         {!agent_id && <PathChoice id="sciezki-oferty" />}
       </main>
