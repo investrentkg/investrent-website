@@ -176,7 +176,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     if (lead) ioLead.observe(lead)
     if (cta) ioCta.observe(cta)
     return () => { window.clearTimeout(armTimer); ioLead.disconnect(); ioCta.disconnect() }
-  }, [phase, outcome])
+  }, [phase, outcome, cardKind]) // cardKind: formularz (leadWrapRef) montuje sie dopiero po zaladowaniu karty rynku
   useEffect(() => {
     if (!showSticky || !isPhoneWidth()) return
     // pomiar: pasek liczymy jako pokazany, dopiero gdy był widoczny co najmniej chwilę (nie przy mignięciu podczas przewijania)

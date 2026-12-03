@@ -3,7 +3,7 @@
 // i dopisanie jej w CRM do CALCULATOR_CONSENT_VERSIONS (jesli ta zmienna jest ustawiona), inaczej dowod zgody traci wersje.
 import { buildLeadRequest } from './valuation.ts'
 
-export const ANALIZA_CONSENT_VERSION = 'wycena-2026-12-03-v1'
+export const ANALIZA_CONSENT_VERSION = 'wycena-2026-12-03-v2'
 
 /** Linia czytelna dla CRM i czlowieka: odroznia prosbe o analize od zwyklego zgloszenia (pelny alarm). Druga linia notatki, zeby nie obcial jej limit 500 znakow. */
 export const ANALIZA_NOTE_LINE = '[Kalkulator-prosba] analiza-z-ogledzinami'
@@ -18,8 +18,6 @@ export const ANALIZA_TEXTS = {
   sending: 'Wysyłamy…',
   errPhone: 'Wpisz numer telefonu: 9 cyfr (numer polski) albo numer zaczynający się od + i kierunkowego kraju.',
   notice: 'Klikając, prosisz o kontakt telefoniczny w sprawie analizy ceny tej nieruchomości z oględzinami. To nie jest zgoda na przesyłanie ofert marketingowych.',
-  clause: 'Administratorem danych jest InvestRent sp. z o.o. (ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg). Numeru telefonu użyjemy do kontaktu w sprawie analizy ceny tej nieruchomości. Pełne informacje: ',
-  clauseLink: 'Polityka prywatności',
   notAppraisal: 'To nie jest operat szacunkowy rzeczoznawcy majątkowego.',
   doneTitle: 'Dziękujemy, zgłoszenie zapisane',
   doneBody: 'Zadzwonimy w sprawie analizy i terminu oględzin.',

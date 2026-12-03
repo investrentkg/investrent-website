@@ -64,3 +64,12 @@ test('formularz tylko przy przedziale na ekranie; w trakcie ladowania karty nic,
   assert.equal(analizaSlot(true, true, 'none'), 'old')
   assert.equal(analizaSlot(true, false, null), 'form')
 })
+
+test('formularz analizy: zgoda na telefon wymagana, niezaznaczona, z zatwierdzonymi tekstami', () => {
+  const s = readFileSync('src/app/(pl)/wycena/AnalizaForm.tsx', 'utf8')
+  assert.match(s, /useState\(false\) \/\/ zgoda na telefon/)
+  assert.doesNotMatch(s, /consent: true/)
+  assert.match(s, /if \(!consent\) \{/)
+  assert.match(s, /T\.lead\.consentCall\}/)
+  assert.match(s, /T\.lead\.consentInfo\.map/)
+})

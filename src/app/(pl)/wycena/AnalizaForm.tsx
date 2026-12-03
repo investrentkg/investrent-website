@@ -33,6 +33,8 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [marketing, setMarketing] = useState(false) // NIEZAZNACZONA domyslnie
+  const [consent, setConsent] = useState(false) // zgoda na telefon: NIEZAZNACZONA domyslnie, wymagana
+  const [consentErr, setConsentErr] = useState(false)
   const [err, setErr] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'fail'>('idle')
   const [hp, setHp] = useState('')
@@ -70,9 +72,11 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
     if (inFlight.current) return
     const valid = isValidPhone(phone)
     setErr(valid ? '' : A.errPhone)
-    const block = leadBlockReason({ phoneValid: valid, consent: true, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
+    const block = leadBlockReason({ phoneValid: valid, consent, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
     if (block) trackValuation('wycena_lead_submit_blocked', { reason: block, mode, iab: iab(), placement: 'analiza' })
+    setConsentErr(!consent)
     if (!valid) { setQueued(false); document.getElementById('wy-phone')?.focus(); return }
+    if (!consent) { setQueued(false); document.getElementById('wy-consent')?.focus(); return }
     if (TURNSTILE_SITE_KEY && !tsToken) {
       if (!(tsFailed || tsStuck)) setQueued(true) // wysylka ruszy sama po wydaniu tokenu
       return
@@ -130,6 +134,14 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
       {err && <div id="wy-phone-err" role="alert" style={errStyle}>{err}</div>}
       <label htmlFor="wy-name" style={label}>{A.nameLabel}</label>
       <input id="wy-name" className="wy-field" type="text" autoComplete="given-name" value={name} onChange={e => setName(e.target.value)} />
+      {/* Zgoda i klauzula: te same, zatwierdzone teksty co w dotychczasowym panelu kontaktu (texts.ts, lead.*) */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 14 }}>
+        <input id="wy-consent" className="wy-check" type="checkbox" checked={consent} required aria-required="true" aria-invalid={consentErr}
+          aria-describedby={consentErr ? 'wy-consent-err' : undefined}
+          onChange={e => { setConsent(e.target.checked); setConsentErr(false) }} style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, accentColor: '#0d2a5c' }} />
+        <label htmlFor="wy-consent" style={{ fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{T.lead.consentCall} <strong>{T.lead.consentCallRequired}</strong></label>
+      </div>
+      {consentErr && <div id="wy-consent-err" role="alert" style={{ ...errStyle, marginLeft: 34 }}>{T.lead.errConsent}</div>}
       {MARKETING && (
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12 }}>
           <input id="wy-an-marketing" type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} style={{ marginTop: 3, width: 20, height: 20, flex: '0 0 auto' }} />
@@ -162,7 +174,19 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
         <p role="alert" style={{ ...errStyle, margin: '12px 0 0' }}>{T.errors.leadFail} <a href={phoneHref} style={{ color: '#0d2a5c', fontWeight: 700 }}>{OFFICE_PHONE}</a></p>
       )}
       <p id="wy-an-notice" style={hintStyle}>{A.notice}</p>
-      <p style={hintStyle}>{A.clause}<a href="/rodo" target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>{A.clauseLink}</a>. {A.notAppraisal}</p>
+      <div style={hintStyle}>
+        <p style={{ margin: '0 0 8px' }}>{T.lead.consentShort}</p>
+        <details className="wy-details">
+          <summary>{T.lead.consentInfoSummary}</summary>
+          {T.lead.consentInfo.map(c => (
+            <div key={c.h} style={{ margin: '0 0 8px' }}>
+              <p style={{ margin: 0 }}><strong>{c.h}</strong> {c.t}</p>
+              {'items' in c && c.items && <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{c.items.map(i => <li key={i} style={{ marginBottom: 3 }}>{i}</li>)}</ul>}
+            </div>
+          ))}
+        </details>
+        <p style={{ margin: '8px 0 0' }}>{T.lead.consentInfoMore}<a href="/rodo" target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>{T.lead.consentInfoLink}</a>{T.lead.consentInfoSuffix} {A.notAppraisal}</p>
+      </div>
     </form>
   )
 }
