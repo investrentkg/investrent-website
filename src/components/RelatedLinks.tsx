@@ -5,7 +5,7 @@ const POST_A = '/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-trans
 const POST_B = '/blog/ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-'
 const HUB = '/nadmorskie-miejscowosci-kolobrzeg'
 
-export type RelatedKey = 'wycena' | 'sprzedaz' | 'kupno' | 'kolobrzeg' | 'home' | 'hub'
+export type RelatedKey = 'wycena' | 'sprzedaz' | 'kupno' | 'kolobrzeg' | 'home' | 'hub' | 'blog'
 
 const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
   wycena: [{ href: POST_A, title: 'Zobacz, ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne' }],
@@ -35,6 +35,12 @@ const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
     { href: '/domy-na-sprzedaz-kolobrzeg', title: 'Domy na sprzedaż w Kołobrzegu i okolicy: aktualne oferty' },
     { href: POST_B, title: 'Co wpływa na wartość nieruchomości nad morzem' },
     { href: HUB, title: 'Miejscowości nad morzem w okolicy Kołobrzegu' },
+  ],
+  blog: [
+    { href: '/sprzedaz', title: 'Sprzedaż nieruchomości z InvestRent' },
+    { href: '/wycena', title: 'Wycena mieszkania online' },
+    { href: '/kupno', title: 'Pomoc przy zakupie nieruchomości' },
+    { href: '/wynajem', title: 'Wynajem mieszkań w Kołobrzegu' },
   ],
   hub: [{ href: POST_A, title: 'Ceny ofertowe i transakcyjne w Kołobrzegu' }],
 }
