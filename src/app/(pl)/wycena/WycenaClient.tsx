@@ -361,7 +361,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
             <div className="wy-s1-submit" style={{ marginTop: 24 }}>
               <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
-                <Calculator size={18} aria-hidden="true" /> {phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
+                {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
               </button>
               <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
