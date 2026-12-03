@@ -65,6 +65,8 @@ test('Consent Mode v2: tylko analytics_storage zależy od zgody; sygnały reklam
 test('nazwy cookies do usunięcia po wycofaniu zgody (GA: _ga, _ga_<ID>, _gid, _gat*; Meta: _fbp, _fbc), cudzych nie ruszamy', () => {
   const cookies = '_ga=GA1.1.1; _ga_LNKDWSF098=GS1; _gid=x; _gat_gtag_G_X=1; _fbp=fb.1; _fbc=fb.2; ir_consent=abc; sessionid=1; _gaxx=2'
   assert.deepEqual(gaCookieNames(cookies), ['_ga', '_ga_LNKDWSF098', '_gid', '_gat_gtag_G_X'])
+  // dwa strumienie GA4 naraz: wycofanie kasuje cookies obu
+  assert.deepEqual(gaCookieNames('_ga_N7XC7DMYQ3=a; _ga_LNKDWSF098=b'), ['_ga_N7XC7DMYQ3', '_ga_LNKDWSF098'])
   assert.deepEqual(metaCookieNames(cookies), ['_fbp', '_fbc'])
   assert.deepEqual(gaCookieNames(''), [])
   assert.deepEqual(metaCookieNames(undefined), [])
