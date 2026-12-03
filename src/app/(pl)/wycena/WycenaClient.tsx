@@ -18,7 +18,9 @@ import { DEFAULT_FLOOR, DEFAULT_ROOMS, FLOOR_CHOICES, ROOMS_CHOICES, cardFilters
 import type { MarketCardFilters } from '@/lib/marketCard'
 import { WYCENA_SCREEN1_V4_TEXTS as S1 } from './wycenaScreen1V4Texts'
 import WycenaMetaPixel, { trackWycenaMetaLead, trackWycenaMetaCustom } from '@/components/WycenaMetaPixel'
-import { hasAdsConsent, hasGoogleAdsConsent, onConsentChange } from '@/lib/consentStore'
+import { hasAdsConsent, hasGoogleAdsConsent, onConsentChange, useConsent } from '@/lib/consentStore'
+import { analyticsAllowed } from '@/lib/consent'
+import { whenGtagReady } from '@/lib/whenGtagReady'
 import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
@@ -130,7 +132,13 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
   const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone
 
-  useEffect(() => { trackValuation('wycena_view') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
+  const analyticsOn = analyticsAllowed(useConsent())
+  const viewSent = useRef(false)
+  useEffect(() => {
+    if (!analyticsOn || viewSent.current) return
+    return whenGtagReady(() => { viewSent.current = true; trackValuation('wycena_view') })
+  }, [analyticsOn])
   const entryLogged = useRef(false)
   useEffect(() => { // krok 'entry' po ustaleniu ramienia testu (w trybie 'ab' tuz po losowaniu), zeby wariant byl poprawny
     if (entryLogged.current) return
