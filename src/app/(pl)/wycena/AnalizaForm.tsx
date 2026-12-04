@@ -143,9 +143,9 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
       </div>
       {consentErr && <div id="wy-consent-err" role="alert" style={{ ...errStyle, marginLeft: 34 }}>{T.lead.errConsent}</div>}
       {MARKETING && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'nowrap', marginTop: 12 }}>
           <input id="wy-an-marketing" type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} style={{ marginTop: 3, width: 20, height: 20, flex: '0 0 auto' }} />
-          <label htmlFor="wy-an-marketing" style={{ fontSize: 14, lineHeight: 1.6, color: '#374151' }}>{ANALIZA_MARKETING_TEXT}</label>
+          <label htmlFor="wy-an-marketing" style={{ flex: '1 1 0', minWidth: 0, fontSize: 14, lineHeight: 1.6, color: '#374151' }}>{ANALIZA_MARKETING_TEXT}</label>
         </div>
       )}
       <div className="wy-hp" aria-hidden="true">
