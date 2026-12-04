@@ -258,7 +258,7 @@ export async function submitLead(payload: {
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).
   const result = await postLead(`${API}/api/public/leads`, withAttribution(payload))
-  if (result.ok) trackLeadSuccess(payload.source)
+  if (result.ok && result.appended !== true) trackLeadSuccess(payload.source) // dopisek (appended) to nie nowy lead
   return result
 }
 

@@ -6,7 +6,8 @@ import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
 import { ANALIZA_TEXTS, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, analizaSlot, buildAnalizaRequest } from './wycenaAnaliza.ts'
 import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
-import { shouldFireBrowserLead } from './wycenaMetaPixel.ts'
+import { postLead } from './leadSubmit.ts'
+import { sendPhoneRequest } from './phoneBlockSubmit.ts'
 import { safeUtmValue } from './funnel.ts'
 import { normalizeAttributionValue } from './attribution.ts'
 
@@ -98,13 +99,32 @@ test('formularz analizy: ogledziny tylko jako opcja (wlasciciel 04.12)', () => {
   assert.match(intro, /oględziny są opcjonalne/)
 })
 
-test('GA4 i lejek licza tylko to, co CRM uznal za nowe (meta_capi), a bez pola jak dotad', () => {
-  assert.equal(shouldFireBrowserLead('e1', undefined), true)
-  assert.equal(shouldFireBrowserLead(undefined, undefined), true)
-  assert.equal(shouldFireBrowserLead('e1', { event_id: 'e1', dispatched: true }), true)
-  assert.equal(shouldFireBrowserLead('e1', { event_id: 'e1', dispatched: false }), false)
-  const form = readFileSync('src/app/(pl)/wycena/AnalizaForm.tsx', 'utf8')
-  assert.match(form, /if \(counted\.current\) trackValuation\('wycena_lead'/)
-  assert.match(form, /onDone\?\.\(counted\.current\)/)
-  assert.match(readFileSync('src/app/(pl)/wycena/WycenaClient.tsx', 'utf8'), /if \(counted\) sendFunnelStep\('submit', funnelVariant\)/)
+test('appended z CRM dochodzi do formularzy z obu endpointow; brak pola = wynik jak dotad', async () => {
+  const mk = body => ({ fetchImpl: async () => ({ ok: true, status: 200, json: async () => body }) })
+  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true, appended: true })), { ok: true, appended: true })
+  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true, appended: false })), { ok: true, appended: false })
+  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true })), { ok: true })
+  const sent = []
+  const base = { phone: '512345678', valuationToken: 'tok', consentVersion: 'v', values: EMPTY_FORM, outcome: null, utm: '', turnstileToken: null, honeypot: '', metaTracking: { event_id: 'wyc_1234567890abcdef' } }
+  const cb = body => ({ callbackEnabled: true, callbackUrl: 'x', fetchImpl: async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, json: async () => body } }, submitLeadFallback: async () => ({ ok: false }) })
+  assert.deepEqual(await sendPhoneRequest(base, cb({ ok: true, appended: true })), { ok: true, via: 'callback', appended: true })
+  await sendPhoneRequest(base, cb({ ok: true, appended: false }))
+  assert.deepEqual(sent.map(b => b.meta_tracking.event_id), ['wyc_1234567890abcdef', 'wyc_1234567890abcdef']) // ponowienie niesie to samo event_id
+  assert.deepEqual(await sendPhoneRequest(base, { callbackEnabled: false, callbackUrl: 'x', submitLeadFallback: async () => ({ ok: true, appended: true }) }), { ok: true, via: 'lead', appended: true })
+})
+
+test('zaden formularz kalkulatora nie liczy dopisku (wycena_lead, submit, Pixel, generate_lead)', () => {
+  const read = p => readFileSync(p, 'utf8')
+  const form = read('src/app/(pl)/wycena/AnalizaForm.tsx')
+  const block = read('src/app/(pl)/wycena/PhoneBlock.tsx')
+  const client = read('src/app/(pl)/wycena/WycenaClient.tsx')
+  for (const s of [form, block, client]) {
+    assert.match(s, /counted\.current = r\.appended !== true/)
+    assert.match(s, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'[^\n]*(\n\s*)?;?\s*trackWycenaMetaLead/)
+    assert.match(s, /onDone\?\.\(counted\.current\)/)
+  }
+  assert.match(block, /appended: res\.appended/)
+  assert.equal(client.match(/if \(counted\) sendFunnelStep\('submit', funnelVariant\)/g).length, 4)
+  assert.doesNotMatch(client, /onDone=\{\(\) =>/)
+  assert.match(read('src/lib/api.ts'), /if \(result\.ok && result\.appended !== true\) trackLeadSuccess/)
 })
