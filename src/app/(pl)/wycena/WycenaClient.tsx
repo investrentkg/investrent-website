@@ -269,7 +269,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const leadNode = outcome?.kind === 'range' && analiza !== 'wait' && (analiza === 'form' || WYCENA_LAYOUT_V4_ACTIVE) ? (
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
       {analiza === 'form'
-        ? <AnalizaForm outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+        ? <AnalizaForm outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
         : <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />}
     </div>
   ) : null

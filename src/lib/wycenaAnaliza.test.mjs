@@ -6,6 +6,7 @@ import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
 import { ANALIZA_TEXTS, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, analizaSlot, buildAnalizaRequest } from './wycenaAnaliza.ts'
 import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
+import { shouldFireBrowserLead } from './wycenaMetaPixel.ts'
 import { safeUtmValue } from './funnel.ts'
 import { normalizeAttributionValue } from './attribution.ts'
 
@@ -91,6 +92,19 @@ test('formularz analizy: pod spodem tylko zdanie o operacie, bez klauzuli i zdan
   assert.doesNotMatch(JSON.stringify(ANALIZA_TEXTS), /Klikając/)
 })
 
-test('formularz analizy: teksty nie narzucaja ogledzin (wlasciciel 04.12)', () => {
-  assert.doesNotMatch(JSON.stringify(ANALIZA_TEXTS), /ogl[eę]dzin/i)
+test('formularz analizy: ogledziny tylko jako opcja (wlasciciel 04.12)', () => {
+  const { intro, ...rest } = ANALIZA_TEXTS
+  assert.doesNotMatch(JSON.stringify(rest), /ogl[eę]dzin/i)
+  assert.match(intro, /oględziny są opcjonalne/)
+})
+
+test('GA4 i lejek licza tylko to, co CRM uznal za nowe (meta_capi), a bez pola jak dotad', () => {
+  assert.equal(shouldFireBrowserLead('e1', undefined), true)
+  assert.equal(shouldFireBrowserLead(undefined, undefined), true)
+  assert.equal(shouldFireBrowserLead('e1', { event_id: 'e1', dispatched: true }), true)
+  assert.equal(shouldFireBrowserLead('e1', { event_id: 'e1', dispatched: false }), false)
+  const form = readFileSync('src/app/(pl)/wycena/AnalizaForm.tsx', 'utf8')
+  assert.match(form, /if \(counted\.current\) trackValuation\('wycena_lead'/)
+  assert.match(form, /onDone\?\.\(counted\.current\)/)
+  assert.match(readFileSync('src/app/(pl)/wycena/WycenaClient.tsx', 'utf8'), /if \(counted\) sendFunnelStep\('submit', funnelVariant\)/)
 })

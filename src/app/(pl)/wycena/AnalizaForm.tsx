@@ -11,7 +11,7 @@ import { ANALIZA_MARKETING_TEXT, ANALIZA_TEXTS as A, analizaMarketingActive, bui
 import { WYCENA_ANALIZA_MARKETING_FLAG, WYCENA_FUNNEL_EVENTS_V2, WYCENA_META_TRACKING_ON } from '@/lib/wycenaFlags'
 import { hasAdsConsent, hasGoogleAdsConsent } from '@/lib/consentStore'
 import { attributionWithGclid } from '@/lib/gclid'
-import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
+import { buildWycenaMetaTracking, shouldFireBrowserLead } from '@/lib/wycenaMetaPixel'
 import { trackWycenaMetaLead } from '@/components/WycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import Turnstile from './Turnstile'
@@ -30,7 +30,7 @@ const label: React.CSSProperties = { display: 'block', fontWeight: 600, fontSize
 const hintStyle: React.CSSProperties = { fontSize: 13, color: '#475569', margin: '8px 0 0', lineHeight: 1.55 }
 const errStyle: React.CSSProperties = { fontSize: 13, color: '#b91c1c', marginTop: 4, fontWeight: 600 }
 
-export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: { outcome: EstimateOutcome; values: FormValues; onDone?: () => void; funnelVariant?: string }) {
+export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: { outcome: EstimateOutcome; values: FormValues; onDone?: (counted: boolean) => void; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [marketing, setMarketing] = useState(false) // NIEZAZNACZONA domyslnie
@@ -45,6 +45,8 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
   const [tsStuck, setTsStuck] = useState(false)
   const [queued, setQueued] = useState(false)
   const inFlight = useRef(false)
+  // false = CRM zwrocil meta_capi.dispatched=false (dopisek do wczesniejszego zgloszenia): GA4 i lejek nie licza go drugi raz, tak jak Pixel. Brak pola = liczymy.
+  const counted = useRef(true)
   const formRef = useRef<HTMLFormElement>(null)
   const metaConsent = useMetaConsentReceipt()
   const mode = outcome.kind
@@ -67,7 +69,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
   }, [tsToken, tsReset])
   useEffect(() => { if (queued && (tsStuck || tsFailed)) setQueued(false) }, [queued, tsStuck, tsFailed])
   useEffect(() => { if (queued && tsToken) void attempt() }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (state === 'ok') onDone?.() }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function attempt() {
     if (inFlight.current) return
@@ -103,7 +105,12 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
         ...buildAnalizaRequest({ name, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, marketing: MARKETING && marketing }),
         ...(metaTracking ? { meta_tracking: metaTracking } : {}),
       })
-      if (r.ok) { setState('ok'); trackValuation('wycena_lead', { mode, placement: 'analiza' }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) }
+      if (r.ok) {
+        counted.current = shouldFireBrowserLead(metaTracking?.event_id, r.metaCapi)
+        setState('ok')
+        if (counted.current) trackValuation('wycena_lead', { mode, placement: 'analiza' })
+        trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant)
+      }
       else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: r.status ? String(r.status) : '', iab: iab(), placement: 'analiza' }) }
     } catch {
       setState('fail')

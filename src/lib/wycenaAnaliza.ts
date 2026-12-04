@@ -10,16 +10,16 @@ export const ANALIZA_NOTE_LINE = '[Kalkulator-prosba] analiza-z-ogledzinami'
 export const ANALIZA_INTENT = 'analysis_with_viewing'
 
 export const ANALIZA_TEXTS = {
-  title: 'Chcesz analizy ceny?',
-  intro: 'Kalkulator nie widzi stanu, standardu ani otoczenia. Zostaw numer: zadzwonimy i przygotujemy analizę ceny.',
+  title: 'Chcesz analizy ceny swojej nieruchomości?',
+  intro: 'Kalkulator nie widzi stanu, standardu ani otoczenia. Zostaw numer: zadzwonimy w sprawie analizy ceny. Może powstać na podstawie rozmowy i zdjęć, oględziny są opcjonalne.',
   nameLabel: 'Imię (opcjonalnie)',
   phoneLabel: 'Numer telefonu',
-  submit: 'Chcę dokładną analizę',
+  submit: 'Proszę o analizę ceny',
   sending: 'Wysyłamy…',
-  errPhone: 'Wpisz numer telefonu: 9 cyfr (numer polski) albo numer zaczynający się od + i kierunkowego kraju.',
+  errPhone: 'Wpisz 9 cyfr. Numer zagraniczny zacznij od + i numeru kierunkowego kraju.',
   notAppraisal: 'To nie jest operat szacunkowy rzeczoznawcy majątkowego.',
   doneTitle: 'Dziękujemy, zgłoszenie dotarło.',
-  doneBody: 'Zadzwonimy w sprawie analizy.',
+  doneBody: 'Zadzwonimy w sprawie analizy ceny.',
 } as const
 
 /** SZKIC zgody na pozniejszy marketing (osobna, niezaznaczona). Nieaktywna: patrz MARKETING_TEXT_APPROVED. */
