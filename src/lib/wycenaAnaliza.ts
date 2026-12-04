@@ -1,4 +1,5 @@
-// Prosba o analize z ogledzinami po wyniku /wycena (kampania start 12.2026, flagi domyslnie OFF).
+// Prosba o analize po wyniku /wycena (kampania start 12.2026, flagi domyslnie OFF). Ogledziny sa opcjonalne (wlasciciel 04.12): teksty ich nie narzucaja.
+// Wartosci techniczne ANALIZA_NOTE_LINE i ANALIZA_INTENT zostaja bez zmian: CRM dopasowuje je doslownie.
 // Teksty ponizej to SZKIC (do akceptacji Daniela). Nie wlaczac flagi bez akceptacji.
 // Zgoda na telefon, link do /rodo i wersja zgody sa wspolne z produkcyjnym wynikiem v2 (wycenaV2Texts.ts, Prawnik 04.12).
 import { buildLeadRequest } from './valuation.ts'
@@ -9,16 +10,16 @@ export const ANALIZA_NOTE_LINE = '[Kalkulator-prosba] analiza-z-ogledzinami'
 export const ANALIZA_INTENT = 'analysis_with_viewing'
 
 export const ANALIZA_TEXTS = {
-  title: 'Chcesz dokładniejszej analizy ceny?',
-  intro: 'Wynik powyżej jest orientacyjny i nie jest operatem szacunkowym. Zostaw numer, a zadzwonimy, żeby umówić bezpłatne oględziny i przygotować analizę ceny.',
+  title: 'Chcesz analizy ceny?',
+  intro: 'Kalkulator nie widzi stanu, standardu ani otoczenia. Zostaw numer: zadzwonimy i przygotujemy analizę ceny.',
   nameLabel: 'Imię (opcjonalnie)',
   phoneLabel: 'Numer telefonu',
-  submit: 'Chcę dokładną analizę z oględzinami',
+  submit: 'Chcę dokładną analizę',
   sending: 'Wysyłamy…',
   errPhone: 'Wpisz numer telefonu: 9 cyfr (numer polski) albo numer zaczynający się od + i kierunkowego kraju.',
   notAppraisal: 'To nie jest operat szacunkowy rzeczoznawcy majątkowego.',
-  doneTitle: 'Dziękujemy, zgłoszenie zapisane',
-  doneBody: 'Zadzwonimy w sprawie analizy i terminu oględzin.',
+  doneTitle: 'Dziękujemy, zgłoszenie dotarło.',
+  doneBody: 'Zadzwonimy w sprawie analizy.',
 } as const
 
 /** SZKIC zgody na pozniejszy marketing (osobna, niezaznaczona). Nieaktywna: patrz MARKETING_TEXT_APPROVED. */

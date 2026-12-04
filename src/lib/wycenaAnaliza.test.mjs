@@ -90,3 +90,7 @@ test('formularz analizy: pod spodem tylko zdanie o operacie, bez klauzuli i zdan
   assert.equal('notice' in ANALIZA_TEXTS, false)
   assert.doesNotMatch(JSON.stringify(ANALIZA_TEXTS), /Klikając/)
 })
+
+test('formularz analizy: teksty nie narzucaja ogledzin (wlasciciel 04.12)', () => {
+  assert.doesNotMatch(JSON.stringify(ANALIZA_TEXTS), /ogl[eę]dzin/i)
+})
