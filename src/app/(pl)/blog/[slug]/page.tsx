@@ -113,7 +113,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         </article>
         {relatedPosts.length > 0 && (
           <section className="container" style={{ maxWidth: 760, padding: '0 0 48px' }} aria-labelledby="related-posts-heading">
-            <h2 id="related-posts-heading" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 700, fontSize: 22, color: '#0d2a5c', marginBottom: 12 }}>Czytaj również</h2>
+            <h2 id="related-posts-heading" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 700, fontSize: 22, color: '#0d2a5c', marginBottom: 12 }}>Przeczytaj także</h2>
             <ul>
               {relatedPosts.map(related => <li key={related.slug}><Link href={`/blog/${encodeURIComponent(related.slug)}`}>{related.title}</Link></li>)}
             </ul>
