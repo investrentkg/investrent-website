@@ -16,6 +16,7 @@ import { trackWycenaMetaLead } from '@/components/WycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import Turnstile from './Turnstile'
 import { T } from './texts'
+import { WYCENA_V2_TEXTS as V2 } from './wycenaV2Texts'
 
 // Jedno krotkie pole od razu pod przedzialem: imie (opcjonalne) + telefon + przycisk prosby o analize z ogledzinami.
 // Flaga NEXT_PUBLIC_WYCENA_ANALIZA (domyslnie OFF). Zastepuje dotychczasowy panel kontaktu (te same id: wy-name, wy-phone).
@@ -129,17 +130,17 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
       <p style={{ margin: 0, color: '#374151', fontSize: 14.5, lineHeight: 1.55 }}>{A.intro}</p>
       <label htmlFor="wy-phone" style={label}>{A.phoneLabel} *</label>
       <input id="wy-phone" className="wy-field" type="tel" inputMode="tel" autoComplete="tel" required aria-required="true"
-        value={phone} aria-invalid={!!err} aria-describedby={err ? 'wy-phone-err wy-an-notice' : 'wy-an-notice'}
+        value={phone} aria-invalid={!!err} aria-describedby={err ? 'wy-phone-err' : undefined}
         onChange={e => { setPhone(e.target.value); if (err) setErr('') }} />
       {err && <div id="wy-phone-err" role="alert" style={errStyle}>{err}</div>}
       <label htmlFor="wy-name" style={label}>{A.nameLabel}</label>
       <input id="wy-name" className="wy-field" type="text" autoComplete="given-name" value={name} onChange={e => setName(e.target.value)} />
-      {/* Zgoda i klauzula: te same, zatwierdzone teksty co w dotychczasowym panelu kontaktu (texts.ts, lead.*) */}
+      {/* Zgoda i informacja o danych jak na produkcji (wynik v2): V2.consentShort + link do /rodo (Prawnik 04.12) */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap', marginTop: 14 }}>
         <input id="wy-consent" className="wy-check" type="checkbox" checked={consent} required aria-required="true" aria-invalid={consentErr}
           aria-describedby={consentErr ? 'wy-consent-err' : undefined}
           onChange={e => { setConsent(e.target.checked); setConsentErr(false) }} style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, accentColor: '#0d2a5c' }} />
-        <label htmlFor="wy-consent" style={{ flex: '1 1 0', minWidth: 0, fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{T.lead.consentCall} <strong>{T.lead.consentCallRequired}</strong></label>
+        <label htmlFor="wy-consent" className="wy-consent-label" style={{ flex: '1 1 0', minWidth: 0, fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{V2.consentShort} <a className="wy-v2-consent-a" href="/rodo" target="_blank" rel="noopener noreferrer">{V2.consentLinkLabel}</a></label>
       </div>
       {consentErr && <div id="wy-consent-err" role="alert" style={{ ...errStyle, marginLeft: 34 }}>{T.lead.errConsent}</div>}
       {MARKETING && (
@@ -173,20 +174,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
       {state === 'fail' && (
         <p role="alert" style={{ ...errStyle, margin: '12px 0 0' }}>{T.errors.leadFail} <a href={phoneHref} style={{ color: '#0d2a5c', fontWeight: 700 }}>{OFFICE_PHONE}</a></p>
       )}
-      <p id="wy-an-notice" style={hintStyle}>{A.notice}</p>
-      <div style={hintStyle}>
-        <p style={{ margin: '0 0 8px' }}>{T.lead.consentShort}</p>
-        <details className="wy-details">
-          <summary>{T.lead.consentInfoSummary}</summary>
-          {T.lead.consentInfo.map(c => (
-            <div key={c.h} style={{ margin: '0 0 8px' }}>
-              <p style={{ margin: 0 }}><strong>{c.h}</strong> {c.t}</p>
-              {'items' in c && c.items && <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{c.items.map(i => <li key={i} style={{ marginBottom: 3 }}>{i}</li>)}</ul>}
-            </div>
-          ))}
-        </details>
-        <p style={{ margin: '8px 0 0' }}>{T.lead.consentInfoMore}<a href="/rodo" target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>{T.lead.consentInfoLink}</a>{T.lead.consentInfoSuffix} {A.notAppraisal}</p>
-      </div>
+      <p style={hintStyle}>{A.notAppraisal}</p>
     </form>
   )
 }

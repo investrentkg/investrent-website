@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { ANALIZA_CONSENT_VERSION, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, analizaSlot, buildAnalizaRequest } from './wycenaAnaliza.ts'
+import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
+import { ANALIZA_TEXTS, ANALIZA_NOTE_LINE, MARKETING_TEXT_APPROVED, analizaMarketingActive, analizaSlot, buildAnalizaRequest } from './wycenaAnaliza.ts'
 import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
 import { safeUtmValue } from './funnel.ts'
@@ -16,7 +17,8 @@ test('prosba o analize: source wycena_lp, znacznik zgody pierwszy, linia prosby 
   assert.equal(r.source, 'wycena_lp')
   assert.equal(r.full_name, 'ZZ Test')
   assert.match(lines[0], /^\[Zgoda-kalkulator\] kanał=telefon-wycena; /)
-  assert.ok(lines[0].endsWith(`wersja=${ANALIZA_CONSENT_VERSION}`))
+  assert.ok(lines[0].endsWith('wersja=wycena-2026-11-10-v2'))
+  assert.equal(V2.consentVersion, 'wycena-2026-11-10-v2')
   assert.equal(lines[1], ANALIZA_NOTE_LINE)
   assert.ok(r.notes.length <= 500)
   assert.equal(r.calculator_intent, 'analysis_with_viewing')
@@ -70,6 +72,21 @@ test('formularz analizy: zgoda na telefon wymagana, niezaznaczona, z zatwierdzon
   assert.match(s, /useState\(false\) \/\/ zgoda na telefon/)
   assert.doesNotMatch(s, /consent: true/)
   assert.match(s, /if \(!consent\) \{/)
-  assert.match(s, /T\.lead\.consentCall\}/)
-  assert.match(s, /T\.lead\.consentInfo\.map/)
+  assert.match(s, /id="wy-consent" className="wy-check" type="checkbox" checked=\{consent\} required/)
+})
+
+test('formularz analizy: tekst zgody i link do /rodo jak na produkcji v2', () => {
+  const s = readFileSync('src/app/(pl)/wycena/AnalizaForm.tsx', 'utf8')
+  const link = '{V2.consentShort} <a className="wy-v2-consent-a" href="/rodo" target="_blank" rel="noopener noreferrer">{V2.consentLinkLabel}</a>'
+  assert.ok(s.includes(link))
+  assert.ok(readFileSync('src/app/(pl)/wycena/WycenaClient.tsx', 'utf8').includes(link))
+  assert.doesNotMatch(s, /consentCall|consentShort\}<\/p>|T\.lead\.consent/)
+})
+
+test('formularz analizy: pod spodem tylko zdanie o operacie, bez klauzuli i zdania o kliknieciu', () => {
+  const s = readFileSync('src/app/(pl)/wycena/AnalizaForm.tsx', 'utf8')
+  assert.doesNotMatch(s, /consentInfo|A\.notice|wy-an-notice|wy-details/)
+  assert.match(s, /\{A\.notAppraisal\}/)
+  assert.equal('notice' in ANALIZA_TEXTS, false)
+  assert.doesNotMatch(JSON.stringify(ANALIZA_TEXTS), /Klikając/)
 })

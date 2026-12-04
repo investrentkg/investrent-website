@@ -1,9 +1,8 @@
 // Prosba o analize z ogledzinami po wyniku /wycena (kampania start 12.2026, flagi domyslnie OFF).
-// Teksty ponizej to SZKIC (do akceptacji Daniela i Prawnika). Nie wlaczac flagi bez akceptacji; zmiana tekstu = nowa wersja
-// i dopisanie jej w CRM do CALCULATOR_CONSENT_VERSIONS (jesli ta zmienna jest ustawiona), inaczej dowod zgody traci wersje.
+// Teksty ponizej to SZKIC (do akceptacji Daniela). Nie wlaczac flagi bez akceptacji.
+// Zgoda na telefon, link do /rodo i wersja zgody sa wspolne z produkcyjnym wynikiem v2 (wycenaV2Texts.ts, Prawnik 04.12).
 import { buildLeadRequest } from './valuation.ts'
-
-export const ANALIZA_CONSENT_VERSION = 'wycena-2026-12-03-v2'
+import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
 
 /** Linia czytelna dla CRM i czlowieka: odroznia prosbe o analize od zwyklego zgloszenia (pelny alarm). Druga linia notatki, zeby nie obcial jej limit 500 znakow. */
 export const ANALIZA_NOTE_LINE = '[Kalkulator-prosba] analiza-z-ogledzinami'
@@ -17,7 +16,6 @@ export const ANALIZA_TEXTS = {
   submit: 'Chcę dokładną analizę z oględzinami',
   sending: 'Wysyłamy…',
   errPhone: 'Wpisz numer telefonu: 9 cyfr (numer polski) albo numer zaczynający się od + i kierunkowego kraju.',
-  notice: 'Klikając, prosisz o kontakt telefoniczny w sprawie analizy ceny tej nieruchomości z oględzinami. To nie jest zgoda na przesyłanie ofert marketingowych.',
   notAppraisal: 'To nie jest operat szacunkowy rzeczoznawcy majątkowego.',
   doneTitle: 'Dziękujemy, zgłoszenie zapisane',
   doneBody: 'Zadzwonimy w sprawie analizy i terminu oględzin.',
@@ -39,7 +37,7 @@ export function analizaMarketingActive(flagOn: boolean, approved: boolean = MARK
  */
 export function buildAnalizaRequest(input: Omit<Parameters<typeof buildLeadRequest>[0], 'consentVersion' | 'surname' | 'contactWindow'> & { marketing?: boolean }) {
   const { marketing, ...rest } = input
-  const req = buildLeadRequest({ ...rest, consentVersion: ANALIZA_CONSENT_VERSION })
+  const req = buildLeadRequest({ ...rest, consentVersion: V2.consentVersion })
   const [consentLine, ...other] = req.notes.split('\n')
   const marker = marketing ? consentLine.replace('kanał=telefon-wycena', 'kanał=telefon-wycena,marketing-telefon') : consentLine
   const notes = [marker, ANALIZA_NOTE_LINE, ...other].join('\n').slice(0, 500)
