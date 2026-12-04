@@ -135,11 +135,11 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
       <label htmlFor="wy-name" style={label}>{A.nameLabel}</label>
       <input id="wy-name" className="wy-field" type="text" autoComplete="given-name" value={name} onChange={e => setName(e.target.value)} />
       {/* Zgoda i klauzula: te same, zatwierdzone teksty co w dotychczasowym panelu kontaktu (texts.ts, lead.*) */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 14 }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap', marginTop: 14 }}>
         <input id="wy-consent" className="wy-check" type="checkbox" checked={consent} required aria-required="true" aria-invalid={consentErr}
           aria-describedby={consentErr ? 'wy-consent-err' : undefined}
           onChange={e => { setConsent(e.target.checked); setConsentErr(false) }} style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, accentColor: '#0d2a5c' }} />
-        <label htmlFor="wy-consent" style={{ fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{T.lead.consentCall} <strong>{T.lead.consentCallRequired}</strong></label>
+        <label htmlFor="wy-consent" style={{ flex: '1 1 0', minWidth: 0, fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{T.lead.consentCall} <strong>{T.lead.consentCallRequired}</strong></label>
       </div>
       {consentErr && <div id="wy-consent-err" role="alert" style={{ ...errStyle, marginLeft: 34 }}>{T.lead.errConsent}</div>}
       {MARKETING && (
