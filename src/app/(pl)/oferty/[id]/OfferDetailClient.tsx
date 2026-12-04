@@ -244,7 +244,8 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
           onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
           <Image src={photos[active].url} alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} unoptimized
-            fill sizes="(max-width: 768px) 100vw, 600px" priority
+            fill sizes="(max-width: 768px) 100vw, 600px"
+            {...(active === 0 ? { priority: true } : { loading: 'lazy' as const })}
             style={{ objectFit: 'cover', cursor: 'pointer' }} />
           {/* Overlay przycisk fullscreen */}
           <button onClick={() => setLightbox(true)}
@@ -273,6 +274,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
             {photos.map((p, i) => (
               <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} unoptimized
                 width={76} height={56} sizes="76px"
+                loading="lazy"
                 style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: i === active ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: i === active ? 1 : .6, transition: 'all .15s' }} />
             ))}
           </div>

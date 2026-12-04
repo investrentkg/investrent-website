@@ -19,12 +19,14 @@ import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import CurrentOffersLinks from '@/components/CurrentOffersLinks'
-import { getPublicBlogPost, getOffice } from '@/lib/api'
+import { getPublicBlogPost, getPublicBlogPosts, getOffice } from '@/lib/api'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import ReactMarkdown from 'react-markdown'
 import Image from 'next/image'
-import { buildBreadcrumbJsonLd } from '@/lib/seoSchemas'
+import Link from 'next/link'
+import { buildBlogPostJsonLd, buildBreadcrumbJsonLd } from '@/lib/seoSchemas'
+import { pickRelatedBlogPosts } from '@/lib/relatedBlogPosts.mjs'
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 const BASE_URL = 'https://www.investrent.com.pl'
@@ -53,22 +55,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
-  const [post, officeData] = await Promise.all([getPublicBlogPost(params.slug), getOffice()])
+  const [post, posts, officeData] = await Promise.all([getPublicBlogPost(params.slug), getPublicBlogPosts(), getOffice()])
   if (!post) notFound()
   const office = officeData ?? FALLBACK_OFFICE
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: post.excerpt || post.meta_description || undefined,
-    image: post.cover_image_url || undefined,
-    datePublished: post.published_at,
-    // @id = ten sam byt co biuro na /, /o-nas i /kontakt (src/lib/officeSchema.ts).
-    author: post.users?.full_name ? { '@type': 'Person', name: post.users.full_name } : { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, name: 'InvestRent Nieruchomości' },
-    publisher: { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, url: BASE_URL, name: 'InvestRent Nieruchomości', logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.png` } },
-    mainEntityOfPage: { '@type': 'WebPage', '@id': `${BASE_URL}/blog/${post.slug}` },
-  }
+  const jsonLd = buildBlogPostJsonLd({ slug: post.slug, title: post.title, description: post.excerpt || post.meta_description, image: post.cover_image_url, datePublished: post.published_at, authorName: post.users?.full_name })
+  const relatedPosts = pickRelatedBlogPosts(post, posts ?? [])
 
   return (
     <>
@@ -119,6 +111,14 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
             <ReactMarkdown components={{ h1: ({ children }) => <h2>{children}</h2> }}>{post.content}</ReactMarkdown>
           </div>
         </article>
+        {relatedPosts.length > 0 && (
+          <section className="container" style={{ maxWidth: 760, padding: '0 0 48px' }} aria-labelledby="related-posts-heading">
+            <h2 id="related-posts-heading" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 700, fontSize: 22, color: '#0d2a5c', marginBottom: 12 }}>Czytaj również</h2>
+            <ul>
+              {relatedPosts.map(related => <li key={related.slug}><Link href={`/blog/${encodeURIComponent(related.slug)}`}>{related.title}</Link></li>)}
+            </ul>
+          </section>
+        )}
         <CurrentOffersLinks />
       </main>
       <Footer office={office} />

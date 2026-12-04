@@ -30,3 +30,29 @@ test('podobne: bez miejscowości zachowuje kolejność z API; puste wejście daj
   assert.deepEqual(pickRelated({ id: 'a' }, [{ id: 'a' }, { id: 'b' }, { id: 'c' }]).map(o => o.id), ['b', 'c'])
   assert.deepEqual(pickRelated({ id: 'a' }, []), [])
 })
+test('rotation distributes at least two inbound links to each offer', () => {
+  const offers = Array.from({ length: 12 }, (_, i) => ({
+    id: `offer-${String(i + 1).padStart(2, '0')}`,
+    property_type: 'mieszkanie',
+    transaction_type: 'sprzedaz',
+    address_city: 'Kolobrzeg',
+  }))
+  const incoming = new Map(offers.map(offer => [offer.id, 0]))
+  for (const offer of offers) {
+    for (const target of pickRelated(offer, offers)) incoming.set(target.id, incoming.get(target.id) + 1)
+  }
+  assert.ok([...incoming.values()].every(count => count >= 2), `inbound links: ${JSON.stringify([...incoming])}`)
+  assert.deepEqual(pickRelated(offers[0], offers), pickRelated(offers[0], [...offers].reverse()))
+})
+
+test('rotation fills a small locality from other offers of the same type', () => {
+  const offers = [
+    { id: 'a', address_city: 'Kolobrzeg' },
+    { id: 'b', address_city: 'Kolobrzeg' },
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `other-${i}`, address_city: 'Trzebiatow' })),
+  ]
+  const related = pickRelated(offers[0], offers)
+  assert.equal(related.length, 3)
+  assert.ok(related.some(offer => offer.address_city === 'Kolobrzeg'))
+  assert.ok(related.some(offer => offer.address_city === 'Trzebiatow'))
+})

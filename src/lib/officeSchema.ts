@@ -17,6 +17,14 @@ export const OFFICE_SAMEAS_STATIC = [
 ] as const
 
 export const OFFICE_GEO = { latitude: 54.17705, longitude: 15.57682 } as const
+export const OFFICE_ADDRESS = {
+  "@type": "PostalAddress",
+  "streetAddress": "ul. Ratuszowa 12/1 lok. 3",
+  "addressLocality": "Kołobrzeg",
+  "postalCode": "78-100",
+  "addressRegion": "Zachodniopomorskie",
+  "addressCountry": "PL",
+} as const
 
 /**
  * Buduje obiekt schema.org (RealEstateAgent) dla JsonLd.
@@ -41,19 +49,8 @@ export function buildOfficeSchema(office: Office | null) {
     "telephone": telephone,
     "email": office?.email ?? "biuro@investrent.com.pl",
     "image": "https://www.investrent.com.pl/logo.png",
-    "address": {
-      "@type": "PostalAddress",
-      // NAPRAWA (audyt SEO 09.09.2026, punkt P0): brakujace streetAddress
-      // utrudnialo Google powiazanie strony z wizytowka Google Business
-      // Profile (niepelny NAP w schemacie). Ta sama, jedyna wersja adresu
-      // uzywana wszedzie indziej w tym repo (Contact.tsx, Footer, FALLBACK_OFFICE
-      // na kazdej podstronie) - musi zostac identyczna z wizytowka Google.
-      "streetAddress": "ul. Ratuszowa 12/1 lok. 3",
-      "addressLocality": "Kołobrzeg",
-      "postalCode": "78-100",
-      "addressRegion": "Zachodniopomorskie",
-      "addressCountry": "PL"
-    },
+    // NAPRAWA (audyt SEO 09.09.2026): wspólny, jedyny adres biura.
+    "address": OFFICE_ADDRESS,
     "geo": { "@type": "GeoCoordinates", "latitude": OFFICE_GEO.latitude, "longitude": OFFICE_GEO.longitude },
     "areaServed": [
       { "@type": "City", "name": "Kołobrzeg" },
