@@ -1,3 +1,5 @@
+import { OFFICE_ADDRESS } from './officeSchema.ts'
+
 // Uzupełnienia JSON-LD oferty (plan SEO v4 krok 13): seller, dateModified, image jako lista.
 // Tylko pola dostępne dziś w publicznym API oferty (offer_photos[].url, updated_at, created_at).
 // Stałe i funkcje w .ts, bo test (node --test) nie importuje .tsx.
@@ -6,6 +8,7 @@ export const OFFER_SELLER = {
   '@type': 'RealEstateAgent',
   name: 'InvestRent Nieruchomości',
   url: 'https://www.investrent.com.pl',
+  address: OFFICE_ADDRESS,
 } as const
 
 export const OFFER_IMAGES_MAX = 10

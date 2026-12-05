@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { OFFER_SELLER, OFFER_IMAGES_MAX, offerImages, offerDateModified } from './offerJsonLd.ts'
+import { OFFICE_ADDRESS } from './officeSchema.ts'
 
 test('offerImages: kolejność zachowana, puste i duplikaty pominięte', () => {
   const offer = { offer_photos: [{ url: 'a' }, { url: '' }, { url: null }, { url: 'b' }, { url: 'a' }, {}] }
@@ -24,8 +25,10 @@ test('offerDateModified: poprawna data, niepoprawna, wcześniejsza niż created_
   assert.equal(offerDateModified({ created_at: '2026-10-30T00:00:00Z', updated_at: '2026-10-01T00:00:00Z' }), undefined)
 })
 
-test('seller: stały, bez danych kontaktowych i bez adresu', () => {
+test('seller: stały, bez danych kontaktowych, z adresem biura i bez ocen', () => {
   assert.equal(OFFER_SELLER['@type'], 'RealEstateAgent')
   assert.equal(OFFER_SELLER.url, 'https://www.investrent.com.pl')
-  assert.deepEqual(Object.keys(OFFER_SELLER).sort(), ['@type', 'name', 'url'])
+  assert.deepEqual(OFFER_SELLER.address, OFFICE_ADDRESS)
+  assert.deepEqual(Object.keys(OFFER_SELLER).sort(), ['@type', 'address', 'name', 'url'])
+  assert.equal('aggregateRating' in OFFER_SELLER, false)
 })

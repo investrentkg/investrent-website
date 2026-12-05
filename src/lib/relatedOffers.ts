@@ -26,12 +26,24 @@ export function categoryLink(offer: Pick<RelatedCandidate, 'property_type' | 'tr
   return { href: '/oferty', label: 'Zobacz wszystkie oferty' }
 }
 
-// Podobne: ten sam typ i rodzaj transakcji (filtrowane po stronie API), bez bieżącej oferty; najpierw ta sama miejscowość,
-// potem pozostałe w kolejności z API. Oferty bez adresu URL (brak slug i id) pomijane.
+// Podobne: ten sam typ i rodzaj transakcji (filtrowane po stronie API), bez bieżącej oferty;
+// deterministyczna rotacja najpierw w miejscowości, a potem wśród pozostałych ofert. Brak URL pomijamy.
 export function pickRelated<T extends RelatedCandidate>(current: RelatedCandidate, candidates: readonly T[], limit = RELATED_OFFERS_LIMIT): T[] {
+  if (limit <= 0) return []
   const city = (current.address_city ?? '').trim().toLowerCase()
   const others = candidates.filter(c => c.id && c.id !== current.id && (c.slug || c.id) && (c.slug ?? c.id) !== (current.slug ?? current.id))
-  const sameCity = city ? others.filter(c => (c.address_city ?? '').trim().toLowerCase() === city) : []
-  const rest = others.filter(c => !sameCity.includes(c))
-  return [...sameCity, ...rest].slice(0, limit)
+  const stable = (items: T[]) => items.sort((a, b) => a.id.localeCompare(b.id))
+  const rotate = (items: T[], anchorId: string) => {
+    if (!items.length) return []
+    const orderedIds = [...items.map(item => item.id), anchorId].sort((a, b) => a.localeCompare(b))
+    const start = orderedIds.indexOf(anchorId)
+    const idsAfterAnchor = [...orderedIds.slice(start + 1), ...orderedIds.slice(0, start)]
+    const byId = new Map(items.map(item => [item.id, item]))
+    return idsAfterAnchor.map(id => byId.get(id)).filter((item): item is T => Boolean(item))
+  }
+  const sameCity = stable(city ? others.filter(c => (c.address_city ?? '').trim().toLowerCase() === city) : [])
+  const localIds = new Set(sameCity.map(item => item.id))
+  const localRotation = rotate(sameCity, current.id)
+  const globalRotation = rotate(stable([...others]), current.id).filter(item => !localIds.has(item.id))
+  return [...localRotation, ...globalRotation].slice(0, limit)
 }

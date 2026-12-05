@@ -1,3 +1,5 @@
+import { OFFICE_ADDRESS } from './officeSchema.ts'
+
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.investrent.com.pl'
 
 export type BreadcrumbEntry = { name: string; path: string }
@@ -53,8 +55,22 @@ export function buildServiceJsonLd(input: { name: string; description: string; p
     name: input.name,
     description: input.description,
     url: new URL(input.path, BASE_URL).toString(),
-    // Ten sam @id co biuro na /, /o-nas i /kontakt (src/lib/officeSchema.ts): usluga wskazuje jeden byt.
-    provider: { '@type': 'RealEstateAgent', '@id': 'https://www.investrent.com.pl/#biuro', name: input.provider },
+    // Ten sam @id co biuro na /, /o-nas i /kontakt; usługa wskazuje ten sam podmiot i adres NAP.
+    provider: { '@type': 'RealEstateAgent', '@id': 'https://www.investrent.com.pl/#biuro', name: input.provider, address: OFFICE_ADDRESS },
     areaServed: { '@type': 'Place', name: input.areaServed },
+  }
+}
+export function buildBlogPostJsonLd(input: { slug: string; title: string; description?: string | null; image?: string | null; datePublished: string; authorName?: string | null }) {
+  const url = new URL(`/blog/${encodeURIComponent(input.slug)}`, 'https://www.investrent.com.pl').toString()
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: input.title,
+    description: input.description || undefined,
+    image: input.image || undefined,
+    datePublished: input.datePublished,
+    author: input.authorName ? { '@type': 'Person', name: input.authorName } : { '@type': 'Organization', name: 'InvestRent Nieruchomości' },
+    publisher: { '@type': 'Organization', name: 'InvestRent Nieruchomości', url: 'https://www.investrent.com.pl', address: OFFICE_ADDRESS, logo: { '@type': 'ImageObject', url: 'https://www.investrent.com.pl/logo.png' } },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url, name: input.title, url },
   }
 }
