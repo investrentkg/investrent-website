@@ -200,7 +200,7 @@ export default function DatenschutzPage() {
       <P>Zu den von uns eingesetzten Dienstleistern gehören insbesondere:</P>
       <UL>
         <LI>Vercel Inc. (USA) – Hosting der Website;</LI>
-        <LI>Railway Corp. (USA) – Betrieb der Anwendungsschnittstelle (API) des CRM-Systems;</LI>
+        <LI>Contabo GmbH (Deutschland, EU) – Betrieb der Anwendungsschnittstelle (API) des CRM-Systems;</LI>
         <LI>Supabase Inc. – Datenbank und Speicher (Serverstandort siehe Abschnitt 3);</LI>
         <LI>Brevo (Sendinblue SAS, Frankreich) – Versand von E-Mails (Benachrichtigungen an unsere Mitarbeitenden, z. B. über neue Anfragen, sowie E-Mails an Kunden);</LI>
         <LI>Anthropic, PBC (USA) – KI-Dienstleister für den Bewertungsrechner, die Textverarbeitung, die Übersetzung von Nachrichten und die Erstellung von Antwortentwürfen auf Kommentare unter unseren Beiträgen auf Facebook und Instagram;</LI>
@@ -247,7 +247,7 @@ export default function DatenschutzPage() {
 
       <H2>11. Übermittlung in Drittländer</H2>
       <P>
-        Einige der genannten Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Übermittlungen an Vercel, Railway, Supabase, Anthropic, OpenAI, Cloudflare, Google und Meta (soweit diese ihren Sitz in den USA haben oder dort Daten verarbeiten) stützen wir auf den Angemessenheitsbeschluss der EU-Kommission (EU-US Data Privacy Framework), soweit der jeweilige Empfänger zertifiziert ist, im Übrigen auf Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Für die übrigen in Abschnitt 10 genannten Dienstleister gelten die dort verlinkten Bedingungen der Anbieter. Eine Kopie der bestehenden Garantien erhalten Sie auf Anfrage über die oben genannten Kontaktdaten.
+        Einige der genannten Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Übermittlungen an Vercel, Supabase, Anthropic, OpenAI, Cloudflare, Google und Meta (soweit diese ihren Sitz in den USA haben oder dort Daten verarbeiten) stützen wir auf den Angemessenheitsbeschluss der EU-Kommission (EU-US Data Privacy Framework), soweit der jeweilige Empfänger zertifiziert ist, im Übrigen auf Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Für die übrigen in Abschnitt 10 genannten Dienstleister gelten die dort verlinkten Bedingungen der Anbieter. Eine Kopie der bestehenden Garantien erhalten Sie auf Anfrage über die oben genannten Kontaktdaten.
         {/* ERLEDIGT (Przeglad 3.8, uwaga 4): sformulowanie "DPF, zastepczo SCC" wg prawnika (nie opierac wylacznie na DPF). Bez deklaracji, ktory dostawca ma DPF, a ktory SCC - przed publikacja Bezpieczenstwo/Daniel weryfikuja w dataprivacyframework.gov i DPA; TIA dla dostawcow bez DPF do teczki. */}
       </P>
 

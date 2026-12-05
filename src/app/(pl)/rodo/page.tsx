@@ -258,7 +258,7 @@ export default async function RodoPage() {
               <P>Do dostawców, z których korzystamy, należą w szczególności:</P>
               <UL>
                 <LI>Vercel Inc. (USA) – hosting strony;</LI>
-                <LI>Railway Corp. (USA) – działanie interfejsu API systemu CRM;</LI>
+                <LI>Contabo GmbH (Niemcy, UE) – działanie interfejsu API systemu CRM;</LI>
                 <LI>Supabase Inc. – baza danych i przechowywanie danych (lokalizacja serwerów – patrz „Hosting i techniczne udostępnianie strony”);</LI>
                 <LI>Brevo (Sendinblue SAS, Francja) – wysyłka wiadomości e-mail (powiadomienia dla naszych pracowników o zgłoszeniach, w tym imię, numer telefonu i treść zgłoszenia, oraz wiadomości do klientów);</LI>
                 <LI>Anthropic, PBC (USA) – dostawca AI dla kalkulatora wyceny (bez danych kontaktowych i adresu IP z kalkulatora), przetwarzania tekstów, tłumaczenia wiadomości oraz przygotowywania szkiców odpowiedzi na komentarze pod naszymi postami na Facebooku i Instagramie;</LI>
@@ -316,7 +316,7 @@ export default async function RodoPage() {
 
               <H2>Przekazywanie danych do państw trzecich</H2>
               <P>
-                Niektórzy z wymienionych dostawców mają siedzibę w USA lub mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym. Przekazanie danych do Vercel, Railway, Anthropic, OpenAI, Cloudflare i Google (w zakresie, w jakim mają siedzibę w USA lub tam przetwarzają dane) opieramy na decyzji wykonawczej Komisji Europejskiej z 10 lipca 2023 r. (EU-US Data Privacy Framework), o ile dany odbiorca ma w danym czasie aktywną certyfikację, a w pozostałym zakresie na standardowych klauzulach umownych Komisji Europejskiej (art. 46 ust. 2 lit. c RODO). Supabase przechowuje dane w regionie UE (Irlandia), a jego umowa powierzenia zawiera standardowe klauzule umowne UE. Brevo (Francja), Apify (Czechy) i Cenogram (Polska) mają siedzibę w UE. Kopię zabezpieczeń przekażemy na Państwa wniosek (<a href="mailto:biuro@investrent.com.pl" style={link}>biuro@investrent.com.pl</a>).
+                Niektórzy z wymienionych dostawców mają siedzibę w USA lub mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym. Przekazanie danych do Vercel, Anthropic, OpenAI, Cloudflare i Google (w zakresie, w jakim mają siedzibę w USA lub tam przetwarzają dane) opieramy na decyzji wykonawczej Komisji Europejskiej z 10 lipca 2023 r. (EU-US Data Privacy Framework), o ile dany odbiorca ma w danym czasie aktywną certyfikację, a w pozostałym zakresie na standardowych klauzulach umownych Komisji Europejskiej (art. 46 ust. 2 lit. c RODO). Supabase przechowuje dane w regionie UE (Irlandia), a jego umowa powierzenia zawiera standardowe klauzule umowne UE. Brevo (Francja), Apify (Czechy) i Cenogram (Polska) mają siedzibę w UE. Kopię zabezpieczeń przekażemy na Państwa wniosek (<a href="mailto:biuro@investrent.com.pl" style={link}>biuro@investrent.com.pl</a>).
               </P>
               <P>
                 Dane przekazujemy także pozostałym dostawcom wymienionym w części „Odbiorcy danych” (m.in. OpenAI, Replicate, Gemini API Google, Bright Data); opisujemy ich rolę i cel, a informacji o zabezpieczeniach przekazania danych udzielamy na Państwa wniosek (biuro@investrent.com.pl), w zakresie, w jakim dostawca je udostępnia. Zasady przekazywania danych przez Meta opisano w części o formularzach Facebook i Instagram.

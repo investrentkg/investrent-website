@@ -170,7 +170,7 @@ export const T = {
       { h: 'Sztuczna inteligencja.', t: 'Szacunek liczymy automatycznie z użyciem sztucznej inteligencji na podstawie danych rynkowych. Do dostawcy AI (Anthropic) i do dostawcy danych rynkowych (Cenogram, rejestr cen transakcyjnych) przekazujemy wyłącznie dane nieruchomości, bez Twoich danych kontaktowych i adresu IP. Wynik nie jest decyzją wiążącą i nie jest operatem szacunkowym. Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywoływałyby skutki prawne lub podobnie na Ciebie wpływały.' },
       { h: 'Komu przekazujemy dane.', t: 'Przekazujemy dane dostawcom usług IT:', items: [
         'hosting strony: Vercel (adres IP, informacje o żądaniu);',
-        'hosting serwera: Railway;',
+        'hosting serwera: Contabo GmbH (Niemcy, UE);',
         'baza danych: Supabase;',
         'sztuczna inteligencja: Anthropic, oraz dane rynkowe: Cenogram (Polska); do obu trafiają wyłącznie dane nieruchomości, bez Twoich danych kontaktowych i adresu IP;',
         'ochrona formularza: Cloudflare Turnstile (adres IP, informacje o przeglądarce);',
@@ -178,7 +178,7 @@ export const T = {
         'kalendarz Google pracowników biura, jeśli mają go połączonego z naszym systemem (zadanie oddzwonienia z imieniem i odnośnikiem do karty w naszym systemie).',
       ] },
       { h: 'Zabezpieczenia przy przekazaniu poza Europejski Obszar Gospodarczy (EOG).', t: 'Część dostawców ma siedzibę w USA lub może przetwarzać dane poza Europejskim Obszarem Gospodarczym. Przekazanie opieramy na decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework, czyli unijno-amerykańskie porozumienie o ochronie danych), o ile odbiorca ma w danym czasie aktywną certyfikację, a w pozostałym zakresie na standardowych klauzulach umownych UE. Na Twój wniosek (biuro@investrent.com.pl) prześlemy kopię zabezpieczeń. Dotyczy to dostawców:', items: [
-        'Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;',
+        'Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;',
         'Supabase (baza danych): dane przechowywane w regionie UE (Irlandia); umowa o powierzeniu przetwarzania danych zawiera standardowe klauzule umowne UE.',
       ] },
       { h: 'Jak długo.', t: 'Okresy przechowywania:', items: [
