@@ -49,7 +49,7 @@ export async function postLead(
       return fail(res.ok ? 'invalid_response' : 'http', res.status)
     }
     if (!res.ok) return fail('http', res.status, data)
-    if (data && data.ok === true) return data.meta_capi !== undefined ? { ok: true, metaCapi: data.meta_capi } : { ok: true }
+    if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
     return fail('rejected', res.status, data)
   } catch {
     return fail(timedOut ? 'timeout' : 'network')

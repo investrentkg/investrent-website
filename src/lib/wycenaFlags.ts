@@ -33,6 +33,11 @@ export const WYCENA_SCREEN1_V4_ELIGIBLE: boolean = WYCENA_SCREEN1_V4_MODE !== 'o
 export const WYCENA_RESULT_V4F_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_RESULT_V4F === 'on'
 export const WYCENA_RESULT_V4F_ELIGIBLE: boolean = WYCENA_RESULT_V4F_FLAG && WYCENA_LAYOUT_V4_ACTIVE
 
+/** Jedno pole (imie + telefon) z prosba o analize z ogledzinami od razu pod przedzialem; zastepuje panel kontaktu. Teksty SZKIC (lib/wycenaAnaliza.ts): OFF do akceptacji Daniela i Prawnika. */
+export const WYCENA_ANALIZA_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_ANALIZA === 'on'
+/** Osobna zgoda na pozniejszy marketing; dziala tylko gdy takze MARKETING_TEXT_APPROVED=true. */
+export const WYCENA_ANALIZA_MARKETING_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_ANALIZA_MARKETING === 'on'
+
 /** Spojny modul zdarzen lejka (wycenaFunnelEvents.ts): Meta custom events WycenaStart/WycenaWynik (tylko po zgodzie Reklamowych, bez PII) + wariant A/B w custom_data Lead i parametrach GA4. OFF = zero zmian. */
 export const WYCENA_FUNNEL_EVENTS_V2: boolean = process.env.NEXT_PUBLIC_WYCENA_FUNNEL_EVENTS_V2 === 'on'
 

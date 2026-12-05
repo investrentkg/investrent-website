@@ -166,7 +166,7 @@ function V2MarketCard({ view, areaM2, condition, setCondition, busy }: { view: N
 }
 
 /** Wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): miasto i dzielnice z formularza, numer telefonu (slot) i „Wyceń inną” z rodzica. */
-export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; onAgain: () => void }
+export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; ctaFirst?: boolean; onAgain: () => void }
 
 export default function MarketCard({ token, areaM2 = null, onKind, v2 = false, filters, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; v2?: boolean; filters?: MarketCardFilters; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
@@ -193,7 +193,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, v2 = false, f
         if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
         setLocal(cur => ({ rooms: 'rooms' in next ? next.rooms ?? null : cur.rooms, floor: 'floor' in next ? next.floor ?? null : cur.floor, district: 'district' in next ? next.district ?? null : cur.district }))
       }}
-      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} onAgain={v4f.onAgain} />
+      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} />
   }
   if (!view) return <p style={hintStyle} role="status">{WYCENA_LAYOUT_V4_ACTIVE ? V4.loading : M.loading}</p>
   if (view.kind === 'nodata' && WYCENA_LAYOUT_V4_ACTIVE) return null

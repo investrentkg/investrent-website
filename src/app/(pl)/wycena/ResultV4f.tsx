@@ -17,6 +17,8 @@ export type V4fProps = {
   baseCount: number | null
   districts: readonly string[]
   ctaSlot: ReactNode; onAgain: () => void
+  /** Flaga ANALIZA: numer od razu pod kaflami z przedzialem. */
+  ctaFirst?: boolean
   /** Tylko do podgladu/zrzutow i testow: stan poczatkowy rozwiniec. */
   initialOpen?: { details?: boolean; narrow?: boolean; basis?: boolean; changing?: 'rooms' | 'floor' }
 }
@@ -178,6 +180,7 @@ export default function ResultV4f(p: V4fProps) {
           <Tile title={R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
         ))}
       </div>
+      {p.ctaFirst && p.ctaSlot}
       <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>
       {small && <p className="wy-r4-note">{R.rounding}</p>}
 
@@ -191,7 +194,7 @@ export default function ResultV4f(p: V4fProps) {
         </Accordion>
       )}
 
-      {p.ctaSlot}
+      {!p.ctaFirst && p.ctaSlot}
 
       <Accordion id={`${uid}-nar`} title={R.narrow.accTitle} open={openNarrow} onToggle={() => setOpenNarrow(v => !v)}>
         {trend?.status === 'ok' ? (

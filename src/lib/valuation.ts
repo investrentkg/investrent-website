@@ -8,6 +8,7 @@
 
 import { CALCULATOR_CONFIG, canonicalCity, canonicalDistrict, isHomeCity, isRestrictedDistrict } from './localities.ts'
 import { isEmptyAttribution, type Attribution } from './attribution.ts'
+import { deviceFromWidth } from './funnel.ts'
 
 export const ESTIMATE_TIMEOUT_MS = 45000 // wycena uruchamia silnik AI - dluzej niz zwykly lead
 // Numer biura - ta sama wartosc co LEAD_FALLBACK_PHONE (leadSubmit.ts).
@@ -420,8 +421,11 @@ export function leadBlockReason(i: { phoneValid: boolean; consent: boolean; need
 
 export function trackValuation(event: ValuationEvent, params: Record<string, string> = {}): void {
   try {
-    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void }) : undefined
-    if (w && typeof w.gtag === 'function') w.gtag('event', event, params)
+    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void; innerWidth?: number }) : undefined
+    if (w && typeof w.gtag === 'function') {
+      const device = deviceFromWidth(w.innerWidth) // klasa urzadzenia z szerokosci okna (bez user-agenta)
+      w.gtag('event', event, device ? { ...params, urzadzenie: device } : params)
+    }
   } catch {
     // analityka nigdy nie moze zepsuc formularza
   }
