@@ -20,7 +20,7 @@ import { buildPageMeta } from '@/lib/buildPageMeta'
 const BASE_URL = 'https://www.investrent.com.pl'
 
 export const metadata: Metadata = {
-  title: HUB.title,
+  title: { absolute: HUB.title },
   description: HUB.description,
   alternates: { canonical: `${BASE_URL}${HUB.path}` },
   ...buildPageMeta({ title: HUB.title, description: HUB.description, path: HUB.path }),
