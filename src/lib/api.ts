@@ -1,4 +1,5 @@
 import { postLead, trackLeadSuccess } from '@/lib/leadSubmit'
+import { KALKULATOR_LEAD_SOURCES, markLeadSent } from '@/lib/leadRepeat'
 import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
@@ -258,8 +259,10 @@ export async function submitLead(payload: {
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).
   const result = await postLead(`${API}/api/public/leads`, withAttribution(payload))
-  if (result.ok && result.appended !== true) trackLeadSuccess(payload.source) // dopisek (appended) to nie nowy lead
-  return result
+  // repeat: ten sam numer z kalkulatora wyslany ponownie (lib/leadRepeat.ts) - nie liczymy drugi raz. Inne formularze bez zmian.
+  const repeat = result.ok && KALKULATOR_LEAD_SOURCES.includes(payload.source ?? '') && markLeadSent(payload.phone)
+  if (result.ok && !repeat) trackLeadSuccess(payload.source)
+  return { ...result, repeat }
 }
 
 // ── Blog (14.08, patrz backend/src/routes/blog.ts w investrent-crm) ──

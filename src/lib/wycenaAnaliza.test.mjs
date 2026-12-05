@@ -8,6 +8,7 @@ import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
 import { postLead } from './leadSubmit.ts'
 import { sendPhoneRequest } from './phoneBlockSubmit.ts'
+import { markLeadSent } from './leadRepeat.ts'
 import { safeUtmValue } from './funnel.ts'
 import { normalizeAttributionValue } from './attribution.ts'
 
@@ -99,32 +100,45 @@ test('formularz analizy: ogledziny tylko jako opcja (wlasciciel 04.12)', () => {
   assert.match(intro, /oględziny są opcjonalne/)
 })
 
-test('appended z CRM dochodzi do formularzy z obu endpointow; brak pola = wynik jak dotad', async () => {
-  const mk = body => ({ fetchImpl: async () => ({ ok: true, status: 200, json: async () => body }) })
-  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true, appended: true })), { ok: true, appended: true })
-  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true, appended: false })), { ok: true, appended: false })
-  assert.deepEqual(await postLead('https://api.test/leads', {}, mk({ ok: true })), { ok: true })
-  const sent = []
-  const base = { phone: '512345678', valuationToken: 'tok', consentVersion: 'v', values: EMPTY_FORM, outcome: null, utm: '', turnstileToken: null, honeypot: '', metaTracking: { event_id: 'wyc_1234567890abcdef' } }
-  const cb = body => ({ callbackEnabled: true, callbackUrl: 'x', fetchImpl: async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, json: async () => body } }, submitLeadFallback: async () => ({ ok: false }) })
-  assert.deepEqual(await sendPhoneRequest(base, cb({ ok: true, appended: true })), { ok: true, via: 'callback', appended: true })
-  await sendPhoneRequest(base, cb({ ok: true, appended: false }))
-  assert.deepEqual(sent.map(b => b.meta_tracking.event_id), ['wyc_1234567890abcdef', 'wyc_1234567890abcdef']) // ponowienie niesie to samo event_id
-  assert.deepEqual(await sendPhoneRequest(base, { callbackEnabled: false, callbackUrl: 'x', submitLeadFallback: async () => ({ ok: true, appended: true }) }), { ok: true, via: 'lead', appended: true })
+test('ponowne wyslanie tego samego numeru w 24 h nie jest nowym leadem; pamiec tylko w karcie', () => {
+  assert.equal(markLeadSent('600 100 200', 0), false) // serwer (brak window): nic nie pamietamy
+  globalThis.window = {}
+  try {
+    assert.equal(markLeadSent('600 100 200', 1000), false)
+    assert.equal(markLeadSent('+48 600-100-200', 2000), true)
+    assert.equal(markLeadSent('0048600100200', 3000), true)
+    assert.equal(markLeadSent('600100201', 3000), false)
+    assert.equal(markLeadSent('600100200', 1000 + 24 * 3600_000), false)
+    assert.equal(markLeadSent('', 1), false)
+    assert.equal(markLeadSent('', 2), false)
+  } finally { delete globalThis.window }
+  assert.doesNotMatch(readFileSync('src/lib/leadRepeat.ts', 'utf8').replace(/\/\/.*$/gm, ''), /Storage|document\.cookie|indexedDB/)
 })
 
-test('zaden formularz kalkulatora nie liczy dopisku (wycena_lead, submit, Pixel, generate_lead)', () => {
+test('sciezka callback i zapis awaryjny: powtorka bez pola z CRM; nieudana proba nie zapamietuje numeru', async () => {
+  const base = { phone: '512345678', valuationToken: 'tok', consentVersion: 'v', values: EMPTY_FORM, outcome: null, utm: '', turnstileToken: null, honeypot: '' }
+  const cb = ok => ({ callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => ({ ok, json: async () => ({ ok }) }), submitLeadFallback: async () => ({ ok: false }) })
+  globalThis.window = {}
+  try {
+    assert.deepEqual(await sendPhoneRequest(base, cb(false)), { ok: false, reason: 'unknown' })
+    assert.deepEqual(await sendPhoneRequest(base, cb(true)), { ok: true, via: 'callback' })
+    assert.deepEqual(await sendPhoneRequest(base, cb(true)), { ok: true, via: 'callback', repeat: true })
+    assert.deepEqual(await sendPhoneRequest(base, { callbackEnabled: false, callbackUrl: 'x', submitLeadFallback: async () => ({ ok: true, repeat: true }) }), { ok: true, via: 'lead', repeat: true })
+  } finally { delete globalThis.window }
+})
+
+test('zaden formularz kalkulatora nie liczy powtorki (wycena_lead, submit, Pixel, generate_lead)', () => {
   const read = p => readFileSync(p, 'utf8')
   const form = read('src/app/(pl)/wycena/AnalizaForm.tsx')
   const block = read('src/app/(pl)/wycena/PhoneBlock.tsx')
   const client = read('src/app/(pl)/wycena/WycenaClient.tsx')
   for (const s of [form, block, client]) {
-    assert.match(s, /counted\.current = r\.appended !== true/)
+    assert.match(s, /counted\.current = !r\.repeat/)
     assert.match(s, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'[^\n]*(\n\s*)?;?\s*trackWycenaMetaLead/)
     assert.match(s, /onDone\?\.\(counted\.current\)/)
   }
-  assert.match(block, /appended: res\.appended/)
+  assert.match(block, /repeat: res\.repeat/)
   assert.equal(client.match(/if \(counted\) sendFunnelStep\('submit', funnelVariant\)/g).length, 4)
   assert.doesNotMatch(client, /onDone=\{\(\) =>/)
-  assert.match(read('src/lib/api.ts'), /if \(result\.ok && result\.appended !== true\) trackLeadSuccess/)
+  assert.match(read('src/lib/api.ts'), /if \(result\.ok && !repeat\) trackLeadSuccess/)
 })

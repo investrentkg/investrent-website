@@ -50,7 +50,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
   const [tsStuck, setTsStuck] = useState(false)
   const [queued, setQueued] = useState(false)
   const inFlight = useRef(false)
-  const counted = useRef(true) // false = dopisek (appended): nie liczymy go drugi raz
+  const counted = useRef(true) // false = ponowne wyslanie tego samego numeru: nie liczymy go drugi raz
   const metaConsent = useMetaConsentReceipt()
   const mode = outcome.kind
   const token = 'valuationToken' in outcome && outcome.valuationToken ? outcome.valuationToken : null
@@ -101,11 +101,11 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
           callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL,
           submitLeadFallback: async () => {
             const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: tsToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
-            return res.ok ? { ok: true, metaCapi: res.metaCapi, appended: res.appended } : { ok: false, reason: res.reason }
+            return res.ok ? { ok: true, metaCapi: res.metaCapi, repeat: res.repeat } : { ok: false, reason: res.reason }
           },
         },
       )
-      if (r.ok) { counted.current = r.appended !== true; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
+      if (r.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }) }
     } catch {
       setState('fail')

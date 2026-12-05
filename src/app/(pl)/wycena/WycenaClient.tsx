@@ -625,7 +625,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
   const [contactWindow, setContactWindow] = useState('')
-  const counted = useRef(true) // false = dopisek (appended): nie liczymy go drugi raz
+  const counted = useRef(true) // false = ponowne wyslanie tego samego numeru: nie liczymy go drugi raz
   const [consent, setConsent] = useState(false) // zgoda 1 (wymagana) - NIEZAZNACZONA domyslnie
   const [errs, setErrs] = useState<{ name?: string; phone?: string; consent?: string }>({})
   const [state, setState] = useState<'idle' | 'sending' | 'ok' | 'fail'>('idle')
@@ -744,7 +744,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         variant: WYCENA_FUNNEL_EVENTS_V2 ? funnelVariant : undefined,
       })
       const r = await submitLead({ ...buildLeadRequest({ name, surname: v4Contact ? surname : undefined, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: v4Contact ? contactWindow || null : null, ...(v2 ? { consentVersion: V2.consentVersion } : {}) }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
-      if (r?.ok) { counted.current = r.appended !== true; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode: outcome?.kind ?? 'none' }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
+      if (r?.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode: outcome?.kind ?? 'none' }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else {
         setState('fail')
         trackValuation('wycena_lead_submit_failed', { reason: r && !r.ok ? r.reason : 'unknown', status: r && !r.ok && r.status ? String(r.status) : '', iab: iabClass() })

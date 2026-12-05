@@ -16,8 +16,7 @@ export type LeadFailReason = 'timeout' | 'network' | 'http' | 'invalid_response'
 // znanego bledu walidacji albo ogolny LEAD_ERROR_MESSAGE) - MortgageMiniCalculator
 // czyta res.error, wiec porazka bez tego pola bylaby tam wzieta za sukces.
 // metaCapi: surowe pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil); interpretuje je shouldFireBrowserLead (wycenaMetaPixel.ts).
-// appended: pole logiczne z CRM (tylko zrodla kalkulatora). true = dopisek w oknie 24 h, NIE nowy lead: bez wycena_lead, kroku submit, Pixela i generate_lead. Brak pola (starsze API) = liczymy jak dotad.
-export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown; appended?: boolean } | { ok: false; reason: LeadFailReason; status?: number; error: string }
+export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown } | { ok: false; reason: LeadFailReason; status?: number; error: string }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -42,7 +41,7 @@ export async function postLead(
       body: JSON.stringify(payload),
       signal: controller.signal,
     })
-    let data: { ok?: unknown; error?: unknown; meta_capi?: unknown; appended?: unknown } | null = null
+    let data: { ok?: unknown; error?: unknown; meta_capi?: unknown } | null = null
     try {
       data = await res.json()
     } catch {
@@ -50,7 +49,7 @@ export async function postLead(
       return fail(res.ok ? 'invalid_response' : 'http', res.status)
     }
     if (!res.ok) return fail('http', res.status, data)
-    if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(typeof data.appended === 'boolean' ? { appended: data.appended } : {}) }
+    if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
     return fail('rejected', res.status, data)
   } catch {
     return fail(timedOut ? 'timeout' : 'network')

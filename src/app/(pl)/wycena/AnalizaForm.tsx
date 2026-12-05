@@ -45,7 +45,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
   const [tsStuck, setTsStuck] = useState(false)
   const [queued, setQueued] = useState(false)
   const inFlight = useRef(false)
-  // false = CRM zwrocil appended=true (dopisek w oknie 24 h): bez wycena_lead, kroku submit i Pixela. Brak pola = liczymy.
+  // false = ponowne wyslanie tego samego numeru (lib/leadRepeat.ts): bez wycena_lead, kroku submit i Pixela.
   const counted = useRef(true)
   const formRef = useRef<HTMLFormElement>(null)
   const metaConsent = useMetaConsentReceipt()
@@ -106,7 +106,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
         ...(metaTracking ? { meta_tracking: metaTracking } : {}),
       })
       if (r.ok) {
-        counted.current = r.appended !== true
+        counted.current = !r.repeat
         setState('ok')
         if (counted.current) {
           trackValuation('wycena_lead', { mode, placement: 'analiza' })
