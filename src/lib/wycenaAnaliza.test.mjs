@@ -8,7 +8,7 @@ import { EMPTY_FORM, trackValuation } from './valuation.ts'
 import { UTM_SLOWNIK, wycenaLink } from './utmSlownik.ts'
 import { postLead } from './leadSubmit.ts'
 import { sendPhoneRequest } from './phoneBlockSubmit.ts'
-import { markLeadSent } from './leadRepeat.ts'
+import { markFormLeadSent, markLeadSent } from './leadRepeat.ts'
 import { safeUtmValue } from './funnel.ts'
 import { normalizeAttributionValue } from './attribution.ts'
 
@@ -111,6 +111,10 @@ test('ponowne wyslanie tego samego numeru w 24 h nie jest nowym leadem; pamiec t
     assert.equal(markLeadSent('600100200', 1000 + 24 * 3600_000), false)
     assert.equal(markLeadSent('', 1), false)
     assert.equal(markLeadSent('', 2), false)
+    assert.equal(markFormLeadSent('offer_detail', '700800900', 1), false)
+    assert.equal(markFormLeadSent('wycena_lp', '700800900', 2), false) // inne zrodlo nic nie zapamietalo
+    assert.equal(markFormLeadSent('offer_detail', '700800900', 3), false)
+    assert.equal(markFormLeadSent('wycena_modal', '700800900', 4), true)
   } finally { delete globalThis.window }
   assert.doesNotMatch(readFileSync('src/lib/leadRepeat.ts', 'utf8').replace(/\/\/.*$/gm, ''), /Storage|document\.cookie|indexedDB/)
 })
