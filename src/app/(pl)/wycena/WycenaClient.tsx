@@ -9,6 +9,7 @@ import WycenaModal from '@/components/WycenaModal'
 import Turnstile from './Turnstile'
 import PhoneBlock from './PhoneBlock'
 import DetailsQuestions from './DetailsQuestions'
+import { resultShowsPrices } from '@/lib/wycenaPricesShown'
 import MarketCard from './MarketCard'
 import { showAiEstimate } from '@/lib/wycenaAiVisibility'
 import { PHONE_BLOCK_TEXTS } from './phoneBlockTexts'
@@ -94,6 +95,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [armed, setArmed] = useState(false)
   const [leadDone, setLeadDone] = useState(false)
   const [cardKind, setCardKind] = useState<'card' | 'nodata' | 'none' | 'v4f' | null>(null)
+  const [cardPrices, setCardPrices] = useState(false)
   const stickyLogged = useRef(false)
   // wynik_v2: tryb 'ab' losuje wariant 50/50 przy wejsciu (bez cookies i storage); do czasu losowania (SSR/hydracja) obowiazuje uklad dotychczasowy.
   const [v2Arm, setV2Arm] = useState<'v2' | 'v1' | null>(WYCENA_RESULT_V2_ELIGIBLE && WYCENA_RESULT_V2_MODE === 'on' ? 'v2' : null)
@@ -259,9 +261,11 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
   // wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): blok numeru przenosi sie DO karty wyniku (kolejnosc wg makiety: kafle, szczegoly, numer, trend i zawezanie, zastrzezenie)
   const v4fActive = cardKind === 'v4f'
+  const aiShown = !v2Active && showAiEstimate(cardKind)
+  const pricesShown = resultShowsPrices({ outcomeKind: outcome?.kind, layoutV4: WYCENA_LAYOUT_V4_ACTIVE, aiShown, cardShowsPrices: cardPrices })
   const leadNode = WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
-      <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+      <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
     </div>
   ) : null
 
@@ -389,7 +393,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
           <div ref={resultRef} tabIndex={-1} style={{ outline: 'none', display: 'flex', flexDirection: 'column', gap: 24, scrollMarginTop: 88 }}>
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
-              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
+              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
                 v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, onAgain: reset } : undefined} /> : undefined}
               leadSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
@@ -398,7 +402,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               ) : undefined} />
             {!(WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range') && !(PHONE_BLOCK_ON && outcome?.kind === 'range') && (
               <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
-                <LeadPanel outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+                <LeadPanel outcome={outcome} values={submittedValues} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
               </div>
             )}
           </div>
@@ -611,7 +615,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
   )
 }
 
-function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, funnelVariant }: { outcome: EstimateOutcome | null; values: FormValues; onDone?: () => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
+function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant }: { pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: () => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
@@ -754,7 +758,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         <CheckCircle size={40} color="#15803d" aria-hidden="true" style={{ margin: '0 auto 8px' }} />
         <h2 style={h2}>{T.lead.doneTitle}</h2>
         <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{T.lead.doneBody}</p>
-        <DetailsQuestions phone={phone} pricesShown={outcome?.kind === 'range' && !v4NoData} />
+        <DetailsQuestions phone={phone} pricesShown={pricesShown} />
       </section>
     )
   }

@@ -9,7 +9,8 @@ export const takeDetailsGrant = (): string | null => lastGrant
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 /** Opakowanie fetch dla /api/public/leads: zapamietuje `details_grant` z ostatniej odpowiedzi. Nigdy nie zmienia wyniku zapisu. */
-export function withDetailsGrantCapture(f: FetchLike): FetchLike {
+export function withDetailsGrantCapture(f: FetchLike, enabled: boolean = WYCENA_DETAILS_ON): FetchLike {
+  if (!enabled) return f // flaga OFF: zadnego klonowania ani czytania odpowiedzi formularzy
   return async (input, init) => {
     const isLead = input.endsWith('/api/public/leads')
     if (isLead) lastGrant = null
