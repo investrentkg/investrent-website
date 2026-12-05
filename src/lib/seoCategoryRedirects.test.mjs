@@ -18,6 +18,15 @@ test('/opinia: stały 302 na formularz opinii Google (bez bramki), nie ma go w s
   assert.ok(!/\/opinia\b/.test(sitemap), 'sitemap nie zawiera /opinia')
 })
 
+test('/oferta/:slug (kody QR z PDF) przekierowuje na /oferty/:slug, przed katch-all', async () => {
+  const redirects = await config.redirects()
+  const index = redirects.findIndex(item => item.source === '/oferta/:slug')
+  assert.ok(index >= 0, 'brak reguły /oferta/:slug')
+  assert.equal(redirects[index].destination, '/oferty/:slug')
+  assert.equal(redirects[index].permanent, true)
+  assert.ok(index < redirects.findIndex(item => item.source === '/:slug/:id(\\d+)'))
+})
+
 test('stare kategorie ofert przekierowują 301 na dedykowane strony sprzedaży', async () => {
   const redirects = await config.redirects()
   const expected = new Map([
