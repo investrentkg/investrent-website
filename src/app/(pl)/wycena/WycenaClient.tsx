@@ -8,6 +8,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import WycenaModal from '@/components/WycenaModal'
 import Turnstile from './Turnstile'
 import PhoneBlock from './PhoneBlock'
+import DetailsQuestions from './DetailsQuestions'
 import MarketCard from './MarketCard'
 import { showAiEstimate } from '@/lib/wycenaAiVisibility'
 import { PHONE_BLOCK_TEXTS } from './phoneBlockTexts'
@@ -753,6 +754,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         <CheckCircle size={40} color="#15803d" aria-hidden="true" style={{ margin: '0 auto 8px' }} />
         <h2 style={h2}>{T.lead.doneTitle}</h2>
         <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{T.lead.doneBody}</p>
+        <DetailsQuestions phone={phone} pricesShown={outcome?.kind === 'range' && !v4NoData} />
       </section>
     )
   }

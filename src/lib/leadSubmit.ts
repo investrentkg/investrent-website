@@ -6,6 +6,8 @@
 // zawsze zwraca { ok: true } albo { ok: false, reason }.
 // Sukces tylko gdy HTTP 2xx ORAZ odpowiedz jest JSON-em z ok === true.
 
+import { withDetailsGrantCapture } from './wycenaDetails.ts'
+
 export const LEAD_TIMEOUT_MS = 15000
 // Numer biura - ta sama wartosc zapasowa co w Contact.tsx.
 export const LEAD_FALLBACK_PHONE = '+48 731 554 341'
@@ -30,7 +32,7 @@ export async function postLead(
   payload: unknown,
   opts: { timeoutMs?: number; fetchImpl?: FetchLike } = {}
 ): Promise<LeadResult> {
-  const doFetch: FetchLike = opts.fetchImpl ?? ((u, i) => fetch(u, i))
+  const doFetch: FetchLike = withDetailsGrantCapture(opts.fetchImpl ?? ((u, i) => fetch(u, i)))
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; controller.abort() }, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
