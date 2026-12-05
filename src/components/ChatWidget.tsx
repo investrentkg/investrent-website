@@ -136,7 +136,12 @@ export default function ChatWidget() {
     }
     setChatError('')
     setStatus('loading')
+    // Czat otwarty na karcie oferty: dolacz numer oferty (atrybut z OfferDetailClient), zeby biuro wiedzialo, o co chodzi.
+    const offerRef = pathname?.startsWith('/oferty/')
+      ? document.querySelector('[data-offer-ref]')?.getAttribute('data-offer-ref')
+      : null
     const r = await submitLead({
+      ...(offerRef ? { offer_ref: offerRef } : {}),
       full_name: name || 'Klient chat',
       phone: phone.trim(),
       notes: msg ? `Chat: ${msg}` : 'Kontakt przez chat na stronie',

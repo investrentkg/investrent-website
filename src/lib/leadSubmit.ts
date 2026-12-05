@@ -90,7 +90,7 @@ export function trackLeadSuccess(source: string | undefined, eventId: string = n
 
 // Payload formularza "Zapytaj o oferte" z karty oferty. offer_ref = numer oferty (pole
 // niewidoczne dla klienta); notatka "Zapytanie o oferte <nr>" zostaje (kompatybilnosc ze
-// starym backendem). Pozostale formularze NIE wysylaja offer_ref.
+// starym backendem). Poza karta oferty formularze NIE wysylaja offer_ref (na karcie takze kalkulator raty i czat).
 export function buildOfferInquiryPayload(
   refNumber: string,
   form: { name: string; phone: string; email: string; notes: string }
