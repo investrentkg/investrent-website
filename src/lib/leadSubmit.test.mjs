@@ -56,12 +56,12 @@ test('formularz oferty: payload zawiera offer_ref i zachowuje notatke', () => {
   assert.equal(p.notes, 'Zapytanie o ofertę IR/123: Dzien dobry')
   assert.equal(buildOfferInquiryPayload('X1', { name: '', phone: '1', email: '', notes: '' }).notes, 'Zapytanie o ofertę X1')
 })
-test('inne formularze (np. wycena_modal) nie wysylaja offer_ref', async () => {
+test('offer_ref wysylaja tylko formularze karty oferty (inne, np. wycena_modal, nie)', async () => {
   const { readFileSync, readdirSync, statSync } = await import('node:fs')
   const { join } = await import('node:path')
   const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p] })
   const users = walk('src').filter(f => /\.(tsx?|mjs)$/.test(f) && !f.endsWith('.test.mjs') && readFileSync(f, 'utf8').includes('offer_ref'))
-  assert.deepEqual(users.map(f => f.replaceAll('\\', '/')).sort(), ['src/lib/api.ts', 'src/lib/leadSubmit.ts'])
+  assert.deepEqual(users.map(f => f.replaceAll('\\', '/')).sort(), ['src/components/ChatWidget.tsx', 'src/components/MortgageMiniCalculator.tsx', 'src/lib/api.ts', 'src/lib/leadSubmit.ts'])
 })
 
 test('postLead: pole meta_capi z odpowiedzi jest przekazane jako metaCapi; bez pola wynik to dokladnie { ok: true }', async () => {
