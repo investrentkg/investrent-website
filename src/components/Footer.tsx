@@ -34,7 +34,6 @@ const BIURO: L[] = [
   { label: 'Blog', href: '/blog' },
   { label: 'Kalkulator kredytowy', href: '/#kalkulator' },
   { label: 'Kontakt', href: '/kontakt' },
-  { label: 'Mapa strony', href: '/sitemap.xml' },
 ]
 // Okolice: z danych (zatwierdzone miejscowosci huba), bez twardo wpisanych nazw -
 // dla innego biura zestaw bedzie inny (docelowo z CRM).
