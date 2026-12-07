@@ -39,7 +39,7 @@ const BIURO: L[] = [
 // Okolice: z danych (zatwierdzone miejscowosci huba), bez twardo wpisanych nazw -
 // dla innego biura zestaw bedzie inny (docelowo z CRM).
 // Zestaw wg makiety M1 (konfiguracja stopki; docelowo per biuro z CRM).
-const FOOTER_LOCALITY_SLUGS = ['ustronie-morskie']
+const FOOTER_LOCALITY_SLUGS = ['ustronie-morskie', 'grzybowo']
 const OKOLICE: L[] = [
   { label: 'Kołobrzeg', href: '/kolobrzeg' },
   ...LOCALITIES.filter(l => l.status === 'approved' && FOOTER_LOCALITY_SLUGS.includes(l.slug)).map(l => ({ label: l.name, href: `${HUB.path}/${l.slug}` })),

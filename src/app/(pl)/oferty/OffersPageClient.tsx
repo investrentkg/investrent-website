@@ -65,7 +65,7 @@ function getBadge(o: Offer) {
   return null
 }
 
-function OfferCard({ offer }: { offer: Offer }) {
+function OfferCard({ offer, first = false }: { offer: Offer; first?: boolean }) {
   const badge = getBadge(offer)
   return (
     <Link href={`/oferty/${offer.slug || offer.id}`} style={{ textDecoration: 'none', display: 'block' }}>
@@ -76,7 +76,7 @@ function OfferCard({ offer }: { offer: Offer }) {
           {offer.main_photo
             ? <Image src={offer.main_photo_thumb || offer.main_photo} alt={offer.title ?? 'Oferta'} fill unoptimized
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-                loading="lazy" style={{ objectFit: 'cover' }} />
+                {...(first ? { priority: true } : { loading: 'lazy' as const })} style={{ objectFit: 'cover' }} />
             : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 48 }}>🏠</div>
           }
           {badge && <span style={{ position: 'absolute', top: 12, left: 12, background: badge.bg, color: 'white', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 6 }}>{badge.label}</span>}
@@ -109,8 +109,8 @@ const INP = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} style={{ padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e5e7eb', fontSize: 13, color: '#374151', background: 'white', outline: 'none', width: '100%', ...props.style }} />
 )
 
-export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '' }: {
-  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string
+export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '', priorityFirst = false }: {
+  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string; priorityFirst?: boolean
 }) {
   const initF: Filters = { ...EMPTY_FILTERS, property_type: defaultType, transaction_type: defaultTransaction }
   const hasReal = true // zawsze używaj danych z CRM
@@ -332,7 +332,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
         ) : (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22, marginBottom: 36 }}>
-              {offers.map(o => <OfferCard key={o.id} offer={o} />)}
+              {offers.map((o, i) => <OfferCard key={o.id} offer={o} first={priorityFirst && i === 0} />)}
             </div>
             {totalPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>

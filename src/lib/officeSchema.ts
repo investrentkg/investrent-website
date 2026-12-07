@@ -1,5 +1,4 @@
 import type { Office } from '@/types'
-import type { VerifiedRating } from './schemaRating.ts'
 import { formatPhoneHref } from './phone.ts'
 
 // Wspolrzedne biura (ul. Ratuszowa 12/1 lok. 3, 78-100 Kolobrzeg).
@@ -21,10 +20,10 @@ export const OFFICE_GEO = { latitude: 54.17705, longitude: 15.57682 } as const
 
 /**
  * Buduje obiekt schema.org (RealEstateAgent) dla JsonLd.
- * `rating` - wiarygodna ocena z getVerifiedRating(); gdy null/undefined pole
- * aggregateRating jest POMIJANE (zamiast sztywnych liczb zapasowych).
+ * Bez aggregateRating (02.12.2026): ocena z wizytowki Google nie moze byc
+ * przenoszona do danych strukturalnych wlasnej firmy (zasady Google o ocenach).
  */
-export function buildOfficeSchema(office: Office | null, rating?: VerifiedRating | null) {
+export function buildOfficeSchema(office: Office | null) {
   const sameAs = [office?.facebook_url, office?.instagram_url, ...OFFICE_SAMEAS_STATIC].filter((u): u is string => !!u)
   // NAP: telefon w CRM to surowe cyfry ("731554341"), bez kodu kraju - Google
   // zaleca format miedzynarodowy (E.164), a widoczny numer to +48 731 554 341.
@@ -72,9 +71,6 @@ export function buildOfficeSchema(office: Office | null, rating?: VerifiedRating
     ],
     // sameAs: profile z Ustawien biura (CRM) + stale profile zewnetrzne (Google Maps, Otodom).
     ...(sameAs.length > 0 ? { "sameAs": sameAs } : {}),
-    // aggregateRating TYLKO z wiarygodnych, swiezych danych (patrz schemaRating.ts);
-    // wartosci jako liczby - te same, co widoczny widget (jeden obiekt zrodlowy).
-    ...(rating ? { "aggregateRating": { "@type": "AggregateRating", "ratingValue": rating.rating, "reviewCount": rating.total } } : {}),
   }
 }
 

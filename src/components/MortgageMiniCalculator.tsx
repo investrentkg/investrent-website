@@ -56,6 +56,7 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
         phone: phone.trim(),
         source: 'kredyt',
         client_type: 'buyer',
+        ...(refNumber ? { offer_ref: refNumber } : {}),
         notes: `Kalkulator raty przy ofercie ${refNumber || offerId}: cena ${formatPLN(price)}, okres ${years} lat, orientacyjna rata ${formatPLN(monthly)}/mies. (zał. ${OWN_CONTRIBUTION_PCT}% wkładu własnego, ${rate.toFixed(1)}% oprocentowania${rateIsLive ? ' — stopa NBP+marża' : ' — wartość orientacyjna'}). Klient prosi o kontakt ws. kredytu.`,
       })
       if (res?.error) { setError(res.error); return }

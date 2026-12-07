@@ -617,6 +617,36 @@ html, body {
 .wy-chip { min-height: 48px; min-width: 48px; padding: 0 16px; border-radius: 24px; border: 1.5px solid #64748b; background: white; color: #1e293b; font: inherit; font-size: 16px; cursor: pointer; }
 .wy-chip[aria-pressed="true"] { background: #0d2a5c; border-color: #0d2a5c; color: white; font-weight: 600; }
 .wy-chip:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+/* Ekran 1 v4 (makieta E1i): domyślne „Nie wiem” w obrysie, wypełnienie tylko dla wybranej wartości; na telefonie chipy w jednym rzędzie. */
+.wy-chip.wy-chip-dflt[aria-pressed="true"] { background: white; border: 2px solid #0d2a5c; color: #0d2a5c; }
+.wy-howlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #0d2a5c; text-decoration: underline; white-space: nowrap; }
+/* /wycena na telefonie, tylko ekran startowy (formularz .wy-start w DOM): bez okrągłego przycisku czatu. Na wyniku i innych stronach zostaje. */
+@media (max-width: 767px) {
+  body:has(form.wy-start) .lnch-root { display: none; }
+}
+.wy-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 480px) {
+  .wy-pad > .container:has(.wy-s1) { padding-left: 12px !important; padding-right: 12px !important; }
+  .wy-s1 { padding: 16px !important; }
+  .wy-s1 fieldset > div { gap: 6px !important; }
+  .wy-s1 .wy-chip { padding: 0 10px; font-size: 15px; }
+}
+/* E1i: zachowaj submit CTA w pierwszym ekranie na telefonie i desktopie. Tylko ekran startowy. */
+@media (min-width: 640px) {
+  .wy-hero:has(+ .wy-pad form.wy-start.wy-s1) { padding-top: 20px !important; padding-bottom: 20px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) > .container { gap: 12px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) form.wy-start { padding: 24px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) .wy-s1-fields { gap: 12px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) .wy-s1-submit { margin-top: 12px !important; }
+}
+@media (max-width: 639px) {
+  .wy-hero:has(+ .wy-pad form.wy-start.wy-s1) { padding-top: 8px !important; padding-bottom: 10px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) { padding-top: 8px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) > .container { gap: 12px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) form.wy-start { padding: 12px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) .wy-s1-fields { gap: 12px !important; }
+  .wy-pad:has(form.wy-start.wy-s1) .wy-s1-submit { margin-top: 12px !important; }
+}
 .wy-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 640px) { .wy-grid { grid-template-columns: 1fr 1fr; } }
 .wy-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

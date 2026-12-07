@@ -8,6 +8,8 @@ import Breadcrumb from '@/components/Breadcrumb'
 import WycenaModal from '@/components/WycenaModal'
 import Turnstile from './Turnstile'
 import PhoneBlock from './PhoneBlock'
+import DetailsQuestions from './DetailsQuestions'
+import { resultShowsPrices } from '@/lib/wycenaPricesShown'
 import MarketCard from './MarketCard'
 import { showAiEstimate } from '@/lib/wycenaAiVisibility'
 import { PHONE_BLOCK_TEXTS } from './phoneBlockTexts'
@@ -18,7 +20,9 @@ import { DEFAULT_FLOOR, DEFAULT_ROOMS, FLOOR_CHOICES, ROOMS_CHOICES, cardFilters
 import type { MarketCardFilters } from '@/lib/marketCard'
 import { WYCENA_SCREEN1_V4_TEXTS as S1 } from './wycenaScreen1V4Texts'
 import WycenaMetaPixel, { trackWycenaMetaLead, trackWycenaMetaCustom } from '@/components/WycenaMetaPixel'
-import { hasAdsConsent, hasGoogleAdsConsent, onConsentChange } from '@/lib/consentStore'
+import { hasAdsConsent, hasGoogleAdsConsent, onConsentChange, useConsent } from '@/lib/consentStore'
+import { analyticsAllowed } from '@/lib/consent'
+import { whenGtagReady } from '@/lib/whenGtagReady'
 import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
@@ -126,6 +130,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [armed, setArmed] = useState(false)
   const [leadDone, setLeadDone] = useState(false)
   const [cardKind, setCardKind] = useState<'card' | 'nodata' | 'none' | 'v4f' | null>(null)
+  const [cardPrices, setCardPrices] = useState(false)
   const stickyLogged = useRef(false)
   // wynik_v2: tryb 'ab' losuje wariant 50/50 przy wejsciu (bez cookies i storage); do czasu losowania (SSR/hydracja) obowiazuje uklad dotychczasowy.
   const [v2Arm, setV2Arm] = useState<'v2' | 'v1' | null>(WYCENA_RESULT_V2_ELIGIBLE && WYCENA_RESULT_V2_MODE === 'on' ? 'v2' : null)
@@ -162,7 +167,13 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
   const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone
 
-  useEffect(() => { trackValuation('wycena_view') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
+  const analyticsOn = analyticsAllowed(useConsent())
+  const viewSent = useRef(false)
+  useEffect(() => {
+    if (!analyticsOn || viewSent.current) return
+    return whenGtagReady(() => { viewSent.current = true; trackValuation('wycena_view') })
+  }, [analyticsOn])
   const entryLogged = useRef(false)
   useEffect(() => { // krok 'entry' po ustaleniu ramienia testu (w trybie 'ab' tuz po losowaniu), zeby wariant byl poprawny
     if (entryLogged.current) return
@@ -285,9 +296,11 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
   // wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): blok numeru przenosi sie DO karty wyniku (kolejnosc wg makiety: kafle, szczegoly, numer, trend i zawezanie, zastrzezenie)
   const v4fActive = cardKind === 'v4f'
+  const aiShown = !v2Active && showAiEstimate(cardKind)
+  const pricesShown = resultShowsPrices({ outcomeKind: outcome?.kind, layoutV4: WYCENA_LAYOUT_V4_ACTIVE, aiShown, cardShowsPrices: cardPrices })
   const leadNode = WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
-      <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} lightContact={WYCENA_CONTACT_LITE_ON} v4NoData={cardKind === 'nodata'} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+      <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} lightContact={WYCENA_CONTACT_LITE_ON} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
     </div>
   ) : null
 
@@ -310,9 +323,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {!available && <LeadPanel outcome={null} values={EMPTY_FORM} />}
 
         {available && phase !== 'after' && (
-          <form onSubmit={onSubmit} noValidate style={card} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
-            <h2 id="wy-form-title" style={h2}>{T.formTitle}</h2>
-            <p style={{ ...hint, marginTop: 0, marginBottom: 20 }}>{T.requiredNote}</p>
+          <form onSubmit={onSubmit} noValidate style={card} className={s1Active ? 'wy-start wy-s1' : 'wy-start'} aria-labelledby="wy-form-title" aria-busy={phase === 'loading'}>
+            {/* ekran 1 v4 (E1i): bez nagłówka i bez notki o gwiazdkach/dzielnicy - tych pól tu nie ma; tytuł zostaje dla czytników */}
+            <h2 id="wy-form-title" className={s1Active ? 'wy-sr' : undefined} style={s1Active ? undefined : h2}>{T.formTitle}</h2>
+            {!s1Active && <p style={{ ...hint, marginTop: 0, marginBottom: 20 }}>{T.requiredNote}</p>}
 
             {/* Honeypot: ukryte pole, czlowiek go nie widzi ani nie dotyka */}
             <div className="wy-hp" aria-hidden="true">
@@ -393,14 +407,15 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               </div>
             )}
 
-            <div style={{ marginTop: 24 }}>
+            <div className="wy-s1-submit" style={{ marginTop: 24 }}>
               <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
-                <Calculator size={18} aria-hidden="true" /> {phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
+                {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
               </button>
-              <p role="status" aria-live="polite" style={{ ...hint, textAlign: 'center' }}>
+              <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
               </p>
               <p style={{ ...hint, marginTop: 8 }}>{s1Active ? S1.fine : T.disclaimerMore}</p>
+              {s1Active && <a href="#wy-how" className="wy-howlink">{S1.howLink}</a>}
               <p style={{ ...hint, textAlign: 'center', marginTop: 12 }}>
                 {T.callInstead}{' '}
                 <button type="button" className="wy-linkbtn" onClick={() => setModalOpen(true)}>{T.callInsteadLink}</button>
@@ -413,7 +428,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
           <div ref={resultRef} tabIndex={-1} style={{ outline: 'none', display: 'flex', flexDirection: 'column', gap: 24, scrollMarginTop: 88 }}>
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
-              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
+              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
                 v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, onAgain: reset } : undefined} /> : undefined}
               leadSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode) : PHONE_BLOCK_ON && !WYCENA_CONTACT_LITE_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
@@ -422,7 +437,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               ) : undefined} />
             {!(WYCENA_LAYOUT_V4_ACTIVE && outcome?.kind === 'range') && !(PHONE_BLOCK_ON && !WYCENA_CONTACT_LITE_ON && outcome?.kind === 'range') && (
               <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
-                <LeadPanel outcome={outcome} values={submittedValues} lightContact={WYCENA_CONTACT_LITE_ON} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
+                <LeadPanel outcome={outcome} values={submittedValues} lightContact={WYCENA_CONTACT_LITE_ON} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={() => { setLeadDone(true); sendFunnelStep('submit', funnelVariant) }} />
               </div>
             )}
           </div>
@@ -430,7 +445,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
         {available && (
           <section style={{ padding: '0 4px' }} aria-labelledby="wy-how">
-            <h2 id="wy-how" style={{ ...h2, fontSize: 18 }}>{T.how.title}</h2>
+            <h2 id="wy-how" style={{ ...h2, fontSize: 18, scrollMarginTop: 88 }}>{T.how.title}</h2>
             <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{T.how.body[0]}</p>
             <details className="wy-details">
               <summary>{T.how.moreSummary}</summary>
@@ -464,7 +479,7 @@ function ChipGroup<V extends string>({ id, legend, optionalText, options, value,
         {options.map(o => {
           const on = value === o.value
           return (
-            <button key={o.value} type="button" className="wy-chip" aria-pressed={on} onClick={() => onChange(o.value)}>
+            <button key={o.value} type="button" className={o.value === 'unknown' ? 'wy-chip wy-chip-dflt' : 'wy-chip'} aria-pressed={on} onClick={() => onChange(o.value)}>
               {on ? <span aria-hidden="true">{'✓ '}</span> : null}{o.label}
             </button>
           )
@@ -481,7 +496,7 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
   rooms: RoomsChoice; setRooms: (v: RoomsChoice) => void; floor: FloorChoice; setFloor: (v: FloorChoice) => void
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="wy-s1-fields" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : S1.area.error) : undefined}>
         <div style={{ position: 'relative' }}>
           <input id="wy-area_m2" className="wy-field" type="text" inputMode="decimal" autoComplete="off" required aria-required="true" placeholder={S1.area.placeholder}
@@ -635,7 +650,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
   )
 }
 
-function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, lightContact = false, funnelVariant }: { outcome: EstimateOutcome | null; values: FormValues; onDone?: () => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; lightContact?: boolean; funnelVariant?: string }) {
+function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, lightContact = false, pricesShown = false, funnelVariant }: { pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: () => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; lightContact?: boolean; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
@@ -778,6 +793,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         <CheckCircle size={40} color="#15803d" aria-hidden="true" style={{ margin: '0 auto 8px' }} />
         <h2 style={h2}>{T.lead.doneTitle}</h2>
         <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{T.lead.doneBody}</p>
+        <DetailsQuestions phone={phone} pricesShown={pricesShown} />
       </section>
     )
   }

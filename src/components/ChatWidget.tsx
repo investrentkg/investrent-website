@@ -6,6 +6,7 @@ import { submitLead } from '@/lib/api'
 import PrivacyNote from '@/components/PrivacyNote'
 import { CHAT_RESPONSE_NOTE } from '@/lib/responseTime'
 import { trackContactEvent } from '@/lib/track'
+import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
 
 // Launcher kontaktu: JEDEN pływający przycisk (prawy dolny róg) -> menu WhatsApp /
 // "Napisz do nas" (panel z formularzem telefonu) / "Zadzwoń". Zastępuje dawne FloatingWA
@@ -23,6 +24,12 @@ function isContactPage(path: string | null) {
   return path.startsWith('/oferty/') || path === '/kontakt' || path === '/sprzedaz'
 }
 
+// Kalkulator /wycena: bez zachęty i bąbla „Napisz do nas” (na telefonie zasłaniały pola i zastrzeżenie).
+// Sam przycisk zostaje i nadal chowa się przy przewijaniu, dlatego to osobny warunek od isContactPage.
+function hasNoHints(path: string | null) {
+  return isContactPage(path) || path === '/wycena'
+}
+
 function seen(flag: string): boolean {
   try { return (sessionStorage.getItem(SESSION_KEY) || '').split(',').includes(flag) } catch { return false }
 }
@@ -36,6 +43,7 @@ function markSeen(flag: string) {
 export default function ChatWidget() {
   const pathname = usePathname()
   const contactPage = isContactPage(pathname)
+  const noHints = hasNoHints(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [open, setOpen]         = useState(false) // panel czatu
   const [hidden, setHidden]     = useState(false)
@@ -59,7 +67,7 @@ export default function ChatWidget() {
 
   // Zachęta (pastylka) 4 s po wejściu - raz na sesję; bąbel powitalny po 30 s - raz na sesję.
   useEffect(() => {
-    if (contactPage) { setTeaser(false); setBubble(false); return }
+    if (noHints) { setTeaser(false); setBubble(false); return }
     const timers: ReturnType<typeof setTimeout>[] = []
     if (!seen('teaser')) {
       markSeen('teaser'); setTeaser(true)
@@ -73,7 +81,7 @@ export default function ChatWidget() {
       timers.push(setTimeout(() => setBubble(false), 38000))
     }
     return () => timers.forEach(clearTimeout)
-  }, [contactPage])
+  }, [noHints])
 
   // Chowanie przy przewijaniu w dół; powrót po przewinięciu w górę o >=8 px lub ~600 ms po zatrzymaniu scrolla.
   useEffect(() => {
@@ -128,7 +136,12 @@ export default function ChatWidget() {
     }
     setChatError('')
     setStatus('loading')
+    // Czat otwarty na karcie oferty: dolacz numer oferty (atrybut z OfferDetailClient), zeby biuro wiedzialo, o co chodzi.
+    const offerRef = pathname?.startsWith('/oferty/')
+      ? document.querySelector('[data-offer-ref]')?.getAttribute('data-offer-ref')
+      : null
     const r = await submitLead({
+      ...(offerRef ? { offer_ref: offerRef } : {}),
       full_name: name || 'Klient chat',
       phone: phone.trim(),
       notes: msg ? `Chat: ${msg}` : 'Kontakt przez chat na stronie',
@@ -250,6 +263,7 @@ export default function ChatWidget() {
                       border: `1.5px solid ${status === 'error' || chatError ? '#ef4444' : '#e2e8f0'}`,
                       fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
                   {chatError && <div role="alert" style={{ color: '#ef4444', fontSize: 12 }}>{chatError}</div>}
+                  {status === 'error' && !chatError && <div role="alert" style={{ color: '#b91c1c', fontSize: 12 }}>{LEAD_ERROR_MESSAGE}</div>}
                   <input type="text" placeholder="Czego szukasz? (opcjonalnie)" aria-label="Czego szukasz"
                     value={msg} onChange={e => setMsg(e.target.value)}
                     style={{ padding: '10px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
