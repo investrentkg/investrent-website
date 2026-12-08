@@ -30,7 +30,7 @@ export async function generateMetadata({ searchParams }: { searchParams: { [k: s
   const robots = searchParams?.agent_id ? { index: false, follow: true } : undefined
   return {
     ...(robots ? { robots } : {}),
-    title: { absolute: content?.blocks?.meta_title || DEFAULT_TITLE },
+    title: content?.blocks?.meta_title || DEFAULT_TITLE,
     description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION,
     // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
     alternates: { canonical: 'https://www.investrent.com.pl/oferty' },
