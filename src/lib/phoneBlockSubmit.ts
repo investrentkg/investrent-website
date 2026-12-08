@@ -26,8 +26,10 @@ export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
   fetchImpl?: typeof fetch
+  /** nowy token Turnstile po nieudanym callbacku (token jest jednorazowy); null = nie udalo sie go wydac */
+  freshToken?: () => Promise<string | null>
   /** zapis awaryjny: dotychczasowy lead z wynikiem w notes (cialo budowane przez wolajacego) */
-  submitLeadFallback: () => Promise<{ ok: boolean; reason?: string; metaCapi?: unknown }>
+  submitLeadFallback: (turnstileToken?: string | null) => Promise<{ ok: boolean; reason?: string; metaCapi?: unknown }>
 }
 
 export function utmObject(utm: string): Record<string, string> {
@@ -40,6 +42,7 @@ export function utmObject(utm: string): Record<string, string> {
 }
 
 export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequestDeps): Promise<PhoneRequestResult> {
+  let fallbackToken = input.turnstileToken
   if (deps.callbackEnabled && input.valuationToken) {
     const f = deps.fetchImpl ?? fetch
     try {
@@ -65,7 +68,9 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }
+    // serwer mogl juz zuzyc token przed bledem: ten sam token odrzucilby tez zapis awaryjny i numer by przepadl
+    if (fallbackToken && deps.freshToken) fallbackToken = await deps.freshToken()
   }
-  const r = await deps.submitLeadFallback()
+  const r = await deps.submitLeadFallback(fallbackToken)
   return r.ok ? (r.metaCapi !== undefined ? { ok: true, via: 'lead', metaCapi: r.metaCapi } : { ok: true, via: 'lead' }) : { ok: false, reason: r.reason ?? 'unknown' }
 }
