@@ -64,7 +64,9 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
   useEffect(() => { if (queued && tsToken) void attempt() }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'ok') onDone?.() }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz; po TS_STUCK_MS wysylamy bez tokenu
+  // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz. Po TS_STUCK_MS wysylamy bez tokenu -
+  // backend taki zapis odrzuca (wycena_lp wymaga Turnstile), formularz pokazuje blad i mozna ponowic. Bez anulowania po
+  // odmontowaniu: numer zostal juz wyslany przez uzytkownika, zgloszenie ma dojsc.
   function freshToken(): Promise<string | null> {
     if (!TURNSTILE_SITE_KEY) return Promise.resolve(null)
     return new Promise(resolve => {
