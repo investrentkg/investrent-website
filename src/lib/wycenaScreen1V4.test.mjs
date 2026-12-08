@@ -57,3 +57,40 @@ test('WycenaClient: ekran 1 v4 tylko za flagą i aktywnym układem v4; piętro n
   assert.match(flags, /WYCENA_SCREEN1_V4_ELIGIBLE: boolean = WYCENA_SCREEN1_V4_MODE !== 'off' && WYCENA_LAYOUT_V4_ACTIVE/)
   assert.match(flags, /process\.env\.NEXT_PUBLIC_WYCENA_SCREEN1_V4 === 'on'/)
 })
+
+test('ekran 1 v4 (E1i): bez notki o gwiazdkach i dzielnicy, „Nie wiem” w obrysie, bez bąbla na /wycena', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  assert.match(src, /\{!s1Active && <p [^\n]*T\.requiredNote/)
+  assert.match(src, /className=\{s1Active \? 'wy-sr' : undefined\}/)
+  assert.match(src, /o\.value === 'unknown' \? 'wy-chip wy-chip-dflt' : 'wy-chip'/)
+  assert.match(await read('../app/globals.css'), /\.wy-chip\.wy-chip-dflt\[aria-pressed="true"\] \{ background: white/)
+  const chat = await read('../components/ChatWidget.tsx')
+  assert.match(chat, /isContactPage\(path\) \|\| path === '\/wycena'/)
+  assert.match(chat, /if \(noHints\) \{ setTeaser\(false\); setBubble\(false\); return \}/)
+})
+
+test('ekran 1 v4 (E1i): link „Jak liczymy” prowadzi do istniejącej sekcji', async () => {
+  const src = await readFile(new URL('../app/(pl)/wycena/WycenaClient.tsx', import.meta.url), 'utf8')
+  assert.equal(S1.howLink, 'Jak liczymy')
+  assert.match(src, /\{s1Active && <a href="#wy-how"/)
+  assert.match(src, /<h2 id="wy-how"/)
+})
+
+test('telefon: przycisk czatu ukryty tylko na ekranie startowym /wycena', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  assert.equal(src.match(/wy-start/g).length, 2) // tylko formularz startowy (oba warianty klasy), nie wynik
+  assert.match(await read('../app/globals.css'), /@media \(max-width: 767px\) \{\s*body:has\(form\.wy-start\) \.lnch-root \{ display: none; \}\s*\}/)
+})
+
+test('CTA E1i: kompaktowe reguły układu obejmują telefon i desktop bez zmiany treści formularza', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8')
+  const src = await read('../app/(pl)/wycena/WycenaClient.tsx')
+  const css = await read('../app/globals.css')
+  assert.match(src, /className="wy-s1-fields"/)
+  assert.match(css, /@media \(min-width: 640px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
+  assert.match(css, /@media \(max-width: 639px\) \{[\s\S]*?\.wy-pad:has\(form\.wy-start\.wy-s1\) \.wy-s1-fields \{ gap: 12px !important; \}/)
+  assert.doesNotMatch(css, /@media \(max-width: 375px\)[\s\S]*?\.wy-intro-short \{ display: none; \}/)
+  assert.doesNotMatch(css, /@media \(max-width: 375px\)[\s\S]*?\.container > :first-child \{ display: none; \}/)
+})

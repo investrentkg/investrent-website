@@ -53,7 +53,8 @@ export function buildServiceJsonLd(input: { name: string; description: string; p
     name: input.name,
     description: input.description,
     url: new URL(input.path, BASE_URL).toString(),
-    provider: { '@type': 'RealEstateAgent', name: input.provider },
+    // Ten sam @id co biuro na /, /o-nas i /kontakt (src/lib/officeSchema.ts): usluga wskazuje jeden byt.
+    provider: { '@type': 'RealEstateAgent', '@id': 'https://www.investrent.com.pl/#biuro', name: input.provider },
     areaServed: { '@type': 'Place', name: input.areaServed },
   }
 }
