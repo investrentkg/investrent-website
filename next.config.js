@@ -164,6 +164,10 @@ const nextConfig = {
       { source: '/lokale-na-sprzedaz-:slug/:id(\\d+)',     destination: '/oferty?property_type=lokal',      permanent: true },
       { source: '/hale-na-sprzedaz-:slug/:id(\\d+)',       destination: '/oferty?property_type=magazyn',    permanent: true },
 
+      // Kody QR z juz wygenerowanych PDF-ow prowadza na "/oferta/<slug>" (l. pojedyncza),
+      // a strona oferty zyje pod "/oferty/<slug>". Musi byc PRZED katch-all ponizej.
+      { source: '/oferta/:slug', destination: '/oferty/:slug', permanent: true },
+
       // KATCH-ALL: pojedyncze strony ofert na starej stronie mialy adresy typu
       // "/hale-na-sprzedaz-1390000zl-4000m2-gryfice/7150775" (slug + numeryczne
       // ID Virgo) - te ID nie maja zadnego odpowiednika w nowej bazie (inny

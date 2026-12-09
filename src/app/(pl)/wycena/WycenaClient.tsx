@@ -8,6 +8,8 @@ import Breadcrumb from '@/components/Breadcrumb'
 import WycenaModal from '@/components/WycenaModal'
 import Turnstile from './Turnstile'
 import PhoneBlock from './PhoneBlock'
+import DetailsQuestions from './DetailsQuestions'
+import { resultShowsPrices } from '@/lib/wycenaPricesShown'
 import MarketCard from './MarketCard'
 import { showAiEstimate } from '@/lib/wycenaAiVisibility'
 import { PHONE_BLOCK_TEXTS } from './phoneBlockTexts'
@@ -96,6 +98,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [armed, setArmed] = useState(false)
   const [leadDone, setLeadDone] = useState(false)
   const [cardKind, setCardKind] = useState<'card' | 'nodata' | 'none' | 'v4f' | null>(null)
+  const [cardPrices, setCardPrices] = useState(false)
   const stickyLogged = useRef(false)
   // wynik_v2: tryb 'ab' losuje wariant 50/50 przy wejsciu (bez cookies i storage); do czasu losowania (SSR/hydracja) obowiazuje uklad dotychczasowy.
   const [v2Arm, setV2Arm] = useState<'v2' | 'v1' | null>(WYCENA_RESULT_V2_ELIGIBLE && WYCENA_RESULT_V2_MODE === 'on' ? 'v2' : null)
@@ -262,6 +265,8 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
   // wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): blok numeru przenosi sie DO karty wyniku (kolejnosc wg makiety: kafle, szczegoly, numer, trend i zawezanie, zastrzezenie)
   const v4fActive = cardKind === 'v4f'
+  const aiShown = !v2Active && showAiEstimate(cardKind)
+  const pricesShown = resultShowsPrices({ outcomeKind: outcome?.kind, layoutV4: WYCENA_LAYOUT_V4_ACTIVE, aiShown, cardShowsPrices: cardPrices })
   // flaga ANALIZA: jedno krotkie pole od razu pod przedzialem ZASTEPUJE dotychczasowy panel kontaktu (jeden formularz, jeden Turnstile).
   // Formularz montujemy dopiero, gdy przedzial jest na ekranie: przy ukladzie v4 pokazuje go karta rynku (cardKind null = jeszcze laduje: nic;
   // 'nodata'/'none' = brak przedzialu: zostaje dotychczasowy panel). Inaczej zamontowalby sie dwa razy (falszywe "formularz widoczny", utrata wpisanych danych).
@@ -270,7 +275,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
       {analiza === 'form'
         ? <AnalizaForm outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
-        : <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
+        : <LeadPanel outcome={outcome} values={submittedValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
     </div>
   ) : null
 
@@ -379,7 +384,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
             <div className="wy-s1-submit" style={{ marginTop: 24 }}>
               <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
-                <Calculator size={18} aria-hidden="true" /> {phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
+                {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
               </button>
               <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
@@ -398,7 +403,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
           <div ref={resultRef} tabIndex={-1} style={{ outline: 'none', display: 'flex', flexDirection: 'column', gap: 24, scrollMarginTop: 88 }}>
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
-              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
+              marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
                 v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset } : undefined} /> : undefined}
               leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode ?? <></>) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
@@ -407,7 +412,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               ) : undefined} />
             {!((WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range') && !(PHONE_BLOCK_ON && outcome?.kind === 'range') && (
               <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
-                <LeadPanel outcome={outcome} values={submittedValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
+                <LeadPanel outcome={outcome} values={submittedValues} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
               </div>
             )}
           </div>
@@ -620,7 +625,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
   )
 }
 
-function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, funnelVariant }: { outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
+function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant }: { pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
@@ -764,6 +769,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         <CheckCircle size={40} color="#15803d" aria-hidden="true" style={{ margin: '0 auto 8px' }} />
         <h2 style={h2}>{T.lead.doneTitle}</h2>
         <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{T.lead.doneBody}</p>
+        <DetailsQuestions phone={phone} pricesShown={pricesShown} />
       </section>
     )
   }
