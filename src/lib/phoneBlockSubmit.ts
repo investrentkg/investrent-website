@@ -3,6 +3,7 @@
 //    { valuation_token, phone, consent: { checked, version }, utm? }. Serwer wiaze zgloszenie z wycena.
 //  - w przeciwnym razie (tryb awaryjny): dotychczasowy POST /api/public/leads (submitLead) z wynikiem wyceny w notes.
 // Zwraca { ok } bez rzucania; na porazce sieciowej callbacku probuje trybu awaryjnego (jeden zapis, nie dwa).
+import { markLeadSent } from './leadRepeat.ts'
 import type { EstimateOutcome, FormValues } from './valuation'
 import type { WycenaMetaTracking } from './wycenaMetaPixel'
 
@@ -21,7 +22,7 @@ export type PhoneRequestInput = {
   metaTracking?: WycenaMetaTracking
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
-export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown } | { ok: false; reason: string }
+export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
 export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
@@ -29,7 +30,7 @@ export type PhoneRequestDeps = {
   /** nowy token Turnstile po nieudanym callbacku (token jest jednorazowy); null = nie udalo sie go wydac */
   freshToken?: () => Promise<string | null>
   /** zapis awaryjny: dotychczasowy lead z wynikiem w notes (cialo budowane przez wolajacego) */
-  submitLeadFallback: (turnstileToken?: string | null) => Promise<{ ok: boolean; reason?: string; metaCapi?: unknown }>
+  submitLeadFallback: (turnstileToken?: string | null) => Promise<{ ok: boolean; reason?: string; metaCapi?: unknown; repeat?: boolean }>
 }
 
 export function utmObject(utm: string): Record<string, string> {
@@ -64,7 +65,7 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
       if (res.ok) {
         let data: { ok?: unknown; meta_capi?: unknown } | null = null
         try { data = await res.json() } catch { /* pusta odpowiedz */ }
-        if (!data || data.ok === true) return data && data.meta_capi !== undefined ? { ok: true, via: 'callback', metaCapi: data.meta_capi } : { ok: true, via: 'callback' }
+        if (!data || data.ok === true) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }
@@ -72,5 +73,5 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
     if (fallbackToken && deps.freshToken) fallbackToken = await deps.freshToken()
   }
   const r = await deps.submitLeadFallback(fallbackToken)
-  return r.ok ? (r.metaCapi !== undefined ? { ok: true, via: 'lead', metaCapi: r.metaCapi } : { ok: true, via: 'lead' }) : { ok: false, reason: r.reason ?? 'unknown' }
+  return r.ok ? { ok: true, via: 'lead', ...(r.metaCapi !== undefined ? { metaCapi: r.metaCapi } : {}), ...(r.repeat ? { repeat: true } : {}) } : { ok: false, reason: r.reason ?? 'unknown' }
 }
