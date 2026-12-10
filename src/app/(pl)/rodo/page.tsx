@@ -27,8 +27,8 @@ import type { Metadata } from 'next'
 // Dane spolki z odpisu KRS/VIES z 25.09.2026 - do weryfikacji przed publikacja.
 
 // STAN NA (jedno miejsce): data ma byc zaktualizowana w dniu faktycznego wdrozenia na produkcje.
-// TODO-DATA-WDROZENIA (11.10.2026, RP): dopisek o cofnieciu zgody na telefon zmienia tresc polityki; data ustawiona na 11.10.2026 (tu i w src/app/de/datenschutz/page.tsx, zdanie "Stand:"; w PL i DE jednakowo). POTWIERDZIC DATE W DNIU SCALENIA (jesli scalenie nie nastapi 11.10 - zmienic w obu plikach).
-const POLICY_DATE = '11.10.2026'
+// 10.12.2026 = wlaczenie dodatkowych pytan kalkulatora (PR #232, NEXT_PUBLIC_WYCENA_DETAILS). Ta sama data w src/app/(de)/de/datenschutz/page.tsx, zdanie "Stand:" (PL i DE jednakowo).
+const POLICY_DATE = '10.12.2026'
 
 // PRZELACZNIK OKRESOW KALKULATORA (wydanie 28.09.2026): true = wariant A (okresy 12/24 mies.), false = wariant B (ogolny: "nie dluzej niz konieczne").
 // MUSI byc zgodny z RETENTION_VARIANT_A w src/app/wycena/texts.ts (oba naraz: klauzula w kalkulatorze i /rodo musza mowic to samo).
