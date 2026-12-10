@@ -493,7 +493,7 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
         <datalist id="wy-city-list">{[...CITY_LIST, OTHER_CITY].map(c => <option key={c} value={c} />)}</datalist>
       </Field>
       {isKolobrzeg(values.city) && (
-        <Field id="wy-district" text={T.fields.district} hintText={T.fields.district_hint} error={errors.district}>
+        <Field id="wy-district" text={`${T.fields.district} (opcjonalnie)`} hintText={T.fields.district_hint} error={errors.district}>
           <select id="wy-district" className="wy-field" value={values.district} aria-describedby={describedBy('wy-district', true, !!errors.district)} onChange={e => set('district', e.target.value)}>
             <option value="">{T.fields.district_placeholder}</option>
             {[...KOLOBRZEG_DISTRICTS, OTHER_DISTRICT].map(d => <option key={d} value={d}>{d}</option>)}
