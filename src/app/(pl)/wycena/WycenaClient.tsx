@@ -486,6 +486,20 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
           onChange={e => set('city', e.target.value)} onFocus={e => e.currentTarget.select()} placeholder="Wpisz miejscowość" />
         <datalist id="wy-city-list">{[...CITY_LIST, OTHER_CITY].map(c => <option key={c} value={c} />)}</datalist>
       </Field>
+      {isKolobrzeg(values.city) && (
+        <Field id="wy-district" text={T.fields.district} hintText={T.fields.district_hint} error={errors.district}>
+          <select id="wy-district" className="wy-field" value={values.district} aria-describedby={describedBy('wy-district', true, !!errors.district)} onChange={e => set('district', e.target.value)}>
+            <option value="">{T.fields.district_placeholder}</option>
+            {[...KOLOBRZEG_DISTRICTS, OTHER_DISTRICT].map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field id="wy-condition" text={T.fields.condition}>
+        <select id="wy-condition" className="wy-field" value={values.condition} onChange={e => set('condition', e.target.value as FormValues['condition'])}>
+          <option value="">{T.fields.condition_placeholder}</option>
+          {CONDITIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </Field>
       {arm === 'b' && (
         <>
           <ChipGroup id="wy-rooms" legend={S1.rooms.label} optionalText={S1.rooms.optional} options={ROOMS_CHOICES} value={rooms} onChange={setRooms} />
