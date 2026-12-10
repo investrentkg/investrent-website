@@ -551,3 +551,8 @@ test('meta description /wycena (Prawnik): dokladny tekst, <=160 znakow, bez "prz
   assert.ok(T.metaDescription.length <= 160)
   assert.ok(!/przedział|widełk|telefon/i.test(T.metaDescription))
 })
+
+test('payload: stan deweloperski -> slownik backendu stan_deweloperski', () => {
+  assert.equal(buildPayload({ ...ok, condition: 'deweloperski' }).condition, 'stan_deweloperski')
+  assert.equal(buildPayload(ok).condition, 'dobry')
+})

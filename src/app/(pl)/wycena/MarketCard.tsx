@@ -169,13 +169,13 @@ function V2MarketCard({ view, areaM2, condition, setCondition, busy }: { view: N
 /** Wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): miasto i dzielnice z formularza, numer telefonu (slot) i „Wyceń inną” z rodzica. */
 export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; ctaFirst?: boolean; onAgain: () => void }
 
-export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; v4f?: V4fOptions }) {
+export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, initialCondition = null, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; initialCondition?: CardCondition | null; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
-  const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: null })
+  const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms as MarketCardFilters['rooms'] } : {}), ...(local.floor ? { floor_group: local.floor as MarketCardFilters['floor_group'] } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
-  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters)
+  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters, initialCondition)
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])

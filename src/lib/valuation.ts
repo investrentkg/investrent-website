@@ -52,7 +52,7 @@ export type EstimatePayload = {
   area_m2: number
   rooms?: number
   floor?: number
-  condition?: Condition
+  condition?: 'do_remontu' | 'dobry' | 'po_remoncie' | 'stan_deweloperski' // slownik backendu (zod): deweloperski -> stan_deweloperski
   website: string // honeypot - w UI zawsze puste (pole ukryte), wypelnia je tylko bot
   turnstile_token?: string
   attribution?: Attribution // opcjonalne; tylko gdy sa parametry kampanii (PR-1 backendu)
@@ -137,7 +137,7 @@ export function buildPayload(v: FormValues, honeypot = '', turnstileToken?: stri
   if (dist && dist !== CALCULATOR_CONFIG.otherDistrict) p.district = dist
   if (fieldApplies(v.property_type, 'rooms') && v.rooms.trim()) p.rooms = parseNum(v.rooms)
   if (fieldApplies(v.property_type, 'floor') && v.floor.trim()) p.floor = parseNum(v.floor)
-  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition
+  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition === 'deweloperski' ? 'stan_deweloperski' : v.condition
   return p
 }
 
