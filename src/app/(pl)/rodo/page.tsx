@@ -7,6 +7,7 @@ import CookieTable from '@/components/legal/CookieTable'
 import { GOOGLE_ADS_CONSENT_ENABLED as GADS, GCLID_DISCLOSURE_ENABLED as GCLID_DISCLOSURE } from '@/lib/consent'
 import { getOffice } from '@/lib/api'
 import { RETENTION_A_ITEMS } from '@/app/(pl)/wycena/texts'
+import { WYCENA_DETAILS_ON } from '@/lib/wycenaDetails'
 import type { Metadata } from 'next'
 
 // NAPRAWA (audyt SEO/tresci, Daniel 30.07.2026): strona calkowicie brakowala,
@@ -165,6 +166,12 @@ export default async function RodoPage() {
               <P>
                 Gdy korzystają Państwo z kalkulatora wyceny, przetwarzamy wpisane dane nieruchomości (miejscowość i dzielnica wybierane z listy, rodzaj, powierzchnia, liczba pokoi, piętro, stan). Do obliczenia szacunku korzystamy z usług sztucznej inteligencji dostawcy Anthropic, PBC (USA), na warunkach korzystania z jego interfejsu API; przekazujemy tam dane nieruchomości, bez Państwa danych kontaktowych i adresu IP. Anthropic przetwarza te dane w naszym imieniu jako podmiot przetwarzający (art. 28 RODO). Według warunków API dostawcy dane przekazane przez API nie są domyślnie wykorzystywane do trenowania jego modeli, a dostawca usuwa dane wejściowe i wyniki przekazane przez API w ciągu 30 dni, z wyjątkami przewidzianymi w tych warunkach. Dane rynkowe w kalkulatorze publicznym pobieramy od Cenogram (Arena Paweł Nguyen, Warszawa, Polska; rejestr cen transakcyjnych); do Cenogram trafiają parametry nieruchomości (rodzaj, miejscowość, dzielnica, powierzchnia), bez danych kontaktowych i adresu IP. Podstawą obliczenia jest art. 6 ust. 1 lit. b RODO (realizacja Państwa żądania). W celu ochrony przed nadużyciami i ograniczania liczby zapytań wykorzystujemy adres IP krótkotrwale; dzienniki żądań Railway mogą zawierać adres IP do 30 dni, a Vercel i Cloudflare przetwarzają go w swoich dziennikach według własnych zasad (art. 6 ust. 1 lit. f RODO). Jeśli dodatkowo zostawią Państwo numer telefonu, aby konsultant do Państwa oddzwonił, przetwarzamy imię, numer telefonu, dane nieruchomości i wynik w naszym systemie CRM (art. 6 ust. 1 lit. a RODO – zgoda na telefon w sprawie wyceny).
               </P>
+              {/* Zdanie z decyzji 06.12, 07.12 zmienione na formę „Państwo” (do ponownej akceptacji właściciela); ta sama flaga co dodatkowe pytania (NEXT_PUBLIC_WYCENA_DETAILS). Zmiana tekstu = nowa akceptacja. */}
+              {WYCENA_DETAILS_ON && (
+                <P>
+                  Jeżeli po podaniu numeru telefonu dobrowolnie odpowiedzą Państwo na dodatkowe pytania kalkulatora, informacje o nieruchomości (rodzaj, liczba pokoi, piętro, stan) dołączymy jako niezweryfikowane do tego zgłoszenia w celu przygotowania rozmowy i będziemy je przechowywać nie dłużej niż samo zgłoszenie.
+                </P>
+              )}
               <P>
                 Kalkulator wyceny jest dostępny obecnie tylko w języku polskim. Przy prośbie o oddzwonienie w kalkulatorze jest jedno pole wyboru, które zaznaczają Państwo samodzielnie (niezaznaczone domyślnie):
               </P>
