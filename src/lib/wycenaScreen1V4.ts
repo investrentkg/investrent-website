@@ -25,6 +25,19 @@ export function cardFilters(rooms: RoomsChoice, floor: FloorChoice): CardV4Filte
   if (floor !== 'unknown') out.floor_group = floor
   return out
 }
+/** Stan z pierwszego ekranu -> slownik karty rynku (zaweza kafel ofertowy; przy za malej probie backend sam pomija filtr). */
+export type Screen1CardCondition = 'do_remontu' | 'do_zamieszkania' | 'deweloperski'
+export function screen1CardCondition(condition: string): Screen1CardCondition | null {
+  if (condition === 'do_remontu' || condition === 'deweloperski') return condition
+  return condition === 'dobry' || condition === 'po_remoncie' ? 'do_zamieszkania' : null
+}
+
+/** Pokoje i pietro do notatki zgloszenia (etykiety chipow). Silnik wyceny ich NIE dostaje. */
+export function screen1NoteChoices(rooms: RoomsChoice, floor: FloorChoice): { rooms: string; floor: string } {
+  const label = <T extends string>(list: readonly { value: T; label: string }[], v: T) => v === 'unknown' ? '' : (list.find(o => o.value === v)?.label ?? '').toLowerCase()
+  return { rooms: label(ROOMS_CHOICES, rooms), floor: label(FLOOR_CHOICES, floor) }
+}
+
 export const hasCardFilters = (f: CardV4Filters): boolean => !!f.rooms || !!f.floor_group
 
 /** Losowanie ramienia: bez identyfikatora i bez cookie, wynik trzymany tylko w pamięci strony. `rand` wstrzykiwane w testach. */

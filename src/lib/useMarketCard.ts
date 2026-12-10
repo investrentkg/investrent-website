@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { fetchMarketCard, trackCardShown, type CardCondition, type MarketCardFilters, type MarketCardView } from './marketCard'
 
 /** Wspólny stan karty rynku; odrzuca odpowiedzi ze starszego wyszukiwania. */
-export function useMarketCard(token: string | null, filters?: MarketCardFilters) {
+export function useMarketCard(token: string | null, filters?: MarketCardFilters, initialCondition: CardCondition | null = null) {
   const [view, setView] = useState<MarketCardView | null>(null)
-  const [condition, setCondition] = useState<CardCondition | null>(null)
+  const [condition, setCondition] = useState<CardCondition | null>(initialCondition)
   const [busy, setBusy] = useState(false)
   const tracked = useRef(false)
   const sequence = useRef(0)

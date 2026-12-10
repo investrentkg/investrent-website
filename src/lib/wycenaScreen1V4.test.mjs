@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { ROOMS_CHOICES, FLOOR_CHOICES, cardFilters, hasCardFilters, pickScreen1Arm, screen1Variant, DEFAULT_ROOMS, DEFAULT_FLOOR } from './wycenaScreen1V4.ts'
+import { ROOMS_CHOICES, FLOOR_CHOICES, cardFilters, hasCardFilters, pickScreen1Arm, screen1Variant, DEFAULT_ROOMS, DEFAULT_FLOOR, screen1CardCondition, screen1NoteChoices } from './wycenaScreen1V4.ts'
 import { WYCENA_SCREEN1_V4_TEXTS as S1 } from '../app/(pl)/wycena/wycenaScreen1V4Texts.ts'
 import { fetchMarketCard } from './marketCard.ts'
 
@@ -32,6 +32,10 @@ test('ramię A/B: off = brak, on = zawsze B, ab = 50/50 po losowej liczbie (bez 
 
 test('teksty ekranu 1: forma Ty, pokoje i piętro tylko dla cen ofertowych, wynik bez numeru, zastrzeżenie', () => {
   assert.match(S1.hint, /zawężają tylko ceny ofertowe/)
+  assert.equal(screen1CardCondition('po_remoncie'), 'do_zamieszkania')
+  assert.equal(screen1CardCondition('deweloperski'), 'deweloperski')
+  assert.equal(screen1CardCondition(''), null)
+  assert.deepEqual(screen1NoteChoices('4_plus', 'unknown'), { rooms: '4+', floor: '' })
   assert.match(S1.noPhone, /bez podawania numeru telefonu/)
   assert.match(S1.fine, /nie jest operatem szacunkowym/)
   assert.doesNotMatch(JSON.stringify(S1), /bezpłatn|cenogram|RCN/i)
