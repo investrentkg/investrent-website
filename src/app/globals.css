@@ -1176,6 +1176,9 @@ h1.m3-h1 > span::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
 .wy-r4-typ b { font-variant-numeric: tabular-nums; }
 .wy-r4-base { font-size: 14px; color: #3a4356; margin-top: 2px; }
 .wy-r4-warn { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: #6b4a00; font-weight: 600; }
+.wy-r4-contact { margin-top: 12px; }
+.wy-r4-contact .wy-btn { min-height: 48px; }
+@media (min-width: 640px) { .wy-r4-contact .wy-btn { width: auto; min-width: 260px; } }
 .wy-r4-concl { margin: 12px 0 0; font-size: 15px; line-height: 1.5; }
 .wy-r4-note { margin: 6px 0 0; font-size: 14px; color: var(--r4-mut); line-height: 1.5; }
 .wy-r4-acc { margin-top: 12px; border: 1px solid var(--r4-line); border-radius: 10px; overflow: hidden; }

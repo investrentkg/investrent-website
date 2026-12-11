@@ -28,7 +28,8 @@ import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import { sendFunnelStep } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
-import { WYCENA_ANALIZA_ON } from '@/lib/wycenaFlags'
+import { WYCENA_ANALIZA_ON, WYCENA_RESULT_CTA_ON } from '@/lib/wycenaFlags'
+import { showStickyBar, stickyLeadRootMargin } from '@/lib/wycenaResultCta'
 import { analizaSlot } from '@/lib/wycenaAnaliza'
 import {
   CONDITIONS, EMPTY_FORM, OFFICE_PHONE, PROPERTY_TYPES,
@@ -136,7 +137,8 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     setTimeout(() => trackWycenaMetaCustom('WycenaStart', params), 300)
   }), [])
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
-  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone
+  // flaga RESULT_CTA (OFF = jak dotad): dla wyniku v4f pasek kontaktu jest aktywny i chowa sie, gdy formularz lub przycisk pod przedzialem jest w widoku
+  const showSticky = showStickyBar({ ctaOn: WYCENA_RESULT_CTA_ON, v2Active, available, cardKind, phase, hasOutcome: !!outcome, armed, leadInView, ctaInView, leadDone })
 
   // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
   const analyticsOn = analyticsAllowed(useConsent())
@@ -177,7 +179,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     const ioLead = new IntersectionObserver(entries => {
       const e = entries[entries.length - 1]
       setLeadInView(e.isIntersecting || e.boundingClientRect.bottom <= 0)
-    }, { rootMargin: '0px 0px -35% 0px', threshold: 0 })
+    }, { rootMargin: stickyLeadRootMargin(WYCENA_RESULT_CTA_ON && cardKind === 'v4f'), threshold: 0 })
     const ioCta = new IntersectionObserver(entries => setCtaInView(entries.some(e => e.isIntersecting)), { threshold: 0.5 })
     if (lead) ioLead.observe(lead)
     if (cta) ioCta.observe(cta)
@@ -195,7 +197,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     return () => { window.clearTimeout(logTimer); root.style.removeProperty('--fab-bottom') }
   }, [showSticky, outcome])
 
-  function goToLead(placement: 'result' | 'sticky') {
+  function goToLead(placement: 'result' | 'sticky' | 'result_top') {
     trackValuation('wycena_cta_click', { placement, mode: outcome?.kind ?? 'none', iab: iabClass() })
     const el = leadWrapRef.current
     if (!el) return
@@ -410,7 +412,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
               marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} initialCondition={s1Condition} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
-                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset } : undefined} /> : undefined}
+                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onContact: WYCENA_RESULT_CTA_ON ? () => goToLead('result_top') : undefined, onAgain: reset } : undefined} /> : undefined}
               leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode ?? <></>) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
                   <PhoneBlock outcome={outcome} values={leadValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />

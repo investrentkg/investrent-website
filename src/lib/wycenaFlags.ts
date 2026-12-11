@@ -45,5 +45,7 @@ export const WYCENA_FUNNEL_EVENTS_V2: boolean = process.env.NEXT_PUBLIC_WYCENA_F
 export const WYCENA_FUNNEL_DEVICE_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_FUNNEL_DEVICE === 'on'
 /** Krok contact_click (klikniecie tel/WhatsApp na /wycena i /sprzedaj-z-investrent); wymaga migracji CRM #2791 i FUNNEL_CONTACT_CLICK_ENABLED w CRM. OFF = brak wywolan. */
 export const WYCENA_CONTACT_CLICK_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_CONTACT_CLICK === 'on'
+/** Wynik v4f: przycisk „Poproś o kontakt” od razu pod przedzialem ceny (przewija do formularza, fokus na polu telefonu) + przyklejony pasek kontaktu (dotad wylaczony dla v4f). OFF = zero zmian. Decyzja Dyrektora 11.12.2026; wlaczenie po akceptacji makiety przez Daniela. */
+export const WYCENA_RESULT_CTA_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_RESULT_CTA === 'on'
 /** Nowy gotowy tekst WhatsApp kalkulatora (zatwierdzony przez Daniela 19.11.2026); CRM rozpoznaje go po rdzeniu "kalkulatora InvestRent" (CRM #2793). OFF = dotychczasowy tekst. */
 export const WYCENA_WA_TEXT_V2_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_WA_TEXT_V2 === 'on'

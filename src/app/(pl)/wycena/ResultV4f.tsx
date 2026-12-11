@@ -5,6 +5,7 @@ import {
   transactionsText, trendScale, type Band, type V4Criteria, type V4Raw, type V4Trend,
 } from '@/lib/marketCardV4f'
 import { WYCENA_RESULT_V4F_TEXTS as R } from './wycenaResultV4fTexts'
+import { showResultCtaButton } from '@/lib/wycenaResultCta'
 
 // Wynik kalkulatora v4f (makieta v4f, Daniel 11.11.2026). Czysto prezentacyjny: dane i stan filtrow dostarcza MarketCard (jedno zapytanie do API na zmiane filtra).
 // Kolejnosc wg makiety: eyebrow, zdanie-odpowiedz, dwa kafle, wniosek, szczegoly liczb, numer telefonu (slot), trend i zawezanie, skad liczby, zastrzezenie.
@@ -19,6 +20,8 @@ export type V4fProps = {
   ctaSlot: ReactNode; onAgain: () => void
   /** Flaga ANALIZA: numer od razu pod kaflami z przedzialem. */
   ctaFirst?: boolean
+  /** Flaga RESULT_CTA: przycisk „Poproś o kontakt” pod przedzialem; klikniecie przewija do formularza. Brak = bez przycisku. */
+  onContact?: () => void
   /** Tylko do podgladu/zrzutow i testow: stan poczatkowy rozwiniec. */
   initialOpen?: { details?: boolean; narrow?: boolean; basis?: boolean; changing?: 'rooms' | 'floor' }
 }
@@ -180,6 +183,11 @@ export default function ResultV4f(p: V4fProps) {
           <Tile title={R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
         ))}
       </div>
+      {showResultCtaButton(!!p.onContact, !!p.ctaFirst) && (
+        <div className="wy-r4-contact">
+          <button type="button" className="wy-btn" id="wy-result-cta" onClick={p.onContact}>{R.cta.contact}</button>
+        </div>
+      )}
       {p.ctaFirst && p.ctaSlot}
       <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>
       {small && <p className="wy-r4-note">{R.rounding}</p>}
