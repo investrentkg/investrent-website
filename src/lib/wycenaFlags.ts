@@ -47,3 +47,6 @@ export const WYCENA_FUNNEL_DEVICE_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_F
 export const WYCENA_CONTACT_CLICK_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_CONTACT_CLICK === 'on'
 /** Nowy gotowy tekst WhatsApp kalkulatora (zatwierdzony przez Daniela 19.11.2026); CRM rozpoznaje go po rdzeniu "kalkulatora InvestRent" (CRM #2793). OFF = dotychczasowy tekst. */
 export const WYCENA_WA_TEXT_V2_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_WA_TEXT_V2 === 'on'
+
+/** Ekran 1: klik przed wydaniem tokenu Turnstile = stan "Sprawdzam..." i automatyczna wysylka po tokenie (z timeoutem i wyjsciem awaryjnym Zadzwon/WhatsApp); blad widgetu nie wylacza kalkulatora. OFF = zachowanie dotychczasowe. */
+export const WYCENA_AUTOSUBMIT_ON_TOKEN: boolean = process.env.NEXT_PUBLIC_WYCENA_AUTOSUBMIT_ON_TOKEN === 'on'

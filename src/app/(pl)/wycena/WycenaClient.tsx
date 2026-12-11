@@ -7,6 +7,8 @@ import { trackContactEvent } from '@/lib/track'
 import Breadcrumb from '@/components/Breadcrumb'
 import WycenaModal from '@/components/WycenaModal'
 import Turnstile from './Turnstile'
+import { WYCENA_AUTOSUBMIT_ON_TOKEN } from '@/lib/wycenaFlags'
+import { s1ClickAction, s1FailAction, s1WaitingStep } from '@/lib/wycenaS1Token'
 import PhoneBlock from './PhoneBlock'
 import DetailsQuestions from './DetailsQuestions'
 import { resultShowsPrices } from '@/lib/wycenaPricesShown'
@@ -81,6 +83,13 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [tsToken, setTsToken] = useState<string | null>(null)
   const [tsReset, setTsReset] = useState(0)
   const [tsNotice, setTsNotice] = useState<'pending' | null>(null)
+  // flaga WYCENA_AUTOSUBMIT_ON_TOKEN: klik przed tokenem = oczekiwanie i automatyczna wysylka po tokenie (limit TS_STUCK_MS, wyjscie awaryjne zamiast wylaczenia kalkulatora)
+  const [s1Waiting, setS1Waiting] = useState(false)
+  const [s1Stuck, setS1Stuck] = useState(false)
+  const [s1Failed, setS1Failed] = useState(false)
+  const [s1TsAttempt, setS1TsAttempt] = useState(0)
+  const s1WaitStart = useRef(0)
+  const s1FallbackRef = useRef<HTMLDivElement>(null)
   const [tooFast, setTooFast] = useState(false) // zbyt szybkie wyslanie (prog czasowy) - neutralny komunikat
   const loadedAt = useRef(Date.now())
   const [values, setValues] = useState<FormValues>(EMPTY_FORM)
@@ -210,9 +219,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     if (errors[k]) setErrors(prev => ({ ...prev, [k]: undefined }))
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function onSubmit(e?: React.FormEvent) {
+    e?.preventDefault()
     if (inFlight.current) return // blokada podwojnego wyslania
+    if (WYCENA_AUTOSUBMIT_ON_TOKEN && s1Waiting && !tsToken) return // klik juz zapamietany, czekamy na token: kolejne klikniecia ignorowane
     // Minimalny czas od zaladowania strony (odsiew najprostszych botow). Tylko front, ta sama odpowiedz co przy zwyklym bledzie.
     if (submittedTooFast(loadedAt.current, Date.now())) { setTooFast(true); return }
     setTooFast(false)
@@ -226,7 +236,17 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
       if (first) document.getElementById(`wy-${first}`)?.focus()
       return
     }
-    if (TURNSTILE_SITE_KEY && !tsToken) { setTsNotice('pending'); return }
+    const clickAction = s1ClickAction({ autosubmit: WYCENA_AUTOSUBMIT_ON_TOKEN, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, waiting: s1Waiting, stuck: s1Stuck, failed: s1Failed })
+    if (clickAction === 'legacy_pending') { setTsNotice('pending'); return }
+    if (clickAction === 'ignore') return
+    if (clickAction === 'wait') {
+      s1WaitStart.current = Date.now()
+      setS1Waiting(true)
+      trackValuation('wycena_s1_ts_pending', { iab: iabClass() })
+      return
+    }
+    if (clickAction === 'fallback') { s1FallbackRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' }); return }
+    setS1Waiting(false)
     setTsNotice(null)
     inFlight.current = true
     setPhase('loading')
@@ -260,6 +280,30 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     else if (res.kind === 'no_numbers') trackValuation('wycena_estimate_no_numbers', { property_type: sendValues.property_type, ...ga4Variant })
     if (res.kind === 'range' || res.kind === 'no_numbers') emitStage('result', res.kind)
     setPhase('after')
+  }
+
+  // flaga WYCENA_AUTOSUBMIT_ON_TOKEN: po wydaniu tokenu zapamietany klik wysyla sie sam (te same dane z formularza); blad lub limit czasu konczy oczekiwanie
+  useEffect(() => {
+    const step = s1WaitingStep({ waiting: s1Waiting, hasToken: !!tsToken, stuck: s1Stuck, failed: s1Failed })
+    if (step === 'send') {
+      trackValuation('wycena_s1_ts_resumed', { wait: bucketMs(Date.now() - s1WaitStart.current), iab: iabClass() })
+      setS1Waiting(false)
+      void onSubmit()
+    } else if (step === 'stop') {
+      setS1Waiting(false)
+      s1FallbackRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s1Waiting, tsToken, s1Stuck, s1Failed])
+  useEffect(() => {
+    if (!s1Waiting) return
+    const t = setTimeout(() => { setS1Stuck(true); trackValuation('wycena_s1_ts_timeout', { iab: iabClass() }) }, TS_STUCK_MS)
+    return () => clearTimeout(t)
+  }, [s1Waiting])
+  function retryS1Turnstile() {
+    setS1Failed(false); setS1Stuck(false); setS1Waiting(false)
+    setTsToken(null)
+    setS1TsAttempt(n => n + 1) // nowy widget (takze gdy skrypt Cloudflare sie nie zaladowal)
   }
 
   function reset() {
@@ -383,14 +427,22 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
             {available && TURNSTILE_SITE_KEY && (
               <div style={{ marginTop: 16 }}>
-                <Turnstile siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) setTsNotice(null) }} onError={attempt => trackValuation('wycena_turnstile_error', { attempt: String(attempt), iab: iabClass() })} onFail={() => { trackValuation('wycena_sam_numer', { reason: 'turnstile', iab: iabClass() }); setAvailable(false) }} />
+                <Turnstile key={s1TsAttempt} siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) { setTsNotice(null); setS1Stuck(false); setS1Failed(false) } }} onError={attempt => trackValuation('wycena_turnstile_error', { attempt: String(attempt), iab: iabClass() })} onFail={() => { if (s1FailAction(WYCENA_AUTOSUBMIT_ON_TOKEN) === 'fallback') { trackValuation('wycena_s1_ts_fail', { iab: iabClass() }); setS1Failed(true); return } trackValuation('wycena_sam_numer', { reason: 'turnstile', iab: iabClass() }); setAvailable(false) }} />
+                {WYCENA_AUTOSUBMIT_ON_TOKEN && (s1Stuck || s1Failed) && !tsToken && (
+                  <div ref={s1FallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
+                    <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
+                    <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{T.lead.altBody}</p>
+                    <ContactFallback placement="wycena_s1_fallback" />
+                    <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryS1Turnstile}>{T.errors.turnstileRetry}</button>
+                  </div>
+                )}
                 {tsNotice === 'pending' && <p role="alert" style={errStyle}>{T.errors.turnstilePending}</p>}
               </div>
             )}
 
             <div className="wy-s1-submit" style={{ marginTop: 24 }}>
-              <button type="submit" className="wy-btn" disabled={phase === 'loading'}>
-                {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Active ? S1.submit : T.submit}
+              <button type="submit" className="wy-btn" disabled={phase === 'loading' || s1Waiting} aria-busy={s1Waiting || undefined}>
+                {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Waiting ? T.submitChecking : s1Active ? S1.submit : T.submit}
               </button>
               <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
                 {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}

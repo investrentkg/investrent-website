@@ -377,6 +377,8 @@ export type ValuationEvent =
   | 'wycena_cta_click' | 'wycena_sticky_shown' | 'wycena_lead_submit_queued'
   // 12.11.2026: blad widgetu Turnstile (kazda proba) i przelaczenie na tryb "sam numer" (reason: turnstile | disabled) - odsetek po starcie reklam
   | 'wycena_turnstile_error' | 'wycena_sam_numer'
+  // 11.12.2026 (flaga WYCENA_AUTOSUBMIT_ON_TOKEN): ekran 1 - klik przed tokenem (pending), wysylka po tokenie (resumed), limit czasu (timeout), blad widgetu bez wylaczania kalkulatora (fail)
+  | 'wycena_s1_ts_pending' | 'wycena_s1_ts_resumed' | 'wycena_s1_ts_timeout' | 'wycena_s1_ts_fail'
 
 // Co zrobic po bledzie widgetu Turnstile: kolejne ponowienie (reset+execute) albo tryb "sam numer". retries = ile ponowien juz wykonano.
 export const TS_ERROR_MAX_RETRIES = 2
