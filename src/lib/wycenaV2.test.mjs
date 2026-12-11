@@ -88,6 +88,7 @@ test('blok numeru v2 (uproszczony): bez pol imie/nazwisko, pora jako chipy, przy
   assert.match(client, /\{v4Contact && v2 && <div className="wy-v2-window"/)
   assert.match(client, /\{v4Contact && !v2 && <div style=\{\{ marginTop: 12 \}\}>/)
   // warunek paska przeniesiony do lib/wycenaResultCta.ts (flaga RESULT_CTA); wynik v2 nadal bez paska (testy: wycenaResultCta.test.mjs)
-  assert.match(client, /const showSticky = showStickyBar\(\{ ctaOn: WYCENA_RESULT_CTA_ON, v2Active,/)
+  assert.match(client, /const stickyInput = \{ ctaOn: WYCENA_RESULT_CTA_ON, v2Active, available, cardKind,/)
+  assert.match(client, /const showSticky = showStickyBar\(stickyInput\)/)
   assert.match(client, /v4Contact \? \(v2 \? V2\.submit : V4\.notice\.submit\)/)
 })
