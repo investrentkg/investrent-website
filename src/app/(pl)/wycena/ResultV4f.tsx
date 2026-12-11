@@ -22,6 +22,9 @@ export type V4fProps = {
   ctaFirst?: boolean
   /** Flaga RESULT_CTA: przycisk „Poproś o kontakt” pod przedzialem; klikniecie przewija do formularza. Brak = bez przycisku. */
   onContact?: () => void
+  /** Podpis pod przyciskiem (istniejacy freeNote) i numer tekstowy (widoczny tylko na desktopie, CSS). */
+  contactNote?: string
+  contactPhone?: ReactNode
   /** Tylko do podgladu/zrzutow i testow: stan poczatkowy rozwiniec. */
   initialOpen?: { details?: boolean; narrow?: boolean; basis?: boolean; changing?: 'rooms' | 'floor' }
 }
@@ -186,6 +189,7 @@ export default function ResultV4f(p: V4fProps) {
       {showResultCtaButton(!!p.onContact, !!p.ctaFirst) && (
         <div className="wy-r4-contact">
           <button type="button" className="wy-btn" id="wy-result-cta" onClick={p.onContact}>{R.cta.contact}</button>
+          {p.contactNote && <p className="wy-r4-contact-note">{p.contactNote}{p.contactPhone && <span className="wy-r4-tel-wrap"> {p.contactPhone}</span>}</p>}
         </div>
       )}
       {p.ctaFirst && p.ctaSlot}
