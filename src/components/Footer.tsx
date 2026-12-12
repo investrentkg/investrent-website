@@ -34,7 +34,6 @@ const BIURO: L[] = [
   { label: 'Blog', href: '/blog' },
   { label: 'Kalkulator kredytowy', href: '/#kalkulator' },
   { label: 'Kontakt', href: '/kontakt' },
-  { label: 'Mapa strony', href: '/sitemap.xml' },
 ]
 // Okolice: z danych (zatwierdzone miejscowosci huba), bez twardo wpisanych nazw -
 // dla innego biura zestaw bedzie inny (docelowo z CRM).
@@ -116,7 +115,7 @@ export default function Footer({ office }: { office: Office | null }) {
           </address>
         </div>
         <div className="ft-row ft-biuro"><h5>Biuro</h5>{BIURO.map(l => <a key={l.label} href={l.href}>{l.label}</a>)}</div>
-        <div className="ft-row ft-okolice"><h5>Okolice</h5>{OKOLICE.map(l => <a key={l.href + l.label} href={l.href}>{l.label}</a>)}</div>
+        <div className="ft-row ft-okolice"><h5>Okolice</h5>{OKOLICE.map(l => <a key={l.href} href={l.href}>{l.label}</a>)}</div>
         <div className="ft-bot">
           <div className="ft-co">
             © {new Date().getFullYear()} {OFFICE_NAME}
