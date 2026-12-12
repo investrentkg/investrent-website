@@ -24,6 +24,9 @@ import type { Metadata } from 'next'
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 
 const BASE_URL = 'https://www.investrent.com.pl'
+const DZIALKA_KOLOBRZEG_SLUG = 'dzialka-kolobrzeg'
+const DZIALKA_KOLOBRZEG_TITLE = 'Wyjątkowe działki inwestycyjne w Kołobrzegu'
+const DZIALKA_KOLOBRZEG_DESCRIPTION = 'Duży teren inwestycyjny w Budzistowie przy Kołobrzegu, w sąsiedztwie węzła S6 i DK163. Poznaj szczegóły oferty.'
 
 // NAPRAWA (audyt SEO 31.07.2026, Daniel: "ocena 10 na 10") - mapowanie typu
 // nieruchomosci z naszego systemu na najblizszy, poprawny typ schema.org.
@@ -86,6 +89,7 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
     return { title: 'Ta oferta nie jest już dostępna', robots: GONE_OFFER_ROBOTS }
   }
   const offer = result.data as any
+  const isDzialkaKolobrzeg = offer.slug === DZIALKA_KOLOBRZEG_SLUG
   // NAPRAWA (audyt SEO, punkt 5): opis byl bardzo ubogi ("{typ} w {miasto}.
   // {cena} zl") - brak ulicy/dzielnicy, metrazu, pokoi. Teraz wykorzystuje
   // kazda dostepna, konkretna dana - wiecej fraz kluczowych ktorymi ludzie
@@ -106,7 +110,9 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
     offer.rooms_count && `${offer.rooms_count} pok.`,
     offer.price ? `${Number(offer.price).toLocaleString('pl-PL')} zł` : 'cena na zapytanie',
   ].filter(Boolean)
-  const description = `${descParts.join(', ')}. Oferta biura nieruchomości InvestRent Kołobrzeg.`
+  const description = isDzialkaKolobrzeg
+    ? DZIALKA_KOLOBRZEG_DESCRIPTION
+    : `${descParts.join(', ')}. Oferta biura nieruchomości InvestRent Kołobrzeg.`
   // NAPRAWA (23.09, zgłoszenie Weroniki - miniaturka na liście ofert vs
   // pierwsze zdjęcie w galerii oferty pokazywały co innego): is_main
   // potrafiło się rozjechać z sort_order (patrz naprawa w offers.ts
@@ -117,7 +123,7 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
   const mainPhoto = offer.offer_photos?.[0]?.url
   // Tytul: wlasny tytul oferty (jesli agent go nadal), a gdy pusty - generowany
   // z typu, metrazu i miejscowosci (wczesniej samo "Mieszkanie" - nieunikalne).
-  const title = offer.title
+  const title = isDzialkaKolobrzeg ? DZIALKA_KOLOBRZEG_TITLE : offer.title
     ?? [
       `${propertyTypeLabel(offer.property_type)} na ${transactionLabel(offer.transaction_type)}`,
       offer.address_city,
@@ -299,6 +305,7 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
   }
 
   const offer = result.data as any
+  const displayTitle = offer.slug === DZIALKA_KOLOBRZEG_SLUG ? DZIALKA_KOLOBRZEG_TITLE : offer.title || offer.ref_number
 
   // NOWE (22.09.2026, czytelne adresy ofert zamiast UUID) - jesli trafienie
   // NIE bylo 1:1 po aktualnym slugu (stary surowy UUID, albo previous_slug
@@ -329,10 +336,10 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
       <main>
         <div style={{ background: 'linear-gradient(135deg, #0d2a5c, #1a4fa0)', padding: '24px 0 20px' }}>
           <div className="container">
-            <Breadcrumb crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Oferty', href: '/oferty' }, { label: offer.title || offer.ref_number }]} />
+            <Breadcrumb crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Oferty', href: '/oferty' }, { label: displayTitle }]} />
           </div>
         </div>
-        <OfferDetailClient offer={offer} />
+        <OfferDetailClient offer={offer.slug === DZIALKA_KOLOBRZEG_SLUG ? { ...offer, title: DZIALKA_KOLOBRZEG_TITLE } : offer} />
         <OfferAreaBlock city={offer.address_city} />
         {!previewToken && <RelatedOffers offer={offer} />}
       </main>

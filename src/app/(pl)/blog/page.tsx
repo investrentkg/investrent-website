@@ -15,6 +15,13 @@ import type { Metadata } from 'next'
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from '@/lib/seoSchemas'
 
+const LEGACY_PRICE_SLUG = 'ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-'
+const CANONICAL_PRICE_SLUG = 'ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-czego-to-zalezy'
+
+function canonicalSlug(slug: string): string {
+  return slug === LEGACY_PRICE_SLUG ? CANONICAL_PRICE_SLUG : slug
+}
+
 export const metadata: Metadata = {
   // NAPRAWA (audyt SEO 09.09.2026): marka byla zaszyta TU i JESZCZE RAZ
   // doklejana przez szablon layout.tsx (title.template) - zdublowana
@@ -48,7 +55,7 @@ export default async function BlogPage() {
         ])) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildCollectionJsonLd({
           name: 'Blog InvestRent', description: 'Poradniki i analizy rynku nieruchomości nad Bałtykiem.', path: '/blog',
-          items: (posts ?? []).map(post => ({ name: post.title, path: `/blog/${encodeURIComponent(post.slug)}`, image: post.cover_image_url })),
+          items: (posts ?? []).map(post => ({ name: post.title, path: `/blog/${encodeURIComponent(canonicalSlug(post.slug))}`, image: post.cover_image_url })),
         })) }} />
         <div style={{ background: 'linear-gradient(135deg, #0d2a5c, #1a4fa0)', padding: '40px 0 32px' }}>
           <div className="container">
@@ -66,7 +73,7 @@ export default async function BlogPage() {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
               {posts.map(post => (
-                <Link key={post.id} href={`/blog/${post.slug}`} style={{ textDecoration: 'none', display: 'block' }}>
+                <Link key={post.id} href={`/blog/${canonicalSlug(post.slug)}`} style={{ textDecoration: 'none', display: 'block' }}>
                   <article style={{ background: 'white', borderRadius: 14, border: '1px solid #e5e7eb', overflow: 'hidden', height: '100%' }}>
                     <div style={{ height: 190, overflow: 'hidden', background: '#f0f4ff', position: 'relative' }}>
                       {post.cover_image_url

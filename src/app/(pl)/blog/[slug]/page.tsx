@@ -20,7 +20,7 @@ import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import CurrentOffersLinks from '@/components/CurrentOffersLinks'
 import { getPublicBlogPost, getOffice } from '@/lib/api'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import ReactMarkdown from 'react-markdown'
 import Image from 'next/image'
@@ -28,13 +28,23 @@ import { buildBreadcrumbJsonLd } from '@/lib/seoSchemas'
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 const BASE_URL = 'https://www.investrent.com.pl'
+const LEGACY_PRICE_SLUG = 'ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-'
+const CANONICAL_PRICE_SLUG = 'ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-czego-to-zalezy'
+
+function contentSlug(slug: string): string {
+  return slug === CANONICAL_PRICE_SLUG ? LEGACY_PRICE_SLUG : slug
+}
+
+function canonicalSlug(slug: string): string {
+  return slug === LEGACY_PRICE_SLUG ? CANONICAL_PRICE_SLUG : slug
+}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const post = await getPublicBlogPost(params.slug)
+  const post = await getPublicBlogPost(contentSlug(params.slug))
   // NAPRAWA (audyt SEO 09.09.2026): jak w /blog i /oferty/[id] - marka
   // doklejana tu ORAZ przez szablon layout.tsx dublowala sie w <title>.
   // Marka teraz tylko raz (szablon); OG/Twitter nie sa objete szablonem,
@@ -48,12 +58,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     description,
     openGraph: post.cover_image_url ? { title: socialTitle, description, images: [{ url: post.cover_image_url, width: 1200, height: 630, alt: post.title }] } : undefined,
     twitter: post.cover_image_url ? { card: 'summary_large_image', title: socialTitle, description, images: [post.cover_image_url] } : undefined,
-    alternates: { canonical: `${BASE_URL}/blog/${params.slug}` },
+    alternates: { canonical: `${BASE_URL}/blog/${canonicalSlug(params.slug)}` },
   }
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
-  const [post, officeData] = await Promise.all([getPublicBlogPost(params.slug), getOffice()])
+  if (params.slug === LEGACY_PRICE_SLUG) permanentRedirect(`/blog/${CANONICAL_PRICE_SLUG}`)
+  const [post, officeData] = await Promise.all([getPublicBlogPost(contentSlug(params.slug)), getOffice()])
   if (!post) notFound()
   const office = officeData ?? FALLBACK_OFFICE
 
@@ -67,14 +78,14 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     // @id = ten sam byt co biuro na /, /o-nas i /kontakt (src/lib/officeSchema.ts).
     author: post.users?.full_name ? { '@type': 'Person', name: post.users.full_name } : { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, name: 'InvestRent Nieruchomości' },
     publisher: { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, url: BASE_URL, name: 'InvestRent Nieruchomości', logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.png` } },
-    mainEntityOfPage: { '@type': 'WebPage', '@id': `${BASE_URL}/blog/${post.slug}` },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${BASE_URL}/blog/${canonicalSlug(params.slug)}` },
   }
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildBreadcrumbJsonLd([
-        { name: 'Strona główna', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${encodeURIComponent(post.slug)}` },
+        { name: 'Strona główna', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${encodeURIComponent(canonicalSlug(params.slug))}` },
       ])) }} />
       <Nav office={office} />
       <main>
