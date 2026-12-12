@@ -28,7 +28,7 @@ import { whenGtagReady } from '@/lib/whenGtagReady'
 import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
-import { sendFunnelStep } from '@/lib/funnel'
+import { createPreResultSteps, sendFunnelStep } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
 import { WYCENA_ANALIZA_ON } from '@/lib/wycenaFlags'
 import { analizaSlot } from '@/lib/wycenaAnaliza'
@@ -161,6 +161,20 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     if (WYCENA_SCREEN1_V4_ELIGIBLE && WYCENA_SCREEN1_V4_MODE === 'ab' && !s1Arm) return
     entryLogged.current = true; sendFunnelStep('entry', funnelVariant)
   }, [v2Arm, s1Arm]) // eslint-disable-line react-hooks/exhaustive-deps
+  // kroki przed wynikiem (form_visible, turnstile_blocked): raz na wizyte; form_visible dopiero po 'entry' (wariant juz ustalony)
+  const [preResult] = useState(() => createPreResultSteps())
+  const submitRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = submitRef.current
+    if (!el || !entryLogged.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return
+      preResult.formVisible(funnelVariant)
+      io.disconnect()
+    }, { threshold: 0.5 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [v2Arm, s1Arm, phase, available]) // eslint-disable-line react-hooks/exhaustive-deps
   // licznik lejka (flaga NEXT_PUBLIC_WYCENA_FUNNEL, domyslnie wylaczony): consent_screen = pojawienie sie bloku/panelu telefonu po wyniku
   const consentLogged = useRef(false)
   useEffect(() => {
@@ -297,7 +311,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   }, [s1Waiting, tsToken, s1Stuck, s1Failed])
   useEffect(() => {
     if (!s1Waiting) return
-    const t = setTimeout(() => { setS1Stuck(true); trackValuation('wycena_s1_ts_timeout', { iab: iabClass() }) }, TS_STUCK_MS)
+    const t = setTimeout(() => { setS1Stuck(true); preResult.turnstileBlocked('timeout', funnelVariant); trackValuation('wycena_s1_ts_timeout', { iab: iabClass() }) }, TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [s1Waiting])
   function retryS1Turnstile() {
@@ -427,7 +441,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
             {available && TURNSTILE_SITE_KEY && (
               <div style={{ marginTop: 16 }}>
-                <Turnstile key={s1TsAttempt} siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) { setTsNotice(null); setS1Stuck(false); setS1Failed(false) } }} onError={attempt => trackValuation('wycena_turnstile_error', { attempt: String(attempt), iab: iabClass() })} onFail={() => { if (s1FailAction(WYCENA_AUTOSUBMIT_ON_TOKEN) === 'fallback') { trackValuation('wycena_s1_ts_fail', { iab: iabClass() }); setS1Failed(true); return } trackValuation('wycena_sam_numer', { reason: 'turnstile', iab: iabClass() }); setAvailable(false) }} />
+                <Turnstile key={s1TsAttempt} siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) { setTsNotice(null); setS1Stuck(false); setS1Failed(false) } }} onError={attempt => trackValuation('wycena_turnstile_error', { attempt: String(attempt), iab: iabClass() })} onFail={() => { preResult.turnstileBlocked('blocked', funnelVariant); if (s1FailAction(WYCENA_AUTOSUBMIT_ON_TOKEN) === 'fallback') { trackValuation('wycena_s1_ts_fail', { iab: iabClass() }); setS1Failed(true); return } trackValuation('wycena_sam_numer', { reason: 'turnstile', iab: iabClass() }); setAvailable(false) }} />
                 {WYCENA_AUTOSUBMIT_ON_TOKEN && (s1Stuck || s1Failed) && !tsToken && (
                   <div ref={s1FallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
                     <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
@@ -440,7 +454,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               </div>
             )}
 
-            <div className="wy-s1-submit" style={{ marginTop: 24 }}>
+            <div ref={submitRef} className="wy-s1-submit" style={{ marginTop: 24 }}>
               <button type="submit" className="wy-btn" disabled={phase === 'loading' || s1Waiting} aria-busy={s1Waiting || undefined}>
                 {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Waiting ? T.submitChecking : s1Active ? S1.submit : T.submit}
               </button>
