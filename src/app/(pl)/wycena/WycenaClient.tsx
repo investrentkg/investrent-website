@@ -30,7 +30,8 @@ import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import { createPreResultSteps, sendFunnelStep } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
-import { WYCENA_ANALIZA_ON } from '@/lib/wycenaFlags'
+import { WYCENA_ANALIZA_ON, WYCENA_RESULT_CTA_ON } from '@/lib/wycenaFlags'
+import { showStickyBar, stickyState, isV4fCtaMode, stickyLeadRootMargin, leadViewOnEnter, leadViewOnExit, STICKY_EXIT_ROOT_MARGIN } from '@/lib/wycenaResultCta'
 import { analizaSlot } from '@/lib/wycenaAnaliza'
 import {
   CONDITIONS, EMPTY_FORM, OFFICE_PHONE, PROPERTY_TYPES,
@@ -145,7 +146,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     setTimeout(() => trackWycenaMetaCustom('WycenaStart', params), 300)
   }), [])
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
-  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone
+  // flaga RESULT_CTA (OFF = jak dotad): dla wyniku v4f pasek kontaktu jest aktywny i chowa sie, gdy formularz lub przycisk pod przedzialem jest w widoku
+  const stickyInput = { ctaOn: WYCENA_RESULT_CTA_ON, v2Active, available, cardKind, phase, hasOutcome: !!outcome, armed, leadInView, ctaInView, leadDone }
+  const showSticky = showStickyBar(stickyInput)
+  const stickyMode = stickyState(stickyInput)
 
   // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
   const analyticsOn = analyticsAllowed(useConsent())
@@ -192,33 +196,57 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     // krótkie uzbrojenie: obserwatory potrzebują chwili na pierwszy odczyt, inaczej pasek mignąłby przy samym wyniku
     setArmed(false)
     const armTimer = window.setTimeout(() => setArmed(true), 700)
-    const lead = leadWrapRef.current
-    const cta = document.getElementById('wy-result-cta')
-    if (typeof IntersectionObserver === 'undefined') return
+    if (typeof IntersectionObserver === 'undefined') return () => window.clearTimeout(armTimer)
     // pasek pokazujemy dopiero, gdy ani CTA przy wyniku, ani panel kontaktu nie są w polu widzenia (bez dubla przycisku na pierwszym ekranie)
     // panel liczymy jako "dotarty", gdy jego początek wejdzie w górne ~65% ekranu albo użytkownik przewinął go już w górę (pasek nie wraca pod panelem)
+    // v4f + flaga RESULT_CTA: histereza. Wejście (margines 0) chowa pasek, gdy tylko cokolwiek z formularza jest na ekranie; pasek wraca dopiero po minięciu formularza i przewinięciu dalej o STICKY_RETURN_PX (obserwator wyjścia).
+    const hyst = isV4fCtaMode(WYCENA_RESULT_CTA_ON, cardKind)
     const ioLead = new IntersectionObserver(entries => {
       const e = entries[entries.length - 1]
-      setLeadInView(e.isIntersecting || e.boundingClientRect.bottom <= 0)
-    }, { rootMargin: '0px 0px -35% 0px', threshold: 0 })
+      setLeadInView(prev => leadViewOnEnter(prev, e.isIntersecting, e.boundingClientRect.bottom, hyst))
+    }, { rootMargin: stickyLeadRootMargin(hyst), threshold: 0 })
+    const ioExit = hyst ? new IntersectionObserver(entries => {
+      const e = entries[entries.length - 1]
+      setLeadInView(prev => leadViewOnExit(prev, e.isIntersecting, e.boundingClientRect.bottom))
+    }, { rootMargin: STICKY_EXIT_ROOT_MARGIN, threshold: 0 }) : null
     const ioCta = new IntersectionObserver(entries => setCtaInView(entries.some(e => e.isIntersecting)), { threshold: 0.5 })
-    if (lead) ioLead.observe(lead)
-    if (cta) ioCta.observe(cta)
-    return () => { window.clearTimeout(armTimer); ioLead.disconnect(); ioCta.disconnect() }
+    // elementy (formularz, przycisk pod przedziałem) mogą zostać zamontowane lub podmienione już po uruchomieniu efektu (karta rynku, zmiana filtra): ponowne podpięcie przy zmianie DOM
+    let curLead: Element | null = null
+    let curCta: Element | null = null
+    const attach = () => {
+      const lead = leadWrapRef.current
+      const cta = document.getElementById('wy-result-cta')
+      if (lead !== curLead) { if (curLead) { ioLead.unobserve(curLead); ioExit?.unobserve(curLead) } curLead = lead; if (lead) { ioLead.observe(lead); ioExit?.observe(lead) } }
+      if (cta !== curCta) { if (curCta) ioCta.unobserve(curCta); curCta = cta; if (cta) ioCta.observe(cta); else setCtaInView(false) }
+    }
+    attach()
+    const mo = typeof MutationObserver !== 'undefined' && resultRef.current ? new MutationObserver(attach) : null
+    if (mo && resultRef.current) mo.observe(resultRef.current, { childList: true, subtree: true })
+    return () => { window.clearTimeout(armTimer); mo?.disconnect(); ioLead.disconnect(); ioExit?.disconnect(); ioCta.disconnect() }
   }, [phase, outcome, cardKind]) // cardKind: formularz (leadWrapRef) montuje sie dopiero po zaladowaniu karty rynku
   useEffect(() => {
     if (!showSticky || !isPhoneWidth()) return
     // pomiar: pasek liczymy jako pokazany, dopiero gdy był widoczny co najmniej chwilę (nie przy mignięciu podczas przewijania)
+    // v4f + flaga RESULT_CTA: pasek może wracać; każde pojawienie (po min. 800 ms widoczności) liczymy z atrybutem powrot (nie | tak), żeby porównać ze starym układem
+    const v4fCta = isV4fCtaMode(WYCENA_RESULT_CTA_ON, cardKind)
     const logTimer = window.setTimeout(() => {
-      if (!stickyLogged.current) { stickyLogged.current = true; trackValuation('wycena_sticky_shown', { mode: outcome?.kind ?? 'none', iab: iabClass() }) }
+      if (!v4fCta) {
+        if (!stickyLogged.current) { stickyLogged.current = true; trackValuation('wycena_sticky_shown', { mode: outcome?.kind ?? 'none', iab: iabClass() }) }
+        return
+      }
+      trackValuation('wycena_sticky_shown', { mode: outcome?.kind ?? 'none', iab: iabClass(), powrot: stickyLogged.current ? 'tak' : 'nie', placement: 'result_v4f' })
+      stickyLogged.current = true
     }, 800)
     // launcher kontaktu (prawy dolny róg) nie może zasłaniać paska ani być przez niego zasłonięty
     const root = document.documentElement
     root.style.setProperty('--fab-bottom', '88px')
     return () => { window.clearTimeout(logTimer); root.style.removeProperty('--fab-bottom') }
   }, [showSticky, outcome])
+  // ukryty pasek (tryb v4f) zostaje w DOM tylko dla animacji: visibility:hidden w CSS + inert (bez fokusu i bez czytnika), jak tylko schowany
+  const stickyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { const el = stickyRef.current as (HTMLDivElement & { inert?: boolean }) | null; if (el) el.inert = stickyMode === 'hidden' }, [stickyMode])
 
-  function goToLead(placement: 'result' | 'sticky') {
+  function goToLead(placement: 'result' | 'sticky' | 'result_v4f') {
     trackValuation('wycena_cta_click', { placement, mode: outcome?.kind ?? 'none', iab: iabClass() })
     const el = leadWrapRef.current
     if (!el) return
@@ -476,7 +504,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
             <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
               marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} initialCondition={s1Condition} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
-                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset } : undefined} /> : undefined}
+                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onContact: WYCENA_RESULT_CTA_ON ? () => goToLead('result_v4f') : undefined, contactNote: V2.freeNote, contactPhone: WYCENA_RESULT_CTA_ON ? <a className="wy-r4-tel" href={phoneHref} onClick={() => trackContactEvent('phone_click', 'wycena_result_v4f')}>{OFFICE_PHONE}</a> : undefined, onAgain: reset } : undefined} /> : undefined}
               leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode ?? <></>) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
                   <PhoneBlock outcome={outcome} values={leadValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
@@ -503,13 +531,14 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {showSticky && <div className="wy-sticky-spacer" aria-hidden="true" />}
       </div>
     </div>
-    {showSticky && (
-      <div className="wy-sticky" role="region" aria-label={T.cta.stickyRegion}>
-        <button type="button" className="wy-btn" onClick={() => goToLead('sticky')}>
+    {(showSticky || stickyMode === 'hidden') && (
+      <div ref={stickyRef} className={stickyMode === 'hidden' ? 'wy-sticky wy-sticky-off' : 'wy-sticky'} role="region" aria-label={T.cta.stickyRegion} aria-hidden={stickyMode === 'hidden' ? true : undefined}>
+        <button type="button" className="wy-btn" tabIndex={stickyMode === 'hidden' ? -1 : undefined} onClick={() => goToLead('sticky')}>
           {outcome?.kind === 'range' ? T.cta.primary : T.cta.primaryNoNumbers}
         </button>
-        <a className="wy-sticky-call" href={phoneHref} aria-label={T.lead.callCta} onClick={() => trackContactEvent('phone_click', 'wycena_sticky')}>
+        <a className={WYCENA_RESULT_CTA_ON && cardKind === 'v4f' ? 'wy-sticky-call wy-sticky-call-lbl' : 'wy-sticky-call'} href={phoneHref} aria-label={T.lead.callCta} tabIndex={stickyMode === 'hidden' ? -1 : undefined} onClick={() => trackContactEvent('phone_click', 'wycena_sticky')}>
           <Phone size={22} aria-hidden="true" />
+          {WYCENA_RESULT_CTA_ON && cardKind === 'v4f' && <span className="wy-sticky-lbl" aria-hidden="true">{R4.cta.call}</span>}
         </a>
       </div>
     )}

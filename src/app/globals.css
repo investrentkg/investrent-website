@@ -669,7 +669,13 @@ html, body {
   border-radius: 12px; border: 1.5px solid #0d2a5c; color: #0d2a5c; background: #fff; text-decoration: none;
 }
 .wy-sticky-call:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
-.wy-sticky-spacer { height: 76px; }
+.wy-sticky-spacer { height: calc(76px + env(safe-area-inset-bottom, 0px)); }
+/* v4f + flaga RESULT_CTA: pasek schowany zostaje w DOM tylko na czas animacji; visibility przechodzi PO animacji, wiec schowany nie lapie fokusu ani klikniec (dodatkowo inert z JS) */
+.wy-sticky { transition: transform .2s ease, visibility 0s linear 0s; }
+.wy-sticky.wy-sticky-off { transform: translateY(100%); visibility: hidden; pointer-events: none; transition: transform .2s ease, visibility 0s linear .2s; }
+@media (prefers-reduced-motion: reduce) { .wy-sticky, .wy-sticky.wy-sticky-off { transition: none; } }
+.wy-sticky-call.wy-sticky-call-lbl { flex-direction: column; gap: 1px; width: 56px; font-size: 11px; line-height: 1.1; font-weight: 600; }
+.wy-sticky-lbl { font-size: 11px; line-height: 1.1; }
 @media (min-width: 768px) { .wy-sticky, .wy-sticky-spacer { display: none; } }
 .wy-details > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: #1a4fa0; font-weight: 600; text-decoration: underline; }
 .wy-details[open] > summary { margin-bottom: 8px; }
@@ -1176,6 +1182,12 @@ h1.m3-h1 > span::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
 .wy-r4-typ b { font-variant-numeric: tabular-nums; }
 .wy-r4-base { font-size: 14px; color: #3a4356; margin-top: 2px; }
 .wy-r4-warn { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: #6b4a00; font-weight: 600; }
+.wy-r4-contact { margin-top: 12px; }
+.wy-r4-contact .wy-btn { min-height: 48px; }
+@media (min-width: 640px) { .wy-r4-contact .wy-btn { width: auto; min-width: 260px; } }
+.wy-r4-contact-note { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--r4-mut); }
+.wy-r4-tel-wrap { display: none; }
+@media (min-width: 768px) { .wy-r4-tel-wrap { display: inline; } .wy-r4-tel { color: var(--r4-navy); font-weight: 700; } }
 .wy-r4-concl { margin: 12px 0 0; font-size: 15px; line-height: 1.5; }
 .wy-r4-note { margin: 6px 0 0; font-size: 14px; color: var(--r4-mut); line-height: 1.5; }
 .wy-r4-acc { margin-top: 12px; border: 1px solid var(--r4-line); border-radius: 10px; overflow: hidden; }
