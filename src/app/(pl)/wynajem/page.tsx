@@ -13,7 +13,8 @@ import { buildBreadcrumbJsonLd, buildServiceJsonLd } from '@/lib/seoSchemas'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 
 export const metadata: Metadata = {
-  title: 'Wynajem mieszkań w Kołobrzegu – oferty długoterminowe',
+  // Bez dopisku marki: z nim tytul mial 80 znakow.
+  title: { absolute: 'Wynajem mieszkań w Kołobrzegu – oferty długoterminowe' },
   description: 'Mieszkania na wynajem w Kołobrzegu: oferty wynajmu długoterminowego, koszty, kaucja i umowa najmu. Sprawdź aktualne oferty biura InvestRent.',
   // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
   alternates: { canonical: 'https://www.investrent.com.pl/wynajem' },
