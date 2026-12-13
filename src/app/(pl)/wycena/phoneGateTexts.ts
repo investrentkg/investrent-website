@@ -4,29 +4,79 @@
 // Zmiana tekstów karty telefonu = nowy numer wersji.
 export const PHONE_GATE_NOTICE_VERSION = 'wycena-2026-12-13-v1'
 
+// Pełna treść ekranu (nagłówek, kafel ofert, karta telefonu: wszystkie warianty i etykiety przycisków) przypisana na stałe do numeru wersji.
+// Opublikowanego wpisu nie edytujemy: zmiana tekstu = nowy klucz i nowy PHONE_GATE_NOTICE_VERSION (pilnuje test z dosłowną treścią).
 const promise = {
   body: 'Przedział cen, za które faktycznie sprzedano w Kołobrzegu mieszkania o podobnym metrażu, poda Państwu doradca InvestRent przez telefon. Na stronie go nie pokazujemy. Rozmowa jest bezpłatna i do niczego nie zobowiązuje. Jesteśmy biurem z Kołobrzegu, za nami ponad 150 transakcji.',
   submit: 'Proszę o telefon z cenami sprzedaży',
   doneBody: 'Doradca InvestRent zadzwoni do Państwa z cenami sprzedaży.',
 }
-// Za mało transakcji (poniżej 15) albo miejscowość poza Kołobrzegiem: bez obietnicy przedziału.
+// Za mało transakcji (poniżej 15) w Kołobrzegu: bez obietnicy przedziału.
 const few = {
   body: 'Dla tego metrażu w rejestrze jest za mało transakcji, żeby podać wiarygodny przedział. Doradca InvestRent powie Państwu przez telefon, co wiemy o cenach sprzedaży w okolicy. Rozmowa jest bezpłatna i do niczego nie zobowiązuje.',
   submit: 'Proszę o telefon od doradcy',
   doneBody: 'Doradca InvestRent zadzwoni do Państwa.',
 }
-// Nie wiemy, ile jest transakcji (błąd pobrania danych): nie twierdzimy, że jest ich za mało, i niczego nie obiecujemy.
+// Nie wiemy, ile jest transakcji (błąd pobrania, miejscowość poza Kołobrzegiem): nie twierdzimy, że jest ich za mało, i niczego nie obiecujemy.
 const unknown = {
-  ...few,
   body: 'Doradca InvestRent powie Państwu przez telefon, co wiemy o cenach sprzedaży w okolicy. Rozmowa jest bezpłatna i do niczego nie zobowiązuje.',
+  submit: 'Proszę o telefon od doradcy',
+  doneBody: 'Doradca InvestRent zadzwoni do Państwa.',
 }
 
+export const PHONE_GATE_SCREENS = {
+  'wycena-2026-12-13-v1': {
+    headline: (homeCity: boolean) => `Za ile wystawia się dziś ${homeCity ? 'w Kołobrzegu ' : ''}mieszkania takie jak Państwa?`,
+    // gdy na ekranie nie ma cen z ogłoszeń (błąd pobrania, brak danych)
+    headlineNoOffers: 'Wycena Państwa mieszkania: telefon od doradcy',
+    offers: {
+      title: 'Ceny z ogłoszeń podobnych mieszkań',
+      base: (count: string) => `Połowa ofert mieści się w tym przedziale. Na podstawie ${count} ogłoszeń z portali.`,
+      glossary: '„Typowa” to mediana, „połowa cen” to środkowe 50% cen (od 25% do 75%). Nie wyliczamy z tego jednej ceny Państwa mieszkania.',
+    },
+    lead: {
+      title: 'Tyle chcą sprzedający. A ile płacą kupujący?',
+      titleNoOffers: 'Ceny sprzedaży i wycena: rozmowa z doradcą',
+      variants: { ok: promise, few, unknown },
+      phoneLabel: 'Numer telefonu, na który zadzwoni doradca',
+      windowLabel: 'Kiedy zadzwonić? (opcjonalnie)',
+      underBeforeLink: 'Klikając, proszą Państwo o telefon od doradcy w sprawie cen i wyceny tego mieszkania. To nie jest zgoda na oferty marketingowe, numer wykorzystamy wyłącznie do tego kontaktu. Jak przetwarzamy numer: ',
+      linkLabel: 'polityka prywatności',
+      underAfterLink: '. Wynik to orientacyjny przedział, nie operat szacunkowy.',
+      doneTitle: 'Dziękujemy.',
+    },
+  },
+} as const
+
+const SCREEN = PHONE_GATE_SCREENS[PHONE_GATE_NOTICE_VERSION]
+
 export const PHONE_GATE_TEXTS = {
-  headline: (homeCity: boolean) => `Za ile wystawia się dziś ${homeCity ? 'w Kołobrzegu ' : ''}mieszkania takie jak Państwa?`,
-  offers: {
-    title: 'Ceny z ogłoszeń podobnych mieszkań',
-    base: (count: string) => `Połowa ofert mieści się w tym przedziale. Na podstawie ${count} ogłoszeń z portali.`,
-    glossary: '„Typowa” to mediana, „połowa cen” to środkowe 50% cen (od 25% do 75%). Nie wyliczamy z tego jednej ceny Państwa mieszkania.',
+  headline: SCREEN.headline,
+  headlineNoOffers: SCREEN.headlineNoOffers,
+  offers: SCREEN.offers,
+  again: 'Wycena innej nieruchomości',
+  ctaNoNumbers: 'Prośba o kontakt od agenta',
+  callCta: 'Telefon do biura',
+  whatsappCta: 'WhatsApp do biura',
+  // komunikaty błędów kalkulatora w formie „Państwo”
+  errors: {
+    disabled: 'Kalkulator jest chwilowo niedostępny. Proszę zostawić numer poniżej lub zadzwonić:',
+    rateLimited: (when: string) => `Z Państwa połączenia wykonano już maksymalną liczbę wycen. Proszę spróbować ponownie za około ${when}. Można też zostawić numer poniżej lub zadzwonić:`,
+    network: 'Nie udało się połączyć z kalkulatorem. Proszę spróbować ponownie za chwilę, a jeśli problem się powtórzy, sprawdzić połączenie z internetem. Można też zostawić numer poniżej lub zadzwonić:',
+    server: 'Coś poszło nie tak po naszej stronie. Proszę spróbować ponownie za chwilę. Można też zostawić numer poniżej lub zadzwonić:',
+    captchaFailed: 'Weryfikacja antyspamowa nie powiodła się. Proszę odświeżyć stronę i spróbować ponownie. Jeśli to nie pomoże, proszę zadzwonić:',
+    invalid: 'Któreś z pól ma nieprawidłową wartość. Proszę sprawdzić formularz i spróbować ponownie. Jeśli to nie pomoże, proszę zadzwonić:',
+  },
+  // rozwijane „Więcej: co zapisujemy i jak długo” dla układu z prośbą o telefon (bez pola zgody i bez pola imienia)
+  how: {
+    more: [
+      'Przedział jest zaokrąglony. Nie zastępuje operatu szacunkowego sporządzanego przez rzeczoznawcę majątkowego (np. do kredytu, sądu lub urzędu). Szacunek z kalkulatora do niczego Państwa nie zobowiązuje. Szacunek agenta to rozmowa o Państwa nieruchomości; on także nie jest operatem szacunkowym.',
+      'Do dostawcy sztucznej inteligencji (Anthropic) i dostawcy danych rynkowych (Cenogram) trafiają wyłącznie dane nieruchomości, bez Państwa danych kontaktowych i adresu IP.',
+      'Bez numeru: w naszej bazie zapisujemy dane nieruchomości i wynik, bez danych kontaktowych i bez adresu IP.',
+      'Z numerem: zapisujemy w naszym systemie numer telefonu, dane nieruchomości, wyliczony przez nas szacunek, wybraną porę rozmowy oraz informację o prośbie o telefon (wersja i wariant tekstu, napis na przycisku, czas). Nie pytamy o imię. Pracowników biura powiadamiamy e-mailem z odnośnikiem do zgłoszenia w naszym systemie, zwykle bez numeru telefonu; w wyjątkowych przypadkach, np. gdy przez 24 godziny od przypisania zgłoszenia agent nie nawiąże kontaktu, także z numerem. Do kalendarza Google pracownika (jeśli ma połączony kalendarz firmowy) trafia zadanie z odnośnikiem do zgłoszenia, bez numeru.',
+      'Adres IP to numer identyfikujący połączenie z internetem. Nie zapisujemy go w naszej bazie razem z wyceną ani z Państwa danymi kontaktowymi. Przetwarzamy go tylko technicznie, żeby ograniczyć liczbę zapytań z jednego połączenia i chronić formularz. Szczegóły: polityka prywatności.',
+      'Zapytanie bez numeru usuniemy po 12\u00A0miesiącach (zostanie anonimowa statystyka). Po 12\u00A0miesiącach od ostatniego kontaktu w sprawie wyceny (a gdy takiego kontaktu nie było, od zgłoszenia; najpóźniej po 24\u00A0miesiącach od zgłoszenia) usuniemy numer telefonu i notatki oraz treść zgłoszenia; zostanie wyłącznie anonimowa statystyka, której nie da się powiązać z Państwem. Wyjątek: jeśli dojdzie do umowy albo poproszą nas Państwo o rozmowę na temat sprzedaży lub wynajmu nieruchomości z pomocą naszego biura, dane przechowujemy dłużej, jak opisano w polityce prywatności. O usunięcie numeru i rezygnację z telefonu można poprosić e-mailem, telefonicznie lub w rozmowie z agentem.',
+    ],
   },
   // nadpisuje WYCENA_RESULT_V4F_TEXTS.narrow (te same klucze): bez wzmianek o transakcjach i bez formy „Ty”
   narrow: {
@@ -39,16 +89,11 @@ export const PHONE_GATE_TEXTS = {
     liveChanging: (what: string, count: string) => `Zmiana: ${what}. Wynik ofert przeliczy się od razu po wyborze. Obecnie ${count}.`,
     liveNarrowed: (what: string, lo: string, hi: string, count: string, base: string) => `Po zawężeniu (${what}): ceny ofertowe ${lo} – ${hi}, ${count}${base}.`,
     liveTooFew: (dropped: string, label: string, count: string) => `Za mało wpisów dla wybranych filtrów, pominięto: ${dropped}. Wynik dla ${label} (${count}).`,
+    clearSecondary: 'Usunięcie filtra stanu i dzielnicy',
+    clearAll: 'Usunięcie filtrów',
   },
   lead: {
-    title: 'Tyle chcą sprzedający. A ile płacą kupujący?',
-    variants: { ok: promise, few, unknown },
-    phoneLabel: 'Numer telefonu, na który zadzwoni doradca',
-    windowLabel: 'Kiedy zadzwonić? (opcjonalnie)',
-    underBeforeLink: 'Klikając, proszą Państwo o telefon od doradcy w sprawie cen i wyceny tego mieszkania. To nie jest zgoda na oferty marketingowe, numer wykorzystamy wyłącznie do tego kontaktu. Jak przetwarzamy numer: ',
-    linkLabel: 'polityka prywatności',
-    underAfterLink: '. Wynik to orientacyjny przedział, nie operat szacunkowy.',
-    doneTitle: 'Dziękujemy.',
+    ...SCREEN.lead,
     errPhone: 'Proszę wpisać numer telefonu: 9 cyfr (numer polski) albo numer zaczynający się od + i kierunkowego kraju.',
     turnstileQueued: 'Weryfikacja antyspamowa jeszcze się ładuje. Wyślemy zgłoszenie automatycznie, gdy będzie gotowa.',
     turnstilePending: 'Weryfikacja antyspamowa jeszcze się ładuje. Proszę chwilę poczekać i spróbować ponownie.',

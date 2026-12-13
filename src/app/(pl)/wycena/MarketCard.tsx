@@ -25,14 +25,14 @@ function placeText(o: OffersView): string {
   return o.level === 'ulica' ? M.place.ulica : o.level === 'dzielnica' ? M.place.dzielnica(o.place) : M.place.miasto(o.place)
 }
 
-export function OffersBox({ o, band, asOfDate }: { o: OffersView | null; band: string | null; asOfDate: string | null }) {
+export function OffersBox({ o, band, asOfDate, formal = false }: { o: OffersView | null; band: string | null; asOfDate: string | null; formal?: boolean }) {
   const date = fmtAsOfDate(asOfDate)
   return (
     <section style={boxStyle} aria-labelledby="wy-mc-offers">
       <h4 id="wy-mc-offers" style={hStyle}>{M.offersTitle}{date ? <span style={{ fontWeight: 400, fontSize: 13, color: '#475569' }}> · {date}</span> : null}</h4>
       {o ? (
         <>
-          <p style={hintStyle}>{[placeText(o), band].filter(Boolean).join(' · ')}</p>
+          <p style={hintStyle}>{[formal ? placeText(o).replace(/^Twoja /, 'Państwa ') : placeText(o), band].filter(Boolean).join(' · ')}</p>
           <p style={pStyle}>{M.offersCount(o.count)}</p>
           {o.median != null && <p style={pStyle}>{M.offersMedian}: <strong>{fmtPpm(o.median)}</strong></p>}
           {fmtRange(o.p25, o.p75) && <p style={pStyle}>{M.offersRange}: <strong>{fmtRange(o.p25, o.p75)}</strong></p>}
@@ -170,7 +170,7 @@ function V2MarketCard({ view, areaM2, condition, setCondition, busy }: { view: N
 /** Wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): miasto i dzielnice z formularza, numer telefonu (slot) i „Wyceń inną” z rodzica. */
 export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; ctaFirst?: boolean; onAgain: () => void
   /** Flaga PHONE_GATE: tylko ceny ofert; żadnej ścieżki karty nie wolno pokazać cen transakcyjnych. */
-  gate?: boolean; onSales?: (sales: GateSales) => void }
+  gate?: boolean; onSales?: (sales: GateSales, offersShown: boolean) => void }
 
 export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, initialCondition = null, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; initialCondition?: CardCondition | null; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
@@ -186,7 +186,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
   useEffect(() => { onPrices?.(showsPrices) }, [showsPrices, onPrices])
   const sales = v4f?.gate ? gateSales(view, areaM2, v4f.city) : null
   const onSales = v4f?.onSales
-  useEffect(() => { if (sales) onSales?.(sales) }, [sales, onSales])
+  useEffect(() => { if (sales) onSales?.(sales, showsPrices) }, [sales, showsPrices, onSales])
   // punkt odniesienia „96 ze 188”: liczba wpisow dla samych filtrow z wejscia (bez stanu i dzielnicy)
   const [baseCount, setBaseCount] = useState<number | null>(null)
   useEffect(() => {
@@ -206,7 +206,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
   }
   if (!view) return <p style={hintStyle} role="status">{WYCENA_LAYOUT_V4_ACTIVE ? V4.loading : M.loading}</p>
   // PHONE_GATE bez danych v4: tylko oferty i karta telefonu (dotychczasowe karty niżej pokazują też transakcje)
-  if (v4f?.gate) return <div aria-busy={busy}>{view.kind === 'card' && view.offers && <OffersBox o={view.offers} band={view.band} asOfDate={view.asOfDate} />}{v4f.ctaSlot}</div>
+  if (v4f?.gate) return <div aria-busy={busy}>{view.kind === 'card' && view.offers && <OffersBox o={view.offers} band={view.band} asOfDate={view.asOfDate} formal />}{v4f.ctaSlot}</div>
   if (view.kind === 'nodata' && WYCENA_LAYOUT_V4_ACTIVE) return null
   if (view.kind === 'none' && condition === null) return null // blad/flaga CRM off: bez karty, formularz telefonu dziala dalej
   if (view.kind === 'nodata' && condition === null && !WYCENA_LAYOUT_V4_ACTIVE) return <p role="status" style={{ ...hintStyle, margin: '0 0 12px' }}>{M.noData}</p>

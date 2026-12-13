@@ -324,16 +324,17 @@ export function buildConsentMarker(c: ConsentRecord): string {
 
 // Notatka musi zmiescic sie w NOTES_MAX (backend obcina po 500 znakach). Kolejnosc = priorytet: znacznik zgody PIERWSZY, UTM ostatni
 // (UTM jest obcinany; zgoda nigdy).
-// clickRequestVersion = formularz BEZ pola zaznaczenia (układ z prośbą o telefon): NIE wysyłamy znacznika zgody, tylko opis tego, co się stało.
-export function buildLeadNotes(v: FormValues, o: EstimateOutcome | null, utm: string, c: ConsentRecord, contactWindow?: string | null, clickRequestVersion?: string): string {
+// clickRequest = formularz BEZ pola zaznaczenia (układ z prośbą o telefon): NIE wysyłamy znacznika zgody, tylko opis tego, co klient widział i kliknął.
+export type ClickRequest = { version: string; variant: string; button: string }
+export function buildLeadNotes(v: FormValues, o: EstimateOutcome | null, utm: string, c: ConsentRecord, contactWindow?: string | null, clickRequest?: ClickRequest): string {
   const lines = [
-    clickRequestVersion
-      ? `Prośba o telefon (przycisk, bez pola zgody); tekst=${clickRequestVersion}; czas=${c.at ?? new Date().toISOString()}.`
+    clickRequest
+      ? `Prośba o telefon (przycisk, bez pola zgody); tekst=${clickRequest.version}; wariant=${clickRequest.variant}; przycisk="${clickRequest.button}"; czas=${c.at ?? new Date().toISOString()}.`
       : buildConsentMarker(c),
     contactWindow ? `Preferowany przedział rozmowy: ${contactWindow} (niewiążący).` : '',
     `Źródło: kalkulator wyceny (z wynikiem: ${o?.kind === 'range' ? 'tak' : 'nie'}) — strona /wycena.`,
     v.property_type ? `Dane: ${describeInput(v)}.` : '',
-    clickRequestVersion && o?.kind === 'range' ? `Model AI (klient tego nie widział): ${formatRange(o.range)}.` : describeOutcome(o),
+    clickRequest && o?.kind === 'range' ? `Model AI (klient tego nie widział): ${formatRange(o.range)}.` : describeOutcome(o),
     utm ? `UTM: ${utm}` : '',
   ].filter(Boolean)
   let out = ''
@@ -353,17 +354,21 @@ export const CALCULATOR_LEAD_SOURCE = 'wycena_lp'
 const ALLOWED_CONTACT_WINDOWS = new Set(['9-12', '12-15', '15-18'])
 
 // v12: honeypot `hp_field` (backend #555: niepusty = bot) zawsze wysylany, w UI pusty; `turnstile_token` dolaczany, gdy widget go wydal (gdy nie wydal - komponent nie wysyla leada).
-export function buildLeadRequest(input: { name: string; surname?: string; phone: string; values: FormValues; outcome: EstimateOutcome | null; utm: string; turnstileToken?: string | null; honeypot?: string; attribution?: Attribution | null; consentVersion?: string; contactWindow?: string | null; clickRequestVersion?: string }) {
+export function buildLeadRequest(input: { name: string; surname?: string; phone: string; values: FormValues; outcome: EstimateOutcome | null; utm: string; turnstileToken?: string | null; honeypot?: string; attribution?: Attribution | null; consentVersion?: string; contactWindow?: string | null; clickRequest?: ClickRequest }) {
   const fullName = [input.name.trim(), input.surname?.trim()].filter(Boolean).join(' ')
   const contactWindow = input.contactWindow && ALLOWED_CONTACT_WINDOWS.has(input.contactWindow) ? input.contactWindow : null
+  const valuationToken = input.outcome && 'valuationToken' in input.outcome ? input.outcome.valuationToken : undefined
   return {
     full_name: fullName || 'Właściciel',
     phone: input.phone.trim(),
     source: CALCULATOR_LEAD_SOURCE,
     client_type: 'seller',
     preferred_city: input.values.city.trim(),
-    notes: buildLeadNotes(input.values, input.outcome, input.utm, input.consentVersion ? { version: input.consentVersion } : {}, contactWindow, input.clickRequestVersion),
+    notes: buildLeadNotes(input.values, input.outcome, input.utm, input.consentVersion ? { version: input.consentVersion } : {}, contactWindow, input.clickRequest),
     hp_field: input.honeypot ?? '',
+    // układ z prośbą o telefon: dane dla doradcy także jako osobne pola (serwer, który ich nie zna, je pomija)
+    ...(input.clickRequest && valuationToken ? { valuation_token: valuationToken } : {}),
+    ...(input.clickRequest && contactWindow ? { contact_window: contactWindow } : {}),
     ...(input.turnstileToken ? { turnstile_token: input.turnstileToken } : {}),
     ...(input.attribution && !isEmptyAttribution(input.attribution) ? { attribution: input.attribution } : {}),
   }

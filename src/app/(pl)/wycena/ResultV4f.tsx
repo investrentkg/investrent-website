@@ -272,7 +272,7 @@ export default function ResultV4f(p: V4fProps) {
       <div className="wy-r4-legal">
         {R.legal}{' '}
         <button type="button" className="wy-r4-link" onClick={() => { setOpenBasis(true); setTimeout(() => document.getElementById(`${uid}-bas-btn`)?.focus(), 0) }}>{R.legalLink}</button>
-        <button type="button" className="wy-r4-again" onClick={p.onAgain}>{R.again}</button>
+        <button type="button" className="wy-r4-again" onClick={p.onAgain}>{gate ? G.again : R.again}</button>
       </div>
     </div>
   )

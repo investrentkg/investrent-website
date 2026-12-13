@@ -114,7 +114,8 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [cardPrices, setCardPrices] = useState(false)
   // PHONE_GATE: wariant karty telefonu; raz poznanej odpowiedzi nie nadpisuje pozniejszy blad zawezania
   const [gateSalesState, setGateSalesState] = useState<GateSales | null>(null)
-  const onGateSales = useCallback((s: GateSales) => setGateSalesState(prev => (s === 'unknown' && prev ? prev : s)), [])
+  const [gateOffers, setGateOffers] = useState(false) // czy na ekranie sa ceny z ogloszen (bez nich inne naglowki)
+  const onGateSales = useCallback((s: GateSales, offersShown: boolean) => { setGateOffers(offersShown); setGateSalesState(prev => (s === 'unknown' && prev ? prev : s)) }, [])
   const stickyLogged = useRef(false)
   // wynik_v2: tryb 'ab' losuje wariant 50/50 przy wejsciu (bez cookies i storage); do czasu losowania (SSR/hydracja) obowiazuje uklad dotychczasowy.
   const [v2Arm, setV2Arm] = useState<'v2' | 'v1' | null>(WYCENA_RESULT_V2_ELIGIBLE && WYCENA_RESULT_V2_MODE === 'on' ? 'v2' : null)
@@ -277,9 +278,9 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
       // blad walidacji po stronie serwera - zostajemy w formularzu. Serwer zwraca kod maszynowy ("validation_error",
       // "captcha_failed") - nie pokazujemy go użytkownikowi, tylko zrozumiały komunikat.
       trackValuation('wycena_estimate_error', { kind: 'invalid', code: res.message && isMachineCode(res.message) ? res.message : 'other', iab: iabClass() })
-      const friendly = res.message === 'captcha_failed' ? `${T.errors.captchaFailed} ${OFFICE_PHONE}`
+      const friendly = res.message === 'captcha_failed' ? `${GATE_ON ? PG.errors.captchaFailed : T.errors.captchaFailed} ${OFFICE_PHONE}`
         : res.message && !isMachineCode(res.message) ? res.message
-        : `${T.errors.invalid} ${OFFICE_PHONE}`
+        : `${GATE_ON ? PG.errors.invalid : T.errors.invalid} ${OFFICE_PHONE}`
       sendFunnelStep('reject', { ...funnelVariant, reason: res.message === 'captcha_failed' ? 'captcha' : 'invalid' })
       setErrors({ area_m2: friendly })
       setPhase('form')
@@ -295,7 +296,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     const s1District = s1Active ? buildPayload(sendValues).district : undefined
     setS1Filters(s1Active ? { ...(s1Arm === 'b' ? cardFilters(roomsChoice, floorChoice) : {}), ...(s1District ? { district: s1District } : {}) } : undefined)
     setS1Condition(s1Active ? screen1CardCondition(sendValues.condition) : null)
-    setGateSalesState(null)
+    setGateSalesState(null); setGateOffers(false)
     setOutcome(res)
     if (res.kind === 'range') trackValuation('wycena_estimate_success', { property_type: sendValues.property_type, ...ga4Variant })
     else if (res.kind === 'no_numbers') trackValuation('wycena_estimate_no_numbers', { property_type: sendValues.property_type, ...ga4Variant })
@@ -346,7 +347,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
       {analiza === 'form'
         ? <AnalizaForm outcome={outcome} values={leadValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
-        : <LeadPanel outcome={outcome} values={leadValues} v4Contact gate={GATE_ON ? gateSalesState ?? undefined : undefined} v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
+        : <LeadPanel outcome={outcome} values={leadValues} v4Contact gate={GATE_ON ? gateSalesState ?? undefined : undefined} offersShown={gateOffers} v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
     </div>
   ) : null
 
@@ -357,7 +358,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
       <div className="container" style={{ maxWidth: 860 }}>
         <Breadcrumb light={true} crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Wycena nieruchomości' }]} />
         <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 'clamp(26px, 5vw, 38px)', color: 'white', letterSpacing: '-1px', lineHeight: 1.15, marginBottom: 14 }}>
-          {available ? (GATE_ON && phase === 'after' && outcome?.kind === 'range' ? PG.headline(isKolobrzeg(submittedValues.city)) : v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
+          {available ? (GATE_ON && phase === 'after' && outcome?.kind === 'range' ? (gateOffers ? PG.headline(isKolobrzeg(submittedValues.city)) : PG.headlineNoOffers) : v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
         </h1>
         <p className={available ? 'wy-intro-full' : undefined} style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, lineHeight: 1.7, maxWidth: 620, margin: 0 }}>{available ? (GATE_ON ? PG.screen1.intro : T.intro) : T.introOff}</p>
         {available && <p className="wy-intro-short" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.55, maxWidth: 620, margin: 0 }}>{GATE_ON ? PG.screen1.introShort : PHONE_BLOCK_TEXTS.mobileIntroShort}</p>}
@@ -503,7 +504,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
             <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{GATE_ON ? PG.screen1.how : T.how.body[0]}</p>
             <details className="wy-details">
               <summary>{T.how.moreSummary}</summary>
-              {T.how.body.slice(1).map(p => <p key={p} style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{p}</p>)}
+              {(GATE_ON ? PG.how.more : T.how.body.slice(1)).map(p => <p key={p} style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{p}</p>)}
             </details>
           </section>
         )}
@@ -513,7 +514,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     {showSticky && (
       <div className="wy-sticky" role="region" aria-label={T.cta.stickyRegion}>
         <button type="button" className="wy-btn" onClick={() => goToLead('sticky')}>
-          {outcome?.kind === 'range' ? T.cta.primary : T.cta.primaryNoNumbers}
+          {outcome?.kind === 'range' ? T.cta.primary : GATE_ON ? PG.ctaNoNumbers : T.cta.primaryNoNumbers}
         </button>
         <a className="wy-sticky-call" href={phoneHref} aria-label={T.lead.callCta} onClick={() => trackContactEvent('phone_click', 'wycena_sticky')}>
           <Phone size={22} aria-hidden="true" />
@@ -609,14 +610,14 @@ function ResultCta({ label, hintText = T.cta.hint, onClick }: { label: string; h
 }
 
 // Telefon i WhatsApp: kanał bez formularza i bez zgody po naszej stronie (rozmowę zaczyna klient). Używany też jako wyjście awaryjne.
-function ContactFallback({ placement }: { placement: string }) {
+function ContactFallback({ placement, formal = false }: { placement: string; formal?: boolean }) {
   return (
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
       <a className="wy-btn wy-btn-outline" href={phoneHref} style={{ flex: '1 1 180px', width: 'auto', textDecoration: 'none' }} onClick={() => trackContactEvent('phone_click', placement)}>
-        <Phone size={18} aria-hidden="true" /> {T.lead.callCta}
+        <Phone size={18} aria-hidden="true" /> {formal ? PG.callCta : T.lead.callCta}
       </a>
       <a className="wy-btn wy-btn-outline" href={whatsappHref} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 180px', width: 'auto', textDecoration: 'none' }} onClick={() => trackContactEvent('whatsapp_click', placement)}>
-        <MessageCircle size={18} aria-hidden="true" /> {T.lead.whatsappCta}
+        <MessageCircle size={18} aria-hidden="true" /> {formal ? PG.whatsappCta : T.lead.whatsappCta}
       </a>
     </div>
   )
@@ -690,7 +691,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
         {!gate && <p style={{ color: '#7c2d12', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '10px 14px', fontSize: 14, lineHeight: 1.6, margin: '12px 0 0' }}>
           <strong>{T.disclaimerTop}</strong> {T.result.disclaimerFallback}
         </p>}
-        <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{T.result.again}</button>
+        <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{gate ? PG.again : T.result.again}</button>
         </>}
       </section>
     )
@@ -700,25 +701,26 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
       <section style={card} aria-labelledby="wy-res-title">
         <h2 id="wy-res-title" style={h2}>{scoped ? T.result.noNumbersTitle : T.result.outOfScopeTitle}</h2>
         <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{scoped ? T.result.noNumbersBody : T.result.outOfScopeBody}</p>
-        <ResultCta label={T.cta.primaryNoNumbers} hintText={T.cta.hintNoNumbers} onClick={onCta} />
-        <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{T.result.again}</button>
+        <ResultCta label={gate ? PG.ctaNoNumbers : T.cta.primaryNoNumbers} hintText={T.cta.hintNoNumbers} onClick={onCta} />
+        <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{gate ? PG.again : T.result.again}</button>
       </section>
     )
   }
+  const E = gate ? PG.errors : T.errors
   const text =
-    outcome.kind === 'disabled' ? T.errors.disabled
-    : outcome.kind === 'rate_limited' ? T.errors.rateLimited(formatRetryAfter(outcome.retryAfterSeconds))
-    : outcome.kind === 'error' && (outcome.reason === 'network' || outcome.reason === 'timeout') ? T.errors.network
-    : T.errors.server
+    outcome.kind === 'disabled' ? E.disabled
+    : outcome.kind === 'rate_limited' ? E.rateLimited(formatRetryAfter(outcome.retryAfterSeconds))
+    : outcome.kind === 'error' && (outcome.reason === 'network' || outcome.reason === 'timeout') ? E.network
+    : E.server
   return (
     <section style={card} role="alert">
       <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{text} <PhoneLink /></p>
-      {outcome.kind !== 'disabled' && <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{T.result.again}</button>}
+      {outcome.kind !== 'disabled' && <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{gate ? PG.again : T.result.again}</button>}
     </section>
   )
 }
 
-function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant, gate }: { gate?: GateSales; pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
+function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant, gate, offersShown = false }: { gate?: GateSales; offersShown?: boolean; pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
@@ -843,7 +845,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         attribution: attribution as Record<string, unknown> | null,
         variant: WYCENA_FUNNEL_EVENTS_V2 ? funnelVariant : undefined,
       })
-      const r = await submitLead({ ...buildLeadRequest({ name, surname: v4Contact ? surname : undefined, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: v4Contact ? contactWindow || null : null, clickRequestVersion: gate ? PHONE_GATE_NOTICE_VERSION : undefined, ...(v2 ? { consentVersion: V2.consentVersion } : {}) }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
+      const r = await submitLead({ ...buildLeadRequest({ name, surname: v4Contact ? surname : undefined, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: v4Contact ? contactWindow || null : null, clickRequest: gate ? { version: PHONE_GATE_NOTICE_VERSION, variant: gate, button: PG.lead.variants[gate].submit } : undefined, ...(v2 ? { consentVersion: V2.consentVersion } : {}) }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
       if (r?.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode: outcome?.kind ?? 'none' }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else {
         setState('fail')
@@ -871,7 +873,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
 
   return (
     <form ref={formRef} onSubmit={send} noValidate style={gate ? { ...card, border: '2px solid #ea580c' } : v4Contact && v2 ? flatLead : card} aria-labelledby="wy-lead-title">
-      <h2 id="wy-lead-title" style={h2}>{gate ? PG.lead.title : v4Contact ? (v4NoData ? V4.notice.noData.title : V4.notice.title) : withNumbers ? T.lead.titleRange : T.lead.titleFallback}</h2>
+      <h2 id="wy-lead-title" style={h2}>{gate ? (offersShown ? PG.lead.title : PG.lead.titleNoOffers) : v4Contact ? (v4NoData ? V4.notice.noData.title : V4.notice.title) : withNumbers ? T.lead.titleRange : T.lead.titleFallback}</h2>
       <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: '0 0 16px' }}>{G ? G.body : v4Contact ? (v4NoData ? V4.notice.noData.body : (v2 ? V2.noticeBody : V4.notice.body)) : withNumbers ? T.lead.bodyRange : T.lead.bodyFallback}</p>
       <div className="wy-grid">
         {!(v4Contact && v2) && <Field id="wy-name" text={v4Contact ? `${V4.notice.firstName} *` : T.lead.name} error={errs.name}>
@@ -945,7 +947,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
             <div ref={fallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
               <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
               <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{gate ? PG.lead.altBody : T.lead.altBody}</p>
-              <ContactFallback placement="wycena_lead_fallback" />
+              <ContactFallback placement="wycena_lead_fallback" formal={!!gate} />
               <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryTurnstile}>{gate ? PG.lead.turnstileRetry : T.errors.turnstileRetry}</button>
             </div>
           )}
@@ -955,7 +957,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
       {state === 'fail' && (
         <div role="alert" style={{ marginTop: 16 }}>
           <p style={{ ...errStyle, margin: '0 0 10px' }}>{gate ? PG.lead.leadFail : T.errors.leadFail} <PhoneLink /></p>
-          <ContactFallback placement="wycena_lead_fail" />
+          <ContactFallback placement="wycena_lead_fail" formal={!!gate} />
         </div>
       )}
 
