@@ -24,6 +24,9 @@ export const WYCENA_RESULT_V4F_TEXTS = {
     widerNoteDropped: (gen: string[]) => (gen.length === 1 ? `Nie uwzględnia filtra ${gen[0]}.` : `Nie uwzględnia filtrów: ${gen.join(', ')}.`),
     none: (count: number, min: number) => `Za mało wpisów z portali (${count}; potrzeba co najmniej ${min}), żeby podać wiarygodną cenę ofertową.`,
   },
+  // Przycisk pod przedzialem (flaga NEXT_PUBLIC_WYCENA_RESULT_CTA); tekst SZKIC do akceptacji makiety przez Daniela.
+  // call: podpis ikony telefonu w pasku (min. 11 px); podpis pod przyciskiem = istniejacy V2.freeNote (bez obietnicy oddzwonienia)
+  cta: { contact: 'Poproś o kontakt', call: 'Zadzwoń' },
   concl: 'Drugi kafel to ceny, o jakie proszą sprzedający. Nie uśredniamy ich z transakcjami.',
   conclNegotiation: ' Oferty bywają droższe, bo cena wywoławcza bywa negocjowana.',
   rounding: 'Kwoty zaokrąglamy do 5 tys. zł, bo próba jest niewielka.',
