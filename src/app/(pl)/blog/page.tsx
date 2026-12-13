@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic'
 
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
+import { buildPageMeta } from '@/lib/buildPageMeta'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import { getPublicBlogPosts, getOffice } from '@/lib/api'
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
   title: 'Blog',
   description: 'Poradniki, analizy rynku i praktyczne wskazówki o kupnie, sprzedaży i wynajmie nieruchomości w Kołobrzegu i na Wybrzeżu Bałtyckim.',
   alternates: { canonical: 'https://www.investrent.com.pl/blog' },
+  ...buildPageMeta({ title: 'Blog', description: 'Poradniki, analizy rynku i praktyczne wskazówki o kupnie, sprzedaży i wynajmie nieruchomości w Kołobrzegu i na Wybrzeżu Bałtyckim.', path: '/blog' }),
 }
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
