@@ -150,7 +150,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     setTimeout(() => trackWycenaMetaCustom('WycenaStart', params), 300)
   }), [])
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
-  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone && !(GATE_ON && outcome.kind === 'range')
+  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone && !(GATE_ON && outcome?.kind === 'range')
 
   // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
   const analyticsOn = analyticsAllowed(useConsent())

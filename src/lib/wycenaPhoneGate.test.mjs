@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gateSales, gateShowsOffers } from './wycenaPhoneGate.ts'
-import { buildLeadRequest, CONSENT_VERSION } from './valuation.ts'
+import { buildLeadRequest, CONSENT_VERSION, EMPTY_FORM } from './valuation.ts'
 import { PHONE_GATE_TEXTS as G, PHONE_GATE_NOTICE_VERSION, formalError } from '../app/(pl)/wycena/phoneGateTexts.ts'
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
@@ -46,8 +46,8 @@ test('teksty: przy małej liczbie transakcji bez obietnicy cen sprzedaży; forma
 })
 
 test('zgłoszenie: bez znacznika zgody przy bramce, ze znacznikiem bez niej', () => {
-  const base = { name: '', phone: '731 554 341', values: { property_type: '', city: 'Kołobrzeg' }, outcome: null, utm: '', turnstileToken: 'tok', honeypot: '', contactWindow: '9-12' }
-  const off = buildLeadRequest({ ...base, values: { ...base.values }, consentVersion: CONSENT_VERSION })
+  const base = { name: '', phone: '731 554 341', values: { ...EMPTY_FORM, city: 'Kołobrzeg' }, outcome: null, utm: '', turnstileToken: 'tok', honeypot: '', contactWindow: '9-12' }
+  const off = buildLeadRequest({ ...base, consentVersion: CONSENT_VERSION })
   assert.ok(off.notes.startsWith('[Zgoda-kalkulator] '))
   const on = buildLeadRequest({ ...base, consentVersion: 'wycena-2026-11-10-v2', clickRequestVersion: PHONE_GATE_NOTICE_VERSION })
   assert.ok(!on.notes.includes('[Zgoda'), 'klient niczego nie zaznaczył: nie wysyłamy dowodu zgody')

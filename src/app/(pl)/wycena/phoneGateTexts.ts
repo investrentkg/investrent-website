@@ -57,7 +57,7 @@ export const PHONE_GATE_TEXTS = {
     leadFail: 'Nie udało się wysłać numeru. Proszę spróbować ponownie lub zadzwonić:',
   },
   screen1: {
-    intro: 'Po odpowiedzi na kilka pytań pokażemy ceny z ogłoszeń podobnych mieszkań (o ile mamy dość danych). To nie jest operat rzeczoznawcy. Ceny z ogłoszeń zobaczą Państwo od razu.',
+    intro: 'Po odpowiedzi na kilka pytań pokażemy ceny z ogłoszeń podobnych mieszkań (o ile mamy dość danych). To nie jest operat rzeczoznawcy (taki dokument bywa potrzebny na przykład w banku). Dokładniejszy szacunek przygotuje agent po rozmowie z Państwem. Ceny z ogłoszeń zobaczą Państwo od razu.',
     introShort: 'Ceny z ogłoszeń zobaczą Państwo od razu. To nie jest operat rzeczoznawcy.',
     noPhone: 'Ceny z ogłoszeń zobaczą Państwo od razu.',
     areaError: 'Proszę wpisać metraż w m², np. 45.',
