@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Calculator, CheckCircle, MessageCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import { getAttribution } from '@/lib/attribution'
@@ -30,7 +30,9 @@ import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import { createPreResultSteps, sendFunnelStep } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
-import { WYCENA_ANALIZA_ON } from '@/lib/wycenaFlags'
+import { WYCENA_ANALIZA_ON, WYCENA_PHONE_GATE_ACTIVE as GATE_ON } from '@/lib/wycenaFlags'
+import type { GateSales } from '@/lib/wycenaPhoneGate'
+import { PHONE_GATE_NOTICE_VERSION, PHONE_GATE_TEXTS as PG, formalError } from './phoneGateTexts'
 import { analizaSlot } from '@/lib/wycenaAnaliza'
 import {
   CONDITIONS, EMPTY_FORM, OFFICE_PHONE, PROPERTY_TYPES,
@@ -110,6 +112,9 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [leadDone, setLeadDone] = useState(false)
   const [cardKind, setCardKind] = useState<'card' | 'nodata' | 'none' | 'v4f' | null>(null)
   const [cardPrices, setCardPrices] = useState(false)
+  // PHONE_GATE: wariant karty telefonu; raz poznanej odpowiedzi nie nadpisuje pozniejszy blad zawezania
+  const [gateSalesState, setGateSalesState] = useState<GateSales | null>(null)
+  const onGateSales = useCallback((s: GateSales) => setGateSalesState(prev => (s === 'unknown' && prev ? prev : s)), [])
   const stickyLogged = useRef(false)
   // wynik_v2: tryb 'ab' losuje wariant 50/50 przy wejsciu (bez cookies i storage); do czasu losowania (SSR/hydracja) obowiazuje uklad dotychczasowy.
   const [v2Arm, setV2Arm] = useState<'v2' | 'v1' | null>(WYCENA_RESULT_V2_ELIGIBLE && WYCENA_RESULT_V2_MODE === 'on' ? 'v2' : null)
@@ -145,7 +150,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     setTimeout(() => trackWycenaMetaCustom('WycenaStart', params), 300)
   }), [])
   const ga4Variant: Record<string, string> = WYCENA_FUNNEL_EVENTS_V2 ? metaVariantParams(funnelVariant.variant) : {}
-  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone
+  const showSticky = !v2Active && available && cardKind !== 'v4f' && phase === 'after' && !!outcome && armed && !leadInView && !ctaInView && !leadDone && !(GATE_ON && outcome.kind === 'range')
 
   // wycena_view: GA4 powstaje dopiero po zgodzie na analitykę, więc czekamy na zgodę i na gtag; najwyżej raz na wizytę
   const analyticsOn = analyticsAllowed(useConsent())
@@ -244,6 +249,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     const sendValues: FormValues = s1Active ? { ...values, property_type: 'mieszkanie', district: values.district, rooms: '', floor: '' } : values
     const errs = validateForm(sendValues)
     if (s1Active) delete errs.district
+    if (GATE_ON) for (const k of Object.keys(errs) as (keyof FormErrors)[]) { const m = errs[k]; if (m) errs[k] = formalError(m) }
     setErrors(errs)
     if (Object.keys(errs).length) {
       const first = (['property_type', 'city', 'district', 'area_m2', 'rooms', 'floor'] as const).find(k => errs[k])
@@ -289,6 +295,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     const s1District = s1Active ? buildPayload(sendValues).district : undefined
     setS1Filters(s1Active ? { ...(s1Arm === 'b' ? cardFilters(roomsChoice, floorChoice) : {}), ...(s1District ? { district: s1District } : {}) } : undefined)
     setS1Condition(s1Active ? screen1CardCondition(sendValues.condition) : null)
+    setGateSalesState(null)
     setOutcome(res)
     if (res.kind === 'range') trackValuation('wycena_estimate_success', { property_type: sendValues.property_type, ...ga4Variant })
     else if (res.kind === 'no_numbers') trackValuation('wycena_estimate_no_numbers', { property_type: sendValues.property_type, ...ga4Variant })
@@ -329,17 +336,17 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
 
   // wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): blok numeru przenosi sie DO karty wyniku (kolejnosc wg makiety: kafle, szczegoly, numer, trend i zawezanie, zastrzezenie)
   const v4fActive = cardKind === 'v4f'
-  const aiShown = !v2Active && showAiEstimate(cardKind)
+  const aiShown = !GATE_ON && !v2Active && showAiEstimate(cardKind)
   const pricesShown = resultShowsPrices({ outcomeKind: outcome?.kind, layoutV4: WYCENA_LAYOUT_V4_ACTIVE, aiShown, cardShowsPrices: cardPrices })
   // flaga ANALIZA: jedno krotkie pole od razu pod przedzialem ZASTEPUJE dotychczasowy panel kontaktu (jeden formularz, jeden Turnstile).
   // Formularz montujemy dopiero, gdy przedzial jest na ekranie: przy ukladzie v4 pokazuje go karta rynku (cardKind null = jeszcze laduje: nic;
   // 'nodata'/'none' = brak przedzialu: zostaje dotychczasowy panel). Inaczej zamontowalby sie dwa razy (falszywe "formularz widoczny", utrata wpisanych danych).
-  const analiza = analizaSlot(WYCENA_ANALIZA_ON && outcome?.kind === 'range', WYCENA_LAYOUT_V4_ACTIVE, cardKind)
-  const leadNode = outcome?.kind === 'range' && analiza !== 'wait' && (analiza === 'form' || WYCENA_LAYOUT_V4_ACTIVE) ? (
+  const analiza = analizaSlot(!GATE_ON && WYCENA_ANALIZA_ON && outcome?.kind === 'range', WYCENA_LAYOUT_V4_ACTIVE, cardKind)
+  const leadNode = outcome?.kind === 'range' && (!GATE_ON || gateSalesState) && analiza !== 'wait' && (analiza === 'form' || WYCENA_LAYOUT_V4_ACTIVE) ? (
     <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
       {analiza === 'form'
         ? <AnalizaForm outcome={outcome} values={leadValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
-        : <LeadPanel outcome={outcome} values={leadValues} v4Contact v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
+        : <LeadPanel outcome={outcome} values={leadValues} v4Contact gate={GATE_ON ? gateSalesState ?? undefined : undefined} v2={v2Active || WYCENA_RESULT_V4F_ELIGIBLE} v4NoData={cardKind === 'nodata'} pricesShown={pricesShown} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />}
     </div>
   ) : null
 
@@ -350,10 +357,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
       <div className="container" style={{ maxWidth: 860 }}>
         <Breadcrumb light={true} crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Wycena nieruchomości' }]} />
         <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 'clamp(26px, 5vw, 38px)', color: 'white', letterSpacing: '-1px', lineHeight: 1.15, marginBottom: 14 }}>
-          {available ? (v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
+          {available ? (GATE_ON && phase === 'after' && outcome?.kind === 'range' ? PG.headline(isKolobrzeg(submittedValues.city)) : v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
         </h1>
-        <p className={available ? 'wy-intro-full' : undefined} style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, lineHeight: 1.7, maxWidth: 620, margin: 0 }}>{available ? T.intro : T.introOff}</p>
-        {available && <p className="wy-intro-short" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.55, maxWidth: 620, margin: 0 }}>{PHONE_BLOCK_TEXTS.mobileIntroShort}</p>}
+        <p className={available ? 'wy-intro-full' : undefined} style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, lineHeight: 1.7, maxWidth: 620, margin: 0 }}>{available ? (GATE_ON ? PG.screen1.intro : T.intro) : T.introOff}</p>
+        {available && <p className="wy-intro-short" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.55, maxWidth: 620, margin: 0 }}>{GATE_ON ? PG.screen1.introShort : PHONE_BLOCK_TEXTS.mobileIntroShort}</p>}
       </div>
     </div>
     <div className="wy-pad" style={{ background: '#f8fafc', padding: '32px 0 64px' }}>
@@ -434,9 +441,9 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               )}
             </div>)}
 
-            {tooFast && <p role="alert" style={{ ...errStyle, marginTop: 16 }}>{T.errors.tryAgain}</p>}
+            {tooFast && <p role="alert" style={{ ...errStyle, marginTop: 16 }}>{GATE_ON ? PG.screen1.tryAgain : T.errors.tryAgain}</p>}
             {Object.keys(errors).some(k => errors[k as keyof FormErrors]) && (
-              <p role="alert" style={{ ...errStyle, marginTop: 16 }}>{T.formErrorSummary}</p>
+              <p role="alert" style={{ ...errStyle, marginTop: 16 }}>{GATE_ON ? PG.screen1.errorSummary : T.formErrorSummary}</p>
             )}
 
             {available && TURNSTILE_SITE_KEY && (
@@ -445,12 +452,12 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
                 {WYCENA_AUTOSUBMIT_ON_TOKEN && (s1Stuck || s1Failed) && !tsToken && (
                   <div ref={s1FallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
                     <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
-                    <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{T.lead.altBody}</p>
+                    <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{GATE_ON ? PG.lead.altBody : T.lead.altBody}</p>
                     <ContactFallback placement="wycena_s1_fallback" />
-                    <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryS1Turnstile}>{T.errors.turnstileRetry}</button>
+                    <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryS1Turnstile}>{GATE_ON ? PG.lead.turnstileRetry : T.errors.turnstileRetry}</button>
                   </div>
                 )}
-                {tsNotice === 'pending' && <p role="alert" style={errStyle}>{T.errors.turnstilePending}</p>}
+                {tsNotice === 'pending' && <p role="alert" style={errStyle}>{GATE_ON ? PG.lead.turnstilePending : T.errors.turnstilePending}</p>}
               </div>
             )}
 
@@ -459,13 +466,13 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
                 {!s1Active && <><Calculator size={18} aria-hidden="true" />{' '}</>}{phase === 'loading' ? T.submitting : s1Waiting ? T.submitChecking : s1Active ? S1.submit : T.submit}
               </button>
               <p role="status" aria-live="polite" style={s1Active && phase !== 'loading' ? { ...hint, marginTop: 8, color: '#1f2937', fontWeight: 700 } : { ...hint, textAlign: 'center' }}>
-                {phase === 'loading' ? T.submitting : s1Active ? S1.noPhone : T.disclaimerTop}
+                {phase === 'loading' ? T.submitting : s1Active ? (GATE_ON ? PG.screen1.noPhone : S1.noPhone) : T.disclaimerTop}
               </p>
               <p style={{ ...hint, marginTop: 8 }}>{s1Active ? S1.fine : T.disclaimerMore}</p>
               {s1Active && <a href="#wy-how" className="wy-howlink">{S1.howLink}</a>}
               <p style={{ ...hint, textAlign: 'center', marginTop: 12 }}>
-                {T.callInstead}{' '}
-                <button type="button" className="wy-linkbtn" onClick={() => setModalOpen(true)}>{T.callInsteadLink}</button>
+                {GATE_ON ? PG.screen1.callInstead : T.callInstead}{' '}
+                <button type="button" className="wy-linkbtn" onClick={() => setModalOpen(true)}>{GATE_ON ? PG.screen1.callInsteadLink : T.callInsteadLink}</button>
               </p>
             </div>
           </form>
@@ -474,10 +481,10 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {available && phase === 'after' && outcome && (
           <div ref={resultRef} tabIndex={-1} style={{ outline: 'none', display: 'flex', flexDirection: 'column', gap: 24, scrollMarginTop: 88 }}>
             {/* flaga NEXT_PUBLIC_WYCENA_PHONE_BLOCK: dla wyniku z liczbami blok telefonu jest BEZPOSREDNIO pod przedzialem (w karcie wyniku), bez osobnej karty kontaktu pod spodem */}
-            <OutcomePanel v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
+            <OutcomePanel gate={GATE_ON} v2={v2Active} v4f={v4fActive} showAi={!v2Active && showAiEstimate(cardKind)} outcome={outcome} scoped={!isOutOfScope(submittedValues)} wider={!isKolobrzeg(submittedValues.city)} onAgain={reset} onCta={() => goToLead('result')}
               marketCardSlot={WYCENA_LAYOUT_V4_ACTIVE && outcome.kind === 'range' ? <MarketCard token={outcome.valuationToken ?? null} onKind={setCardKind} onPrices={setCardPrices} v2={v2Active} filters={s1Filters} initialCondition={s1Condition} areaM2={Number(submittedValues.area_m2.trim().replace(',', '.')) || null}
-                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset } : undefined} /> : undefined}
-              leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive ? <></> : leadNode ?? <></>) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
+                v4f={WYCENA_RESULT_V4F_ELIGIBLE ? { city: submittedValues.city.trim(), districts: isKolobrzeg(submittedValues.city) ? KOLOBRZEG_DISTRICTS : [], ctaSlot: leadNode, ctaFirst: WYCENA_ANALIZA_ON, onAgain: reset, gate: GATE_ON, onSales: onGateSales } : undefined} /> : undefined}
+              leadSlot={(WYCENA_LAYOUT_V4_ACTIVE || WYCENA_ANALIZA_ON) && outcome?.kind === 'range' ? (v4fActive || GATE_ON ? <></> : leadNode ?? <></>) : PHONE_BLOCK_ON && outcome?.kind === 'range' ? (
                 <div ref={leadWrapRef} id="wy-lead" style={{ scrollMarginTop: 88 }}>
                   <PhoneBlock outcome={outcome} values={leadValues} funnelVariant={funnelVariant.variant} onDone={counted => { setLeadDone(true); if (counted) sendFunnelStep('submit', funnelVariant) }} />
                 </div>
@@ -493,7 +500,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         {available && (
           <section style={{ padding: '0 4px' }} aria-labelledby="wy-how">
             <h2 id="wy-how" style={{ ...h2, fontSize: 18, scrollMarginTop: 88 }}>{T.how.title}</h2>
-            <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{T.how.body[0]}</p>
+            <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{GATE_ON ? PG.screen1.how : T.how.body[0]}</p>
             <details className="wy-details">
               <summary>{T.how.moreSummary}</summary>
               {T.how.body.slice(1).map(p => <p key={p} style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.75, margin: '0 0 10px' }}>{p}</p>)}
@@ -544,7 +551,7 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
 }) {
   return (
     <div className="wy-s1-fields" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : S1.area.error) : undefined}>
+      <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : GATE_ON ? PG.screen1.areaError : S1.area.error) : undefined}>
         <div style={{ position: 'relative' }}>
           <input id="wy-area_m2" className="wy-field" type="text" inputMode="decimal" autoComplete="off" required aria-required="true" placeholder={S1.area.placeholder}
             style={{ paddingRight: 44 }} value={values.area_m2} aria-invalid={!!errors.area_m2} aria-describedby={describedBy('wy-area_m2', false, !!errors.area_m2)}
@@ -555,13 +562,13 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
       <Field id="wy-city" text={S1.city.label} error={errors.city}>
         <input id="wy-city" className="wy-field" type="text" list="wy-city-list" autoComplete="off" required aria-required="true"
           value={values.city} aria-invalid={!!errors.city} aria-describedby={describedBy('wy-city', false, !!errors.city)}
-          onChange={e => set('city', e.target.value)} onFocus={e => e.currentTarget.select()} placeholder="Wpisz miejscowość" />
+          onChange={e => set('city', e.target.value)} onFocus={e => e.currentTarget.select()} placeholder={GATE_ON ? PG.screen1.cityPlaceholder : 'Wpisz miejscowość'} />
         <datalist id="wy-city-list">{[...CITY_LIST, OTHER_CITY].map(c => <option key={c} value={c} />)}</datalist>
       </Field>
       {isKolobrzeg(values.city) && (
-        <Field id="wy-district" text={`${T.fields.district} (opcjonalnie)`} hintText={T.fields.district_hint} error={errors.district}>
+        <Field id="wy-district" text={`${T.fields.district} (opcjonalnie)`} hintText={GATE_ON ? PG.screen1.districtHint : T.fields.district_hint} error={errors.district}>
           <select id="wy-district" className="wy-field" value={values.district} aria-describedby={describedBy('wy-district', true, !!errors.district)} onChange={e => set('district', e.target.value)}>
-            <option value="">{T.fields.district_placeholder}</option>
+            <option value="">{GATE_ON ? PG.screen1.districtPlaceholder : T.fields.district_placeholder}</option>
             {[...KOLOBRZEG_DISTRICTS, OTHER_DISTRICT].map(d => <option key={d} value={d}>{d}</option>)}
           </select>
         </Field>
@@ -615,11 +622,11 @@ function ContactFallback({ placement }: { placement: string }) {
   )
 }
 
-function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, leadSlot, showAi = true, v2 = false, v4f = false }: { v2?: boolean; v4f?: boolean; outcome: EstimateOutcome; scoped: boolean; wider: boolean; onAgain: () => void; onCta: () => void; marketCardSlot?: React.ReactNode; leadSlot?: React.ReactNode; showAi?: boolean }) {
+function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, leadSlot, showAi = true, v2 = false, v4f = false, gate = false }: { gate?: boolean; v2?: boolean; v4f?: boolean; outcome: EstimateOutcome; scoped: boolean; wider: boolean; onAgain: () => void; onCta: () => void; marketCardSlot?: React.ReactNode; leadSlot?: React.ReactNode; showAi?: boolean }) {
   if (outcome.kind === 'range') {
     return (
       <section style={card} aria-labelledby="wy-res-title">
-        <h2 id="wy-res-title" style={h2} className={v4f ? 'wy-r4-sr' : undefined}>{T.result.title}</h2>
+        <h2 id="wy-res-title" style={h2} className={v4f || gate ? 'wy-r4-sr' : undefined}>{T.result.title}</h2>
         {!WYCENA_LAYOUT_V4_ACTIVE && (outcome.rangeCore && outcome.rangeWide ? (
           <>
             <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, padding: '18px 20px', margin: '12px 0 8px' }}>
@@ -664,7 +671,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
           </div>
         ))}
         {marketCardSlot}
-        {WYCENA_LAYOUT_V4_ACTIVE && showAi && (
+        {WYCENA_LAYOUT_V4_ACTIVE && showAi && !gate && (
           <div className="wy-v4-ai" aria-label={V4.ai.title}>
             <p className="wy-v4-ai-title">{V4.ai.title}</p>
             <p className="wy-v4-ai-range">{formatRange(outcome.rangeCore ?? outcome.range)}</p>
@@ -672,17 +679,17 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
           </div>
         )}
         {leadSlot ?? <ResultCta label={T.cta.primary} onClick={onCta} />}
-        {v2 && !v4f && <p className="wy-v2-disclaimer">{V2.disclaimer} <a href="#wy-v2-diff" onClick={() => { const d = document.getElementById('wy-v2-diff') as HTMLDetailsElement | null; if (d) d.open = true }}>{V2.disclaimerLink}</a></p>}
+        {v2 && !v4f && !gate && <p className="wy-v2-disclaimer">{V2.disclaimer} <a href="#wy-v2-diff" onClick={() => { const d = document.getElementById('wy-v2-diff') as HTMLDetailsElement | null; if (d) d.open = true }}>{V2.disclaimerLink}</a></p>}
         {/* v2: V2.disclaimer (OK Prawnika 09.11, poz. 20) zastępuje stary pogrubiony akapit zakresu; ramka disclaimerTop zostaje zawsze */}
-        {!v2 && !v4f && <>
+        {!v2 && !v4f && !gate && <>
         <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '14px 0 8px' }}><strong>{T.result.scopeNote}</strong></p>
         {wider && <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '0 0 8px' }}>{T.result.scopeNoteWider}</p>}
         {outcome.comparables && <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '0 0 8px' }}>{T.result.comparables(outcome.comparables.min, outcome.comparables.max)}</p>}
         </>}
         {!v4f && <>
-        <p style={{ color: '#7c2d12', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '10px 14px', fontSize: 14, lineHeight: 1.6, margin: '12px 0 0' }}>
+        {!gate && <p style={{ color: '#7c2d12', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '10px 14px', fontSize: 14, lineHeight: 1.6, margin: '12px 0 0' }}>
           <strong>{T.disclaimerTop}</strong> {T.result.disclaimerFallback}
-        </p>
+        </p>}
         <button type="button" className="wy-linkbtn" style={{ marginTop: 8, marginLeft: -6 }} onClick={onAgain}>{T.result.again}</button>
         </>}
       </section>
@@ -711,7 +718,7 @@ function OutcomePanel({ outcome, scoped, wider, onAgain, onCta, marketCardSlot, 
   )
 }
 
-function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant }: { pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
+function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = false, v2 = false, pricesShown = false, funnelVariant, gate }: { gate?: GateSales; pricesShown?: boolean; outcome: EstimateOutcome | null; values: FormValues; onDone?: (counted: boolean) => void; v4Contact?: boolean; v4NoData?: boolean; v2?: boolean; funnelVariant?: string }) {
   const [name, setName] = useState('')
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
@@ -737,6 +744,8 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
   const tsFailLogged = useRef(false)
   const withNumbers = outcome?.kind === 'range'
   const mode = outcome?.kind ?? 'none'
+  // PHONE_GATE: formularz bez pola zaznaczenia; teksty zaleznie od tego, czy sa dane transakcyjne
+  const G = gate ? PG.lead.variants[gate] : null
 
   // Pomiar lejka: czy użytkownik w ogóle zobaczył panel leada (panel jest pod wynikiem, na telefonie daleko).
   useEffect(() => {
@@ -794,8 +803,8 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     if (inFlight.current) return
     const next: typeof errs = {}
     if (v4Contact && !v2 && !name.trim()) next.name = 'Podaj imię.' // v2: sam numer (imię opcjonalne, nie ma pola)
-    if (!isValidPhone(phone)) next.phone = T.lead.errPhone
-    if (!consent) next.consent = T.lead.errConsent
+    if (!isValidPhone(phone)) next.phone = gate ? PG.lead.errPhone : T.lead.errPhone
+    if (!gate && !consent) next.consent = T.lead.errConsent
     setErrs(next)
     // Pomiar: front blokuje przed siecią, więc serwer tych odrzuceń nie widzi - liczymy je tutaj (bez numeru, bez treści).
     const block = leadBlockReason({ phoneValid: !next.phone, consent: !next.consent, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
@@ -834,7 +843,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         attribution: attribution as Record<string, unknown> | null,
         variant: WYCENA_FUNNEL_EVENTS_V2 ? funnelVariant : undefined,
       })
-      const r = await submitLead({ ...buildLeadRequest({ name, surname: v4Contact ? surname : undefined, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: v4Contact ? contactWindow || null : null, ...(v2 ? { consentVersion: V2.consentVersion } : {}) }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
+      const r = await submitLead({ ...buildLeadRequest({ name, surname: v4Contact ? surname : undefined, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: v4Contact ? contactWindow || null : null, clickRequestVersion: gate ? PHONE_GATE_NOTICE_VERSION : undefined, ...(v2 ? { consentVersion: V2.consentVersion } : {}) }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
       if (r?.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode: outcome?.kind ?? 'none' }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else {
         setState('fail')
@@ -853,17 +862,17 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     return (
       <section style={{ ...card, textAlign: 'center' }} role="status">
         <CheckCircle size={40} color="#15803d" aria-hidden="true" style={{ margin: '0 auto 8px' }} />
-        <h2 style={h2}>{T.lead.doneTitle}</h2>
-        <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{T.lead.doneBody}</p>
-        <DetailsQuestions phone={phone} pricesShown={pricesShown} />
+        <h2 style={h2}>{gate ? PG.lead.doneTitle : T.lead.doneTitle}</h2>
+        <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: 0 }}>{G ? G.doneBody : T.lead.doneBody}</p>
+        {!gate && <DetailsQuestions phone={phone} pricesShown={pricesShown} />}
       </section>
     )
   }
 
   return (
-    <form ref={formRef} onSubmit={send} noValidate style={v4Contact && v2 ? flatLead : card} aria-labelledby="wy-lead-title">
-      <h2 id="wy-lead-title" style={h2}>{v4Contact ? (v4NoData ? V4.notice.noData.title : V4.notice.title) : withNumbers ? T.lead.titleRange : T.lead.titleFallback}</h2>
-      <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: '0 0 16px' }}>{v4Contact ? (v4NoData ? V4.notice.noData.body : (v2 ? V2.noticeBody : V4.notice.body)) : withNumbers ? T.lead.bodyRange : T.lead.bodyFallback}</p>
+    <form ref={formRef} onSubmit={send} noValidate style={gate ? { ...card, border: '2px solid #ea580c' } : v4Contact && v2 ? flatLead : card} aria-labelledby="wy-lead-title">
+      <h2 id="wy-lead-title" style={h2}>{gate ? PG.lead.title : v4Contact ? (v4NoData ? V4.notice.noData.title : V4.notice.title) : withNumbers ? T.lead.titleRange : T.lead.titleFallback}</h2>
+      <p style={{ color: '#374151', fontSize: 15, lineHeight: 1.7, margin: '0 0 16px' }}>{G ? G.body : v4Contact ? (v4NoData ? V4.notice.noData.body : (v2 ? V2.noticeBody : V4.notice.body)) : withNumbers ? T.lead.bodyRange : T.lead.bodyFallback}</p>
       <div className="wy-grid">
         {!(v4Contact && v2) && <Field id="wy-name" text={v4Contact ? `${V4.notice.firstName} *` : T.lead.name} error={errs.name}>
           <input id="wy-name" className="wy-field" type="text" autoComplete="given-name" required={v4Contact} aria-required={v4Contact} aria-invalid={!!errs.name} value={name} onChange={e => { setName(e.target.value); if (errs.name) setErrs(p => ({ ...p, name: undefined })) }} />
@@ -871,14 +880,14 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         {v4Contact && !v2 && <Field id="wy-surname" text={V4.notice.lastName}>
           <input id="wy-surname" className="wy-field" type="text" autoComplete="family-name" value={surname} onChange={e => setSurname(e.target.value)} />
         </Field>}
-        <Field id="wy-phone" text={`${T.lead.phone} *`} hintText={v2 ? undefined : T.lead.phoneHint} error={errs.phone}>
+        <Field id="wy-phone" text={gate ? PG.lead.phoneLabel : `${T.lead.phone} *`} hintText={v2 ? undefined : T.lead.phoneHint} error={errs.phone}>
           <input id="wy-phone" className="wy-field" type="tel" inputMode="tel" autoComplete="tel" required aria-required="true" placeholder={v2 ? V2.phonePlaceholder : undefined}
             value={phone} aria-invalid={!!errs.phone} aria-describedby={describedBy('wy-phone', true, !!errs.phone)}
             onChange={e => { setPhone(e.target.value); if (errs.phone) setErrs(p => ({ ...p, phone: undefined })) }} />
         </Field>
       </div>
       {v4Contact && v2 && <div className="wy-v2-window" role="group" aria-labelledby="wy-v2-window-label" style={{ marginTop: 12 }}>
-        <div id="wy-v2-window-label" style={label}>{V2.windowLabel}</div>
+        <div id="wy-v2-window-label" style={label}>{gate ? PG.lead.windowLabel : V2.windowLabel}</div>
         <div className="wy-v2-chips">
           {V4.notice.timeOptions.map(option => (
             <button key={option.value} type="button" className="wy-v2-chip" aria-pressed={contactWindow === option.value}
@@ -894,7 +903,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
         </select>
       </div>}
 
-      <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {!gate && <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', ...(v2 ? { flexWrap: 'nowrap' } : {}) }}>
             <input id="wy-consent" className="wy-check" type="checkbox" checked={consent} required aria-required="true"
@@ -918,7 +927,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
           </details>
           <p style={{ margin: '8px 0 0' }}>{T.lead.consentInfoMore}<a href="/rodo" target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>{T.lead.consentInfoLink}</a>{T.lead.consentInfoSuffix}</p>
         </div>}
-      </div>
+      </div>}
 
       {/* Honeypot: ukryte pole, czlowiek go nie widzi ani nie dotyka */}
       <div className="wy-hp" aria-hidden="true">
@@ -931,13 +940,13 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
       {TURNSTILE_SITE_KEY && (
         <div style={{ marginTop: 16 }}>
           <Turnstile siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={onTsToken} onFail={onTsFail} />
-          {tsNotice && <p role="status" style={{ ...errStyle, color: queued ? '#334155' : errStyle.color }}>{queued ? T.errors.turnstileQueued : T.errors.turnstilePending}</p>}
+          {tsNotice && <p role="status" style={{ ...errStyle, color: queued ? '#334155' : errStyle.color }}>{queued ? (gate ? PG.lead.turnstileQueued : T.errors.turnstileQueued) : gate ? PG.lead.turnstilePending : T.errors.turnstilePending}</p>}
           {(tsStuck || tsFailed) && !tsToken && (
             <div ref={fallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
               <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
-              <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{T.lead.altBody}</p>
+              <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{gate ? PG.lead.altBody : T.lead.altBody}</p>
               <ContactFallback placement="wycena_lead_fallback" />
-              <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryTurnstile}>{T.errors.turnstileRetry}</button>
+              <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryTurnstile}>{gate ? PG.lead.turnstileRetry : T.errors.turnstileRetry}</button>
             </div>
           )}
         </div>
@@ -945,20 +954,21 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
 
       {state === 'fail' && (
         <div role="alert" style={{ marginTop: 16 }}>
-          <p style={{ ...errStyle, margin: '0 0 10px' }}>{T.errors.leadFail} <PhoneLink /></p>
+          <p style={{ ...errStyle, margin: '0 0 10px' }}>{gate ? PG.lead.leadFail : T.errors.leadFail} <PhoneLink /></p>
           <ContactFallback placement="wycena_lead_fail" />
         </div>
       )}
 
       <div style={{ marginTop: 20 }}>
         <button type="submit" className="wy-btn" disabled={state === 'sending' || queued}>
-          <Phone size={18} aria-hidden="true" /> {state === 'sending' || queued ? T.lead.submitting : v4Contact ? (v2 ? V2.submit : V4.notice.submit) : T.lead.submit}
+          <Phone size={18} aria-hidden="true" /> {state === 'sending' || queued ? T.lead.submitting : G ? G.submit : v4Contact ? (v2 ? V2.submit : V4.notice.submit) : T.lead.submit}
         </button>
+        {gate && <p style={{ ...hint, margin: '12px 0 0' }}>{PG.lead.underBeforeLink}<a href="/rodo" target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>{PG.lead.linkLabel}</a>{PG.lead.underAfterLink}</p>}
       </div>
 
       {/* Kanał bez formularza i bez zgody RODO po naszej stronie: rozmowę zaczyna klient (dotyk w przeglądarce FB/IG = jedno kliknięcie). */}
       {/* gdy weryfikacja antyspamowa nie działa, te same przyciski są już w żółtym komunikacie wyżej - bez dubla */}
-      {!((tsStuck || tsFailed) && !tsToken) && (
+      {!gate && !((tsStuck || tsFailed) && !tsToken) && (
         <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid #e2e8f0' }}>
           <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 15, color: '#0d2a5c' }}>{T.lead.altTitle}</p>
           <p style={{ ...hint, margin: '0 0 12px' }}>{T.lead.altBody}</p>

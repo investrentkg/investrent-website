@@ -5,6 +5,7 @@ import {
   transactionsText, trendScale, type Band, type V4Criteria, type V4Raw, type V4Trend,
 } from '@/lib/marketCardV4f'
 import { WYCENA_RESULT_V4F_TEXTS as R } from './wycenaResultV4fTexts'
+import { PHONE_GATE_TEXTS as G } from './phoneGateTexts'
 
 // Wynik kalkulatora v4f (makieta v4f, Daniel 11.11.2026). Czysto prezentacyjny: dane i stan filtrow dostarcza MarketCard (jedno zapytanie do API na zmiane filtra).
 // Kolejnosc wg makiety: eyebrow, zdanie-odpowiedz, dwa kafle, wniosek, szczegoly liczb, numer telefonu (slot), trend i zawezanie, skad liczby, zastrzezenie.
@@ -19,6 +20,8 @@ export type V4fProps = {
   ctaSlot: ReactNode; onAgain: () => void
   /** Flaga ANALIZA: numer od razu pod kaflami z przedzialem. */
   ctaFirst?: boolean
+  /** Flaga PHONE_GATE: tylko ceny ofertowe, niczego z transakcji nie renderujemy. */
+  gate?: boolean
   /** Tylko do podgladu/zrzutow i testow: stan poczatkowy rozwiniec. */
   initialOpen?: { details?: boolean; narrow?: boolean; basis?: boolean; changing?: 'rooms' | 'floor' }
 }
@@ -123,27 +126,29 @@ export default function ResultV4f(p: V4fProps) {
   const { tx, offers } = model
   const o = p.v4.offers
   const t = p.v4.transactions
-  const trend = t.status === 'ok' ? t.trend : null
+  const gate = !!p.gate
+  const trend = !gate && t.status === 'ok' ? t.trend : null
   const area = areaText(p.areaM2)
   const narrowedSecondary = !!(p.filters.condition || p.filters.district)
-  const small = (tx.kind === 'ok' && tx.band.small) || (offers?.kind === 'ok' && offers.band.small) || (offers?.kind === 'za_malo' && offers.wider.small)
+  const N = gate ? { ...R.narrow, ...G.narrow } : R.narrow
+  const small = (!gate && tx.kind === 'ok' && tx.band.small) || (offers?.kind === 'ok' && offers.band.small) || (offers?.kind === 'za_malo' && offers.wider.small)
 
   // komunikat w regionie aria-live (jedno miejsce; aktualizacja N po kazdej zmianie)
   let live: string
   const entryLabel = [roomsEntry(p.filters.rooms), floorEntry(p.filters.floor)].filter(Boolean).join(' i ')
-  if (p.busy) live = R.narrow.liveBusy
+  if (p.busy) live = N.liveBusy
   else if (changing) {
     const cur = changing === 'rooms' ? roomsEntry(p.filters.rooms) : floorEntry(p.filters.floor)
     const count = o?.status === 'ok' && o.main ? entriesText(o.main.count) : o ? entriesText(o.requestedCount) : ''
-    live = R.narrow.liveChanging(`${changing === 'rooms' ? 'pokoje' : 'piętro'}${cur ? `: ${cur.toLowerCase()}` : ''}`, count)
+    live = N.liveChanging(`${changing === 'rooms' ? 'pokoje' : 'piętro'}${cur ? `: ${cur.toLowerCase()}` : ''}`, count)
   } else if (offers?.kind === 'za_malo' && o) {
     const dropped = droppedKeys(o.requested, offers.widerCriteria).map(k => `${DROPPED_LABEL[k].toLowerCase()} „${labelOf(k, o.requested)}”`).join(', ')
-    live = R.narrow.liveTooFew(dropped, criteriaPlain(offers.widerCriteria), entriesText(offers.wider.count))
+    live = N.liveTooFew(dropped, criteriaPlain(offers.widerCriteria), entriesText(offers.wider.count))
   } else if (offers?.kind === 'ok' && o?.main) {
     if (narrowedSecondary) {
       const what = [p.filters.condition ? `stan ${CONDITION_CHIPS.find(c => c.value === p.filters.condition)?.label.toLowerCase()}` : null, p.filters.district ? `dzielnica ${p.filters.district}` : null].filter(Boolean).join(', ')
-      live = R.narrow.liveNarrowed(what, fmtZl(offers.band.low).replace(/\s*zł$/, ''), fmtZl(offers.band.high), entriesText(o.main.count), p.baseCount != null ? ` ze ${fmtNum(p.baseCount)}` : '')
-    } else live = entryLabel ? R.narrow.liveEntry(entryLabel, entriesText(o.main.count)) : R.narrow.liveEntryNone(entriesText(o.main.count))
+      live = N.liveNarrowed(what, fmtZl(offers.band.low).replace(/\s*zł$/, ''), fmtZl(offers.band.high), entriesText(o.main.count), p.baseCount != null ? ` ze ${fmtNum(p.baseCount)}` : '')
+    } else live = entryLabel ? N.liveEntry(entryLabel, entriesText(o.main.count)) : N.liveEntryNone(entriesText(o.main.count))
   } else live = o ? R.offers.none(o.requestedCount, o.minSample) : ''
 
   const setF = (next: Partial<FilterState>) => { setChanging(null); p.setFilters(next) }
@@ -154,22 +159,28 @@ export default function ResultV4f(p: V4fProps) {
   return (
     <div className="wy-r4" aria-busy={p.busy}>
       <div className="wy-r4-eyebrow">{R.eyebrow(area, p.city)}</div>
-      {model.answer && <p className="wy-r4-ans">{model.answer}</p>}
+      {!gate && model.answer && <p className="wy-r4-ans">{model.answer}</p>}
 
-      <div className="wy-r4-tiles">
-        <Tile title={R.tx.title}>
+      <div className="wy-r4-tiles" style={gate ? { gridTemplateColumns: '1fr' } : undefined}>
+        {!gate && <Tile title={R.tx.title}>
           {tx.kind === 'ok' ? (<>
             <BandBlock band={tx.band} labelText={R.tx.half} typicalLabel={R.tx.typical} />
             <div className="wy-r4-base">{R.tx.base(transactionsText(tx.band.count), asOfLabel(tx.asOf))}</div>
           </>) : tx.kind === 'za_malo' ? <p className="wy-r4-warn">{R.tx.tooFew(tx.count, 15)}</p> : <p className="wy-r4-warn">{R.tx.none}</p>}
-        </Tile>
+        </Tile>}
         {offers && (offers.kind === 'ok' ? (
-          <Tile title={R.offers.title} wide badge={narrowedSecondary ? R.offers.badgeNarrowed : undefined}>
-            <BandBlock band={offers.band} labelText={`${offers.label} · ${R.offers.half}`} typicalLabel={R.offers.typical} />
-            <div className="wy-r4-base">{R.offers.base(entriesText(offers.band.count))}</div>
+          <Tile title={gate ? G.offers.title : R.offers.title} wide badge={narrowedSecondary ? R.offers.badgeNarrowed : undefined}>
+            {gate ? (<>
+              {(p.filters.rooms || p.filters.floor || narrowedSecondary) && <div className="wy-r4-lab">{offers.label}</div>}
+              <div className="wy-r4-r">{fmtNum(offers.band.low)} – {fmtNum(offers.band.high)}<span>{' '}zł</span></div>
+              <div className="wy-r4-base">{G.offers.base(fmtNum(offers.band.count))}</div>
+            </>) : (<>
+              <BandBlock band={offers.band} labelText={`${offers.label} · ${R.offers.half}`} typicalLabel={R.offers.typical} />
+              <div className="wy-r4-base">{R.offers.base(entriesText(offers.band.count))}</div>
+            </>)}
           </Tile>
         ) : offers.kind === 'za_malo' ? (
-          <Tile title={R.offers.title} low badge={R.offers.badgeTooFew}>
+          <Tile title={gate ? G.offers.title : R.offers.title} low badge={R.offers.badgeTooFew}>
             <p className="wy-r4-warn">{R.offers.tooFew(offers.label, offers.requestedCount, offers.minSample)}</p>
             <div className="wy-r4-lab wy-r4-wider"><b>{R.offers.widerTitle(criteriaPlain(offers.widerCriteria), offers.dropped.length ? R.offers.widerNoteDropped(offers.dropped.map(k => DROPPED_GEN[k])) : '')}</b></div>
             <div className="wy-r4-r small muted">{fmtNum(offers.wider.low)} – {fmtNum(offers.wider.high)}<span>{' '}zł</span></div>
@@ -177,26 +188,26 @@ export default function ResultV4f(p: V4fProps) {
             <div className="wy-r4-base">{R.offers.base(entriesText(offers.wider.count))}</div>
           </Tile>
         ) : (
-          <Tile title={R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
+          <Tile title={gate ? G.offers.title : R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
         ))}
       </div>
-      {p.ctaFirst && p.ctaSlot}
-      <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>
+      {(p.ctaFirst || gate) && p.ctaSlot}
+      {!gate && <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>}
       {small && <p className="wy-r4-note">{R.rounding}</p>}
 
-      {(t.status === 'ok' || offers?.kind === 'ok') && (
+      {((!gate && t.status === 'ok') || offers?.kind === 'ok') && (
         <Accordion id={`${uid}-det`} title={openDetails ? R.details.titleOpen : R.details.title} open={openDetails} onToggle={() => setOpenDetails(v => !v)}>
           <div className="wy-r4-cols">
-            {t.status === 'ok' && <div><b>{R.details.tx}</b><br />{R.details.line(fmtZl(t.median), fmtZl(t.p25 ?? 0), fmtZl(t.p75 ?? 0))}</div>}
+            {!gate && t.status === 'ok' && <div><b>{R.details.tx}</b><br />{R.details.line(fmtZl(t.median), fmtZl(t.p25 ?? 0), fmtZl(t.p75 ?? 0))}</div>}
             {offers?.kind === 'ok' && o?.main && o.main.p25 != null && o.main.p75 != null && o.main.median != null && <div><b>{R.details.offers} ({offers.label.replace(/^Dla:? /, 'dla ')})</b><br />{R.details.line(fmtZl(o.main.median), fmtZl(o.main.p25), fmtZl(o.main.p75))}</div>}
           </div>
-          <p className="wy-r4-muted">{R.details.glossary}</p>
+          <p className="wy-r4-muted">{gate ? G.offers.glossary : R.details.glossary}</p>
         </Accordion>
       )}
 
-      {!p.ctaFirst && p.ctaSlot}
+      {!p.ctaFirst && !gate && p.ctaSlot}
 
-      <Accordion id={`${uid}-nar`} title={R.narrow.accTitle} open={openNarrow} onToggle={() => setOpenNarrow(v => !v)}>
+      <Accordion id={`${uid}-nar`} title={N.accTitle} open={openNarrow} onToggle={() => setOpenNarrow(v => !v)}>
         {trend?.status === 'ok' ? (
           <div className="wy-r4-blk">
             <h3>{R.trend.title}</h3>
@@ -209,26 +220,26 @@ export default function ResultV4f(p: V4fProps) {
         ) : null}
 
         <div className="wy-r4-narrow">
-          <h2>{R.narrow.title}</h2>
-          <p className="wy-r4-sub">{entryLabel ? R.narrow.sub : R.narrow.subNone}</p>
+          <h2>{N.title}</h2>
+          <p className="wy-r4-sub">{entryLabel ? N.sub : N.subNone}</p>
           <div className="wy-r4-row">
-            <Chip disclosure expanded={changing === 'rooms'} label={`${R.narrow.rooms}: ${roomsEntry(p.filters.rooms)?.replace(/ (pokój|pokoje|pokoi)$/, '') ?? R.narrow.unknown}`} onClick={() => setChanging(c => (c === 'rooms' ? null : 'rooms'))} />
-            <Chip disclosure expanded={changing === 'floor'} label={`${R.narrow.floor}: ${floorEntry(p.filters.floor)?.replace(/^piętro /, '') ?? R.narrow.unknown}`} onClick={() => setChanging(c => (c === 'floor' ? null : 'floor'))} />
+            <Chip disclosure expanded={changing === 'rooms'} label={`${N.rooms}: ${roomsEntry(p.filters.rooms)?.replace(/ (pokój|pokoje|pokoi)$/, '') ?? N.unknown}`} onClick={() => setChanging(c => (c === 'rooms' ? null : 'rooms'))} />
+            <Chip disclosure expanded={changing === 'floor'} label={`${N.floor}: ${floorEntry(p.filters.floor)?.replace(/^piętro /, '') ?? N.unknown}`} onClick={() => setChanging(c => (c === 'floor' ? null : 'floor'))} />
           </div>
           {changing === 'rooms' && (
-            <div className="wy-r4-grp" role="group" aria-label={R.narrow.rooms}><div className="wy-r4-row">
-              {R.narrow.roomsOptions.map(opt => <Chip key={opt.l} label={opt.l} pressed={(p.filters.rooms ?? '') === opt.v} onClick={() => setF({ rooms: opt.v || null })} />)}
+            <div className="wy-r4-grp" role="group" aria-label={N.rooms}><div className="wy-r4-row">
+              {N.roomsOptions.map(opt => <Chip key={opt.l} label={opt.l} pressed={(p.filters.rooms ?? '') === opt.v} onClick={() => setF({ rooms: opt.v || null })} />)}
             </div></div>
           )}
           {changing === 'floor' && (
-            <div className="wy-r4-grp" role="group" aria-label={R.narrow.floor}><div className="wy-r4-row">
-              {R.narrow.floorOptions.map(opt => <Chip key={opt.l} label={opt.l} pressed={(p.filters.floor ?? '') === opt.v} onClick={() => setF({ floor: opt.v || null })} />)}
+            <div className="wy-r4-grp" role="group" aria-label={N.floor}><div className="wy-r4-row">
+              {N.floorOptions.map(opt => <Chip key={opt.l} label={opt.l} pressed={(p.filters.floor ?? '') === opt.v} onClick={() => setF({ floor: opt.v || null })} />)}
             </div></div>
           )}
           <div className="wy-r4-grp" role="group" aria-labelledby={`${uid}-cond`}>
-            <b id={`${uid}-cond`}>{R.narrow.condition} <i>{R.narrow.conditionNote}</i></b>
+            <b id={`${uid}-cond`}>{N.condition} <i>{N.conditionNote}</i></b>
             <div className="wy-r4-row">
-              <Chip label={R.narrow.conditionAny} pressed={!p.filters.condition} onClick={() => setF({ condition: null })} />
+              <Chip label={N.conditionAny} pressed={!p.filters.condition} onClick={() => setF({ condition: null })} />
               {CONDITION_CHIPS.map(c => {
                 const skipped = skippedKeys.includes('condition') && o?.requested.condition === c.value
                 return <Chip key={c.value} label={c.label} pressed={p.filters.condition === c.value} skipped={skipped} onClick={() => setF({ condition: c.value })} />
@@ -237,9 +248,9 @@ export default function ResultV4f(p: V4fProps) {
           </div>
           {p.districts.length > 0 && (
             <div className="wy-r4-grp" role="group" aria-labelledby={`${uid}-dist`}>
-              <b id={`${uid}-dist`}>{R.narrow.district} <i>{R.narrow.districtNote}</i></b>
+              <b id={`${uid}-dist`}>{N.district} <i>{N.districtNote}</i></b>
               <div className="wy-r4-row">
-                <Chip label={R.narrow.districtAny} pressed={!p.filters.district} onClick={() => setF({ district: null })} />
+                <Chip label={N.districtAny} pressed={!p.filters.district} onClick={() => setF({ district: null })} />
                 {p.districts.map(d => {
                   const skipped = skippedKeys.includes('district') && o?.requested.district === d
                   return <Chip key={d} label={d} pressed={p.filters.district === d} skipped={skipped} onClick={() => setF({ district: d })} />
@@ -249,7 +260,7 @@ export default function ResultV4f(p: V4fProps) {
           )}
           <div className="wy-r4-live" aria-live="polite" role="status">
             {live}
-            {!p.busy && narrowedSecondary && <button type="button" className="wy-r4-link" onClick={offers?.kind === 'za_malo' ? clearAll : clearSecondary}>{offers?.kind === 'za_malo' ? R.narrow.clearAll : R.narrow.clearSecondary}</button>}
+            {!p.busy && narrowedSecondary && <button type="button" className="wy-r4-link" onClick={offers?.kind === 'za_malo' ? clearAll : clearSecondary}>{offers?.kind === 'za_malo' ? N.clearAll : N.clearSecondary}</button>}
           </div>
         </div>
       </Accordion>
