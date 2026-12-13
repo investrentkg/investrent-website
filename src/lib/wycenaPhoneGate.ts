@@ -10,7 +10,7 @@ export type GateSales = 'ok' | 'few' | 'unknown'
 export function gateSales(view: MarketCardView | null, areaM2: number | null, city: string): GateSales | null {
   if (!view) return null
   if (!isKolobrzeg(city) || view.kind === 'none') return 'unknown'
-  if (view.transactionsGate) return view.transactionsGate === 'jest' ? 'ok' : 'few'
+  if (view.transactionsGate) return view.transactionsGate === 'jest' ? 'ok' : view.transactionsGate === 'za_malo' ? 'few' : 'unknown'
   if (view.kind !== 'card' || !areaM2 || !(areaM2 > 0)) return 'unknown'
   if (view.v4) {
     if (view.v4.transactions.status === 'za_malo') return 'few'

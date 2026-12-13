@@ -19,8 +19,8 @@ export type OffersView = {
   condition?: CardCondition; conditionCount?: number; countAllStandards?: number; smallSample: boolean
 }
 export type TransactionsView = { count: number; median: number; p25: number | null; p75: number | null; asOf: string; note: string }
-/** Gdy serwer nie wysyła danych transakcyjnych do przeglądarki, mówi tylko, czy doradca ma co podać: 'jest' albo 'za_malo'. */
-export type TransactionsGate = 'jest' | 'za_malo'
+/** Gdy serwer nie wysyła danych transakcyjnych do przeglądarki, mówi tylko, czy doradca ma co podać: 'jest', 'za_malo' (wiadomo, że transakcji jest za mało) albo 'nieznane' (serwer nie wie). */
+export type TransactionsGate = 'jest' | 'za_malo' | 'nieznane'
 export type MarketCardView =
   | { kind: 'none' }                                    // blad / flaga CRM off / odpowiedz niespojna: bez karty i bez komunikatu
   | { kind: 'nodata'; transactionsGate?: TransactionsGate } // API odpowiedzialo, ale obie sekcje bez wystarczajacych danych: uczciwy komunikat, bez karty
@@ -56,7 +56,7 @@ export function interpretMarketCard(status: number, body: unknown): MarketCardVi
     }
   }
   const g = b.transactions_gate
-  const gate = g && g.hidden === true && (g.status === 'jest' || g.status === 'za_malo') ? { transactionsGate: g.status as TransactionsGate } : {}
+  const gate = g && g.hidden === true && (g.status === 'jest' || g.status === 'za_malo' || g.status === 'nieznane') ? { transactionsGate: g.status as TransactionsGate } : {}
   const v4 = parseV4Raw(b.v4) // pole v4: tylko gdy backend ma wlaczona flage PUBLIC_MARKET_CARD_V4_ENABLED; brak/niespojne = dotychczasowa karta
   // przy ukrytych transakcjach ceny ofert z v4 wystarczaja, zeby pokazac karte
   if (!offers && !transactions && !(gate.transactionsGate && v4?.offers)) return { kind: 'nodata', ...gate }

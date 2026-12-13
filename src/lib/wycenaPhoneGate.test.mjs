@@ -26,6 +26,7 @@ test('wariant karty: obietnica przedziału tylko dla Kołobrzegu z co najmniej 1
   assert.equal(gateSales({ kind: 'nodata' }, 45, 'Kołobrzeg'), 'unknown')
   assert.equal(gateSales({ kind: 'nodata', transactionsGate: 'jest' }, 45, 'Kołobrzeg'), 'ok')
   assert.equal(gateSales({ kind: 'nodata', transactionsGate: 'za_malo' }, 45, 'Kołobrzeg'), 'few')
+  assert.equal(gateSales({ kind: 'nodata', transactionsGate: 'nieznane' }, 45, 'Kołobrzeg'), 'unknown', 'serwer nie wie: nie twierdzimy, że danych jest za mało')
   assert.equal(gateSales({ kind: 'nodata', transactionsGate: 'jest' }, 45, 'Ustronie Morskie'), 'unknown')
   const v4 = (status) => ({ ...card(null), v4: { offers: null, transactions: { status } } })
   assert.equal(gateSales(v4('za_malo'), 45, 'Kołobrzeg'), 'few')
@@ -80,6 +81,8 @@ test('odpowiedź serwera z ukrytymi transakcjami: pole transactions_gate trafia 
   const view = interpretMarketCard(200, { ...hidden, offers, transactions_gate: { hidden: true, status: 'za_malo' } })
   assert.equal(view.kind, 'card')
   assert.equal(view.transactionsGate, 'za_malo')
+  const unknown = interpretMarketCard(200, { ...hidden, offers, transactions_gate: { hidden: true, status: 'nieznane' } })
+  assert.equal(unknown.transactionsGate, 'nieznane')
 })
 
 // Treść wersji jest zamrożona: nie poprawiaj tych napisów w miejscu. Nowy tekst = nowy klucz w PHONE_GATE_SCREENS i nowy numer wersji.
