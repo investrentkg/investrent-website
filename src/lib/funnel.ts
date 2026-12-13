@@ -1,8 +1,8 @@
 // Licznik lejka kalkulatora /wycena (CRM #1066: POST /api/public/valuation/funnel-step). Fire-and-forget, bez cookies, bez danych osobowych.
-// Wylaczony domyslnie (NEXT_PUBLIC_WYCENA_FUNNEL=on wlaczamy po migracji i fladze CRM). Kroki: entry, start, valuation, consent_screen, submit, reject (z kodem).
+// Wylaczony domyslnie (NEXT_PUBLIC_WYCENA_FUNNEL=on wlaczamy po migracji i fladze CRM). Kroki: entry, start, valuation, consent_screen, submit, reject (z kodem), form_visible, turnstile_blocked.
 import { FUNNEL_ON, WYCENA_FUNNEL_DEVICE_ON } from './wycenaFlags.ts'
 
-export type FunnelStep = 'entry' | 'start' | 'valuation' | 'consent_screen' | 'submit' | 'reject' | 'landing_view' | 'contact_click'
+export type FunnelStep = 'entry' | 'start' | 'valuation' | 'consent_screen' | 'submit' | 'reject' | 'landing_view' | 'contact_click' | 'form_visible' | 'turnstile_blocked'
 
 /** Strony, na ktorych klikniecie tel/WhatsApp liczymy jako contact_click: kalkulator /wycena i landing reklam /sprzedaj-z-investrent. */
 export function isContactClickPath(pathname: string | null | undefined): boolean {
@@ -57,4 +57,25 @@ export function sendFunnelStep(step: FunnelStep, extra: { variant?: string; reas
     }
   } catch { /* licznik nigdy nie psuje formularza */ }
   return false
+}
+/**
+ * Kroki PRZED wynikiem (CRM #4328; serwer przyjmuje je tylko przy FUNNEL_PRE_RESULT_STEPS_ENABLED): kazdy najwyzej raz na zamontowanie kalkulatora.
+ * form_visible = przycisk wyceny formularza pojawil sie na ekranie. turnstile_blocked = weryfikacja antyspamowa padla ('blocked') albo
+ * nie dala tokenu w limicie po kliknieciu ('timeout').
+ */
+export function createPreResultSteps(send: typeof sendFunnelStep = sendFunnelStep) {
+  let seen = false
+  let blocked = false
+  return {
+    formVisible(extra: { variant?: string } = {}): boolean {
+      if (seen) return false
+      seen = true
+      return send('form_visible', extra)
+    },
+    turnstileBlocked(reason: 'blocked' | 'timeout', extra: { variant?: string } = {}): boolean {
+      if (blocked) return false
+      blocked = true
+      return send('turnstile_blocked', { ...extra, reason })
+    },
+  }
 }

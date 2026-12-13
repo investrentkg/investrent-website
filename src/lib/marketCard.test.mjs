@@ -232,6 +232,7 @@ test('mala proba transakcji: granica 7 (ostrzezenie) / 8 (brak), n=0 bez ostrzez
     .replace("'@/lib/marketCard'", `'${here('./marketCard.ts')}'`)
     .replace("'@/lib/marketCardV4'", `'${here('./marketCardV4.ts')}'`)
     .replace("'@/lib/wycenaFlags'", `'${here('./wycenaFlags.ts')}'`)
+    .replace("'@/lib/wycenaPricesShown'", `'${here('./wycenaPricesShown.ts')}'`)
     .replace("'@/lib/valuation'", `'${here('./valuation.ts')}'`)
     .replace("'@/lib/useMarketCard'", `'file:///${hookFile.replace(/\\/g, '/')}'`)
     .replace("'./marketCardTexts'", `'${here('../app/(pl)/wycena/marketCardTexts.ts')}'`)

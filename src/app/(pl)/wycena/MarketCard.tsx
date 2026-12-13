@@ -7,6 +7,7 @@ import {
 } from '@/lib/marketCard'
 import { useMarketCard } from '@/lib/useMarketCard'
 import { summarizeMarketCardV4 } from '@/lib/marketCardV4'
+import { marketCardShowsPrices } from '@/lib/wycenaPricesShown'
 import { WYCENA_LAYOUT_V4_ACTIVE } from '@/lib/wycenaFlags'
 import { MARKET_CARD_TEXTS as M } from './marketCardTexts'
 import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
@@ -166,18 +167,20 @@ function V2MarketCard({ view, areaM2, condition, setCondition, busy }: { view: N
 }
 
 /** Wynik v4f (flaga NEXT_PUBLIC_WYCENA_RESULT_V4F): miasto i dzielnice z formularza, numer telefonu (slot) i „Wyceń inną” z rodzica. */
-export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; onAgain: () => void }
+export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: React.ReactNode; ctaFirst?: boolean; onAgain: () => void }
 
-export default function MarketCard({ token, areaM2 = null, onKind, v2 = false, filters, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; v2?: boolean; filters?: MarketCardFilters; v4f?: V4fOptions }) {
+export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, initialCondition = null, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; initialCondition?: CardCondition | null; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
-  const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: null })
+  const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms as MarketCardFilters['rooms'] } : {}), ...(local.floor ? { floor_group: local.floor as MarketCardFilters['floor_group'] } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
-  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters)
+  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters, initialCondition)
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])
+  const showsPrices = marketCardShowsPrices(view, areaM2, !!v4f)
+  useEffect(() => { onPrices?.(showsPrices) }, [showsPrices, onPrices])
   // punkt odniesienia „96 ze 188”: liczba wpisow dla samych filtrow z wejscia (bez stanu i dzielnicy)
   const [baseCount, setBaseCount] = useState<number | null>(null)
   useEffect(() => {
@@ -193,7 +196,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, v2 = false, f
         if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
         setLocal(cur => ({ rooms: 'rooms' in next ? next.rooms ?? null : cur.rooms, floor: 'floor' in next ? next.floor ?? null : cur.floor, district: 'district' in next ? next.district ?? null : cur.district }))
       }}
-      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} onAgain={v4f.onAgain} />
+      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} />
   }
   if (!view) return <p style={hintStyle} role="status">{WYCENA_LAYOUT_V4_ACTIVE ? V4.loading : M.loading}</p>
   if (view.kind === 'nodata' && WYCENA_LAYOUT_V4_ACTIVE) return null

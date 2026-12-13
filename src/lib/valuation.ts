@@ -8,6 +8,7 @@
 
 import { CALCULATOR_CONFIG, canonicalCity, canonicalDistrict, isHomeCity, isRestrictedDistrict } from './localities.ts'
 import { isEmptyAttribution, type Attribution } from './attribution.ts'
+import { deviceFromWidth } from './funnel.ts'
 
 export const ESTIMATE_TIMEOUT_MS = 45000 // wycena uruchamia silnik AI - dluzej niz zwykly lead
 // Numer biura - ta sama wartosc co LEAD_FALLBACK_PHONE (leadSubmit.ts).
@@ -51,7 +52,7 @@ export type EstimatePayload = {
   area_m2: number
   rooms?: number
   floor?: number
-  condition?: Condition
+  condition?: 'do_remontu' | 'dobry' | 'po_remoncie' | 'stan_deweloperski' // slownik backendu (zod): deweloperski -> stan_deweloperski
   website: string // honeypot - w UI zawsze puste (pole ukryte), wypelnia je tylko bot
   turnstile_token?: string
   attribution?: Attribution // opcjonalne; tylko gdy sa parametry kampanii (PR-1 backendu)
@@ -136,7 +137,7 @@ export function buildPayload(v: FormValues, honeypot = '', turnstileToken?: stri
   if (dist && dist !== CALCULATOR_CONFIG.otherDistrict) p.district = dist
   if (fieldApplies(v.property_type, 'rooms') && v.rooms.trim()) p.rooms = parseNum(v.rooms)
   if (fieldApplies(v.property_type, 'floor') && v.floor.trim()) p.floor = parseNum(v.floor)
-  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition
+  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition === 'deweloperski' ? 'stan_deweloperski' : v.condition
   return p
 }
 
@@ -376,6 +377,8 @@ export type ValuationEvent =
   | 'wycena_cta_click' | 'wycena_sticky_shown' | 'wycena_lead_submit_queued'
   // 12.11.2026: blad widgetu Turnstile (kazda proba) i przelaczenie na tryb "sam numer" (reason: turnstile | disabled) - odsetek po starcie reklam
   | 'wycena_turnstile_error' | 'wycena_sam_numer'
+  // 11.12.2026 (flaga WYCENA_AUTOSUBMIT_ON_TOKEN): ekran 1 - klik przed tokenem (pending), wysylka po tokenie (resumed), limit czasu (timeout), blad widgetu bez wylaczania kalkulatora (fail)
+  | 'wycena_s1_ts_pending' | 'wycena_s1_ts_resumed' | 'wycena_s1_ts_timeout' | 'wycena_s1_ts_fail'
 
 // Co zrobic po bledzie widgetu Turnstile: kolejne ponowienie (reset+execute) albo tryb "sam numer". retries = ile ponowien juz wykonano.
 export const TS_ERROR_MAX_RETRIES = 2
@@ -420,8 +423,11 @@ export function leadBlockReason(i: { phoneValid: boolean; consent: boolean; need
 
 export function trackValuation(event: ValuationEvent, params: Record<string, string> = {}): void {
   try {
-    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void }) : undefined
-    if (w && typeof w.gtag === 'function') w.gtag('event', event, params)
+    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void; innerWidth?: number }) : undefined
+    if (w && typeof w.gtag === 'function') {
+      const device = deviceFromWidth(w.innerWidth) // klasa urzadzenia z szerokosci okna (bez user-agenta)
+      w.gtag('event', event, device ? { ...params, urzadzenie: device } : params)
+    }
   } catch {
     // analityka nigdy nie moze zepsuc formularza
   }

@@ -1212,3 +1212,10 @@ h1.m3-h1 > span::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
   .wy-r4-ans { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .wy-r4 * { transition: none !important; } }
+
+/* /wycena, telefon, ekran startowy przy otwartym banerze cookies (ConsentManager ustawia --consent-h w style html): przycisk wyceny jest przypiety
+   nad banerem (fixed, bo html/body maja overflow-x:hidden i sticky nie dziala). Po wyborze w banerze wraca na swoje miejsce.
+   Tylko wariant z polami pokoi/pietra (w wariancie 2-polowym przycisk i tak jest nad banerem) i ekrany od 740 px (nizej zaslanialby Miejscowosc). */
+@media (max-width: 767px) and (min-height: 740px) {
+  html[style*="--consent-h"] .wy-s1:has(.wy-s1-fields fieldset) .wy-s1-submit > button[type="submit"] { position: fixed; left: 16px; right: 16px; width: auto; bottom: calc(var(--consent-h) + 8px); z-index: 9991; box-shadow: 0 4px 16px rgba(13,42,92,.35); }
+}

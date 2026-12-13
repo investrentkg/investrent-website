@@ -1,6 +1,7 @@
 "use client"
 import { useState } from 'react'
 import { submitLead } from '@/lib/api'
+import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
 import PrivacyNote from '@/components/PrivacyNote'
 import SuccessBadge from '@/components/SuccessBadge'
 
@@ -53,7 +54,7 @@ export default function CallbackStrip() {
                 <button type="submit" disabled={status === 'loading'}>
                   {status === 'loading' ? '…' : 'Zostaw numer, oddzwonimy!'}
                 </button>
-                {status === 'error' && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c', fontSize: 13, margin: 0 }}>Nie udało się wysłać. Sprawdź numer telefonu i spróbuj ponownie.</p>}
+                {status === 'error' && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c', fontSize: 13, margin: 0 }}>{LEAD_ERROR_MESSAGE}</p>}
                 <span className="m3-wa">lub napisz na <a href="https://wa.me/48731554341" target="_blank" rel="noopener noreferrer">WhatsApp</a></span>
                 <PrivacyNote color="#5a6680" size={11} style={{ flexBasis: '100%', textAlign: 'left' }} />
               </>

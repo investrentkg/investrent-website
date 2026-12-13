@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Phone, Mail, Clock, MapPin, Send, MessageSquare } from 'lucide-react'
 import { submitLead } from '@/lib/api'
+import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
 import { formatPhoneDisplay } from '@/lib/phone'
 import SuccessBadge from '@/components/SuccessBadge'
 import MapEmbed from '@/components/ConsentEmbed'
@@ -159,7 +160,7 @@ export default function Contact({ office }: { office: Office | null }) {
                   <p className="text-red-500 text-[12px] text-center">{validationError}</p>
                 )}
                 {status === 'error' && (
-                  <p className="text-red-500 text-[12px] text-center">Błąd wysyłania. Spróbuj ponownie lub zadzwoń.</p>
+                  <p role="alert" className="text-red-500 text-[12px] text-center">{LEAD_ERROR_MESSAGE}</p>
                 )}
                 <PrivacyNote color="#5a6680" size={11} style={{ marginTop: 4 }} />
               </form>

@@ -5,7 +5,7 @@ export const WYCENA_SCREEN1_V4_TEXTS = {
   rooms: { label: 'Pokoje', optional: '(opcjonalnie)', group: 'Liczba pokoi' },
   floor: { label: 'Piętro', optional: '(opcjonalnie)', group: 'Piętro' },
   unknownSelected: 'Nie wiem',
-  hint: 'Pokoje i piętro zawężają tylko ceny ofertowe.',
+  hint: 'Dzielnica, stan, pokoje i piętro zawężają tylko ceny ofertowe.',
   submit: 'Pokaż ceny w mojej okolicy',
   noPhone: 'Wynik zobaczysz od razu, bez podawania numeru telefonu.',
   fine: 'Wynik jest orientacyjny, nie jest operatem szacunkowym rzeczoznawcy majątkowego ani wiążącą ofertą ceny.',

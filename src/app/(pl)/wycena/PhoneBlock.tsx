@@ -35,7 +35,7 @@ const iab = () => (typeof navigator === 'undefined' ? 'other' : inAppBrowserClas
 const hintStyle: React.CSSProperties = { fontSize: 13, color: '#475569', marginTop: 4 }
 const errStyle: React.CSSProperties = { fontSize: 13, color: '#b91c1c', marginTop: 4, fontWeight: 600 }
 
-export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: { outcome: EstimateOutcome; values: FormValues; onDone?: () => void; funnelVariant?: string }) {
+export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: { outcome: EstimateOutcome; values: FormValues; onDone?: (counted: boolean) => void; funnelVariant?: string }) {
   const [phone, setPhone] = useState('')
   const [errs, setErrs] = useState<{ phone?: string; consent?: string }>({})
   // flaga NEXT_PUBLIC_WYCENA_MARKET_CARD (aktywna tylko z gotowym tekstem zgody): karta rynku + okno kontaktu + checkbox zgody
@@ -50,6 +50,8 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
   const [tsStuck, setTsStuck] = useState(false)
   const [queued, setQueued] = useState(false)
   const inFlight = useRef(false)
+  const counted = useRef(true) // false = ponowne wyslanie tego samego numeru: nie liczymy go drugi raz
+  const tokenWaiter = useRef<((t: string) => void) | null>(null)
   const metaConsent = useMetaConsentReceipt()
   const mode = outcome.kind
   const token = 'valuationToken' in outcome && outcome.valuationToken ? outcome.valuationToken : null
@@ -61,7 +63,21 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
   }, [tsToken, tsReset])
   useEffect(() => { if (queued && (tsStuck || tsFailed)) setQueued(false) }, [queued, tsStuck, tsFailed])
   useEffect(() => { if (queued && tsToken) void attempt() }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (state === 'ok') onDone?.() }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz. Po TS_STUCK_MS wysylamy bez tokenu -
+  // backend taki zapis odrzuca (wycena_lp wymaga Turnstile), formularz pokazuje blad i mozna ponowic. Bez anulowania po
+  // odmontowaniu: numer zostal juz wyslany przez uzytkownika, zgloszenie ma dojsc.
+  function freshToken(): Promise<string | null> {
+    if (!TURNSTILE_SITE_KEY) return Promise.resolve(null)
+    return new Promise(resolve => {
+      const done = (t: string | null) => { clearTimeout(timer); tokenWaiter.current = null; resolve(t) }
+      const timer = setTimeout(() => done(null), TS_STUCK_MS)
+      tokenWaiter.current = done
+      setTsToken(null)
+      setTsReset(n => n + 1)
+    })
+  }
 
   async function attempt() {
     if (inFlight.current) return
@@ -97,14 +113,14 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
       const r = await sendPhoneRequest(
         { phone, valuationToken: token, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION, values, outcome, utm, turnstileToken: tsToken, honeypot: hp, contactWindow: mc && win ? win : null, metaTracking },
         {
-          callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL,
-          submitLeadFallback: async () => {
-            const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: tsToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
-            return res.ok ? { ok: true, metaCapi: res.metaCapi } : { ok: false, reason: res.reason }
+          callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL, freshToken,
+          submitLeadFallback: async fallbackToken => {
+            const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: fallbackToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
+            return res.ok ? { ok: true, metaCapi: res.metaCapi, repeat: res.repeat } : { ok: false, reason: res.reason }
           },
         },
       )
-      if (r.ok) { setState('ok'); trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) }
+      if (r.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }) }
     } catch {
       setState('fail')
@@ -167,7 +183,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
       {metaConsent.widget}
       {TURNSTILE_SITE_KEY && (
         <div style={{ marginTop: 12 }}>
-          <Turnstile siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) { setTsFailed(false); setTsStuck(false) } }} onFail={() => setTsFailed(true)} />
+          <Turnstile siteKey={TURNSTILE_SITE_KEY} resetKey={tsReset} onToken={t => { setTsToken(t); if (t) { setTsFailed(false); setTsStuck(false); tokenWaiter.current?.(t) } }} onFail={() => setTsFailed(true)} />
           {queued && <p role="status" style={{ ...hintStyle, color: '#334155' }}>{T.errors.turnstileQueued}</p>}
           {stuck && (
             <div role="alert" style={{ marginTop: 10, padding: '10px 12px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
