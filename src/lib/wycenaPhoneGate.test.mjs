@@ -123,16 +123,17 @@ test('wersja wycena-2026-12-13-v1: pełna treść ekranu przypisana na stałe', 
   })
 })
 
-test('„Więcej” i błędy przy bramce: forma „Państwo”, bez dowodu zgody i bez pola imienia', () => {
+test('„Więcej” i błędy przy bramce: forma „Państwo”, formularz pod cenami bez imienia, pozostałe formularze opisane osobno', () => {
   const more = G.how.more.join(' ')
-  assert.doesNotMatch(more, /dowód (Twojej )?zgody|wersja zgody|imię i numer|Twoj|Twoi|Ciebie/)
-  assert.match(more, /Nie pytamy o imię\./)
+  assert.doesNotMatch(more, /Twoj|Twoi|Ciebie/)
+  assert.match(more, /formularzu pod cenami z ogłoszeń.*W tym formularzu nie pytamy o imię\./)
+  assert.match(more, /W pozostałych formularzach kalkulatora.*imię.*dowód zgody na telefon/)
   const errors = Object.values(G.errors).map(v => (typeof v === 'function' ? v('godzinę') : v)).join(' ')
   assert.doesNotMatch(errors + G.again + G.narrow.clearSecondary + G.narrow.clearAll, /Twoj|Spróbuj|Zostaw |zadzwoń:|Wyczyść|Wyceń/)
   const client = read('../app/(pl)/wycena/WycenaClient.tsx')
   assert.match(client, /\(GATE_ON \? PG\.how\.more : T\.how\.body\.slice\(1\)\)\.map/)
   assert.match(client, /offersShown \? PG\.lead\.title : PG\.lead\.titleNoOffers/)
-  assert.match(client, /gateOffers \? PG\.headline\(isKolobrzeg\(submittedValues\.city\)\) : PG\.headlineNoOffers/)
+  assert.match(client, /gateSalesState && !gateOffers \? PG\.headlineNoOffers : PG\.headline\(isKolobrzeg\(submittedValues\.city\)\)/)
 })
 
 test('widok przy bramce: nic z transakcji nie jest renderowane, pole zaznaczenia i blok kontaktu znikają', () => {

@@ -358,7 +358,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
       <div className="container" style={{ maxWidth: 860 }}>
         <Breadcrumb light={true} crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Wycena nieruchomości' }]} />
         <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 'clamp(26px, 5vw, 38px)', color: 'white', letterSpacing: '-1px', lineHeight: 1.15, marginBottom: 14 }}>
-          {available ? (GATE_ON && phase === 'after' && outcome?.kind === 'range' ? (gateOffers ? PG.headline(isKolobrzeg(submittedValues.city)) : PG.headlineNoOffers) : v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
+          {available ? (GATE_ON && phase === 'after' && outcome?.kind === 'range' ? (gateSalesState && !gateOffers ? PG.headlineNoOffers : PG.headline(isKolobrzeg(submittedValues.city))) : v2Active && phase === 'after' && outcome?.kind === 'range' ? V2.resultH1 : cardKind === 'v4f' && phase === 'after' && outcome?.kind === 'range' ? R4.h1 : T.h1) : T.h1Off}
         </h1>
         <p className={available ? 'wy-intro-full' : undefined} style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, lineHeight: 1.7, maxWidth: 620, margin: 0 }}>{available ? (GATE_ON ? PG.screen1.intro : T.intro) : T.introOff}</p>
         {available && <p className="wy-intro-short" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.55, maxWidth: 620, margin: 0 }}>{GATE_ON ? PG.screen1.introShort : PHONE_BLOCK_TEXTS.mobileIntroShort}</p>}
@@ -454,7 +454,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
                   <div ref={s1FallbackRef} role="alert" style={{ marginTop: 12, padding: '12px 14px', border: '1px solid #fcd34d', background: '#fffbeb', borderRadius: 12 }}>
                     <p style={{ margin: '0 0 6px', fontSize: 14, color: '#92400e', fontWeight: 600 }}>{T.errors.turnstileStuck}</p>
                     <p style={{ margin: '0 0 10px', fontSize: 14, color: '#475569' }}>{GATE_ON ? PG.lead.altBody : T.lead.altBody}</p>
-                    <ContactFallback placement="wycena_s1_fallback" />
+                    <ContactFallback placement="wycena_s1_fallback" formal={GATE_ON} />
                     <button type="button" className="wy-linkbtn" style={{ marginTop: 6 }} onClick={retryS1Turnstile}>{GATE_ON ? PG.lead.turnstileRetry : T.errors.turnstileRetry}</button>
                   </div>
                 )}
