@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import SuccessBadge from '@/components/SuccessBadge'
 import { submitLead } from '@/lib/api'
+import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
 import { CALCULATOR_CONFIG } from '@/lib/localities'
 import PrivacyNote from '@/components/PrivacyNote'
 
@@ -90,7 +91,7 @@ export default function HeroSearch() {
               <button type="submit" className="m3-search-btn" disabled={!sellPhone.trim() || status === 'loading'}>
                 {status === 'loading' ? 'Wysyłanie…' : 'Chcę bezpłatną wycenę'}
               </button>
-              {status === 'error' && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, width: '100%', margin: '0 6px' }}>Błąd — spróbuj ponownie</p>}
+              {status === 'error' && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, width: '100%', margin: '0 6px' }}>{LEAD_ERROR_MESSAGE}</p>}
               <PrivacyNote color="#5a6680" size={11} style={{ textAlign: 'left', width: '100%', margin: '2px 6px 0' }} />
             </>
           )}

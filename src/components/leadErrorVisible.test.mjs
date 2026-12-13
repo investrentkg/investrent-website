@@ -12,6 +12,7 @@ for (const [file, state] of [
   ['ChatWidget.tsx', 'status'],
   ['Contact.tsx', 'status'],
   ['CallbackStrip.tsx', 'status'],
+  ['HeroSearch.tsx', 'status'],
 ]) {
   test(`${file}: blad wysylki pokazuje LEAD_ERROR_MESSAGE jako alert`, () => {
     const src = read(`./${file}`)
