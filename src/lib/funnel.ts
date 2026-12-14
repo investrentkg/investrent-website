@@ -59,6 +59,36 @@ export function sendFunnelStep(step: FunnelStep, extra: { variant?: string; reas
   return false
 }
 /**
+ * Wysylka numeru z kalkulatora (14.12.2026): bez zgody na statystyki GA nie widzi klikniec ani porazek, wiec liczymy je anonimowo.
+ * Idzie istniejacym krokiem contact_click z powodem send_*: tylko stale kody (serwer ma te sama liste), bez numeru i tresci formularza.
+ */
+export type LeadSendReason = 'send_click' | 'send_queued'
+  | 'send_blocked.name' | 'send_blocked.phone' | 'send_blocked.consent' | 'send_blocked.ts_failed'
+  | 'send_failed.ts_failed' | 'send_failed.timeout' | 'send_failed.network' | 'send_failed.http_429' | 'send_failed.http_4xx'
+  | 'send_failed.http_5xx' | 'send_failed.invalid_response' | 'send_failed.rejected' | 'send_failed.other'
+
+export function trackLeadSend(reason: LeadSendReason, variant: string | undefined, send: typeof sendFunnelStep = sendFunnelStep): boolean {
+  return send('contact_click', { ...(variant ? { variant } : {}), reason })
+}
+
+/** Klikniecie "wyslij": zawsze send_click, a gdy nic nie poszlo do serwera - dlaczego. `block` to wynik leadBlockReason. */
+export function trackLeadSendClick(block: string | null, variant: string | undefined, nameMissing = false, send: typeof sendFunnelStep = sendFunnelStep): void {
+  trackLeadSend('send_click', variant, send)
+  const why: LeadSendReason | null = nameMissing ? 'send_blocked.name'
+    : block === 'phone_invalid' ? 'send_blocked.phone'
+    : block === 'consent_missing' ? 'send_blocked.consent'
+    : block === 'turnstile_failed' ? 'send_blocked.ts_failed'
+    : block === 'turnstile_pending' ? 'send_queued' : null
+  if (why) trackLeadSend(why, variant, send)
+}
+
+/** Kod porazki wysylki (LeadFailReason + status HTTP) do licznika. */
+export function leadSendFailCode(reason: string | undefined, status?: number): LeadSendReason {
+  if (reason === 'http') return status === 429 ? 'send_failed.http_429' : status && status >= 500 ? 'send_failed.http_5xx' : 'send_failed.http_4xx'
+  if (reason === 'timeout' || reason === 'network' || reason === 'invalid_response' || reason === 'rejected') return `send_failed.${reason}`
+  return 'send_failed.other'
+}
+/**
  * Kroki PRZED wynikiem (CRM #4328; serwer przyjmuje je tylko przy FUNNEL_PRE_RESULT_STEPS_ENABLED): kazdy najwyzej raz na zamontowanie kalkulatora.
  * form_visible = przycisk wyceny formularza pojawil sie na ekranie. turnstile_blocked = weryfikacja antyspamowa padla ('blocked') albo
  * nie dala tokenu w limicie po kliknieciu ('timeout').

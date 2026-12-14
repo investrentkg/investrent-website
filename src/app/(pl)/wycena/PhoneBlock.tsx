@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CheckCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import { getAttribution } from '@/lib/attribution'
+import { leadSendFailCode, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import {
   OFFICE_PHONE, TS_STUCK_MS, buildLeadRequest, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
   type EstimateOutcome, type FormValues,
@@ -61,8 +62,8 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
     const t = setTimeout(() => setTsStuck(true), TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [tsToken, tsReset])
-  useEffect(() => { if (queued && (tsStuck || tsFailed)) setQueued(false) }, [queued, tsStuck, tsFailed])
-  useEffect(() => { if (queued && tsToken) void attempt() }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (queued && (tsStuck || tsFailed)) { setQueued(false); trackLeadSend('send_failed.ts_failed', funnelVariant) } }, [queued, tsStuck, tsFailed]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (queued && tsToken) void attempt(true) }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz. Po TS_STUCK_MS wysylamy bez tokenu -
@@ -79,7 +80,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
     })
   }
 
-  async function attempt() {
+  async function attempt(fromQueue = false) {
     if (inFlight.current) return
     const next: typeof errs = {}
     if (!isValidPhone(phone)) next.phone = P.errPhone
@@ -87,6 +88,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
     setErrs(next)
     const block = leadBlockReason({ phoneValid: !next.phone, consent: mc ? consent : true, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
     if (block) trackValuation('wycena_lead_submit_blocked', { reason: block, mode, iab: iab(), placement: 'phone_block' })
+    if (!fromQueue) trackLeadSendClick(block, funnelVariant)
     if (next.phone || next.consent) { setQueued(false); document.getElementById(next.phone ? 'wy-phone' : 'wy-consent')?.focus(); return }
     if (TURNSTILE_SITE_KEY && !tsToken) {
       if (!(tsFailed || tsStuck)) setQueued(true) // wysylka ruszy sama po wydaniu tokenu
@@ -121,9 +123,10 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
         },
       )
       if (r.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
-      else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }) }
+      else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }); trackLeadSend(leadSendFailCode(r.reason), funnelVariant) }
     } catch {
       setState('fail')
+      trackLeadSend('send_failed.other', funnelVariant)
     } finally {
       inFlight.current = false
       if (TURNSTILE_SITE_KEY) { setTsToken(null); setTsReset(n => n + 1) }

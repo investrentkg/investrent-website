@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sendFunnelStep, deviceFromWidth, isContactClickPath } from './funnel.ts'
+import { sendFunnelStep, deviceFromWidth, isContactClickPath, leadSendFailCode, trackLeadSendClick } from './funnel.ts'
 import { whatsappTextFor, WHATSAPP_TEXT_V2 } from './wycenaWhatsapp.ts'
 
 const capture = () => { const c = { body: null }; return { c, fetchImpl: async (_u, o) => { c.body = JSON.parse(o.body); return {} } } }
@@ -52,4 +52,17 @@ test('flagi domyslnie OFF i tracker podpiety pod flage + sciezki', () => {
   for (const f of ['NEXT_PUBLIC_WYCENA_FUNNEL_DEVICE', 'NEXT_PUBLIC_WYCENA_CONTACT_CLICK', 'NEXT_PUBLIC_WYCENA_WA_TEXT_V2']) assert.ok(flags.includes(`process.env.${f} === 'on'`), f)
   const tracker = fs.readFileSync(new URL('../components/TelClickTracker.tsx', import.meta.url), 'utf8')
   assert.ok(tracker.includes("sendFunnelStep('contact_click'") && tracker.includes('isContactClickPath(pathname)') && tracker.includes('WYCENA_CONTACT_CLICK_ON'))
+})
+
+test('wysylka numeru: klikniecie + powod zatrzymania jako stale kody contact_click, bez tresci formularza', () => {
+  const calls = []
+  const send = (step, extra) => { calls.push([step, extra]); return true }
+  trackLeadSendClick(null, 'v4f', false, send)
+  trackLeadSendClick('consent_missing', undefined, false, send)
+  trackLeadSendClick('turnstile_pending', undefined, false, send)
+  trackLeadSendClick(null, undefined, true, send)
+  assert.deepEqual(calls.map(c => c[1].reason), ['send_click', 'send_click', 'send_blocked.consent', 'send_click', 'send_queued', 'send_click', 'send_blocked.name'])
+  assert.deepEqual(calls[0], ['contact_click', { variant: 'v4f', reason: 'send_click' }])
+  assert.deepEqual([leadSendFailCode('http', 429), leadSendFailCode('http', 400), leadSendFailCode('http', 502), leadSendFailCode('network'), leadSendFailCode('cos'), leadSendFailCode(undefined)],
+    ['send_failed.http_429', 'send_failed.http_4xx', 'send_failed.http_5xx', 'send_failed.network', 'send_failed.other', 'send_failed.other'])
 })

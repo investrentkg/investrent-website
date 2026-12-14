@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CheckCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import { getAttribution } from '@/lib/attribution'
+import { leadSendFailCode, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import {
   OFFICE_PHONE, TS_STUCK_MS, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
   type EstimateOutcome, type FormValues,
@@ -67,16 +68,17 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
     const t = setTimeout(() => setTsStuck(true), TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [tsToken, tsReset])
-  useEffect(() => { if (queued && (tsStuck || tsFailed)) setQueued(false) }, [queued, tsStuck, tsFailed])
-  useEffect(() => { if (queued && tsToken) void attempt() }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (queued && (tsStuck || tsFailed)) { setQueued(false); trackLeadSend('send_failed.ts_failed', funnelVariant) } }, [queued, tsStuck, tsFailed]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (queued && tsToken) void attempt(true) }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function attempt() {
+  async function attempt(fromQueue = false) {
     if (inFlight.current) return
     const valid = isValidPhone(phone)
     setErr(valid ? '' : A.errPhone)
     const block = leadBlockReason({ phoneValid: valid, consent, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
     if (block) trackValuation('wycena_lead_submit_blocked', { reason: block, mode, iab: iab(), placement: 'analiza' })
+    if (!fromQueue) trackLeadSendClick(block, funnelVariant)
     setConsentErr(!consent)
     if (!valid) { setQueued(false); document.getElementById('wy-phone')?.focus(); return }
     if (!consent) { setQueued(false); document.getElementById('wy-consent')?.focus(); return }
@@ -113,9 +115,10 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
           trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant)
         }
       }
-      else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: r.status ? String(r.status) : '', iab: iab(), placement: 'analiza' }) }
+      else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: r.status ? String(r.status) : '', iab: iab(), placement: 'analiza' }); trackLeadSend(leadSendFailCode(r.reason, r.status), funnelVariant) }
     } catch {
       setState('fail')
+      trackLeadSend('send_failed.other', funnelVariant)
     } finally {
       inFlight.current = false
       if (TURNSTILE_SITE_KEY) { setTsToken(null); setTsReset(n => n + 1) } // token jest jednorazowy
