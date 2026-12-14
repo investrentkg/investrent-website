@@ -30,7 +30,7 @@ import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
 import { createPreResultSteps, sendFunnelStep } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
-import { WYCENA_ANALIZA_ON, WYCENA_PHONE_GATE_ACTIVE as GATE_ON } from '@/lib/wycenaFlags'
+import { WYCENA_ANALIZA_ON, WYCENA_PHONE_GATE_ACTIVE as GATE_FLAG_ON } from '@/lib/wycenaFlags'
 import type { GateSales } from '@/lib/wycenaPhoneGate'
 import { PHONE_GATE_NOTICE_VERSION, PHONE_GATE_TEXTS as PG, formalError } from './phoneGateTexts'
 import { analizaSlot } from '@/lib/wycenaAnaliza'
@@ -124,6 +124,8 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   // ekran 1 v4: tryb 'ab' losuje wariant A (2 pola) / B (4 pola) przy wejsciu, tylko w pamieci strony (bez cookies, storage i identyfikatora); 'on' = zawsze B.
   const [s1Arm, setS1Arm] = useState<Screen1Arm | null>(WYCENA_SCREEN1_V4_ELIGIBLE ? pickScreen1Arm(WYCENA_SCREEN1_V4_MODE === 'on' ? 'on' : 'off') : null)
   useEffect(() => { if (WYCENA_SCREEN1_V4_ELIGIBLE && WYCENA_SCREEN1_V4_MODE === 'ab') setS1Arm(pickScreen1Arm('ab')) }, [])
+  // W trybie AB bramka telefonu należy wyłącznie do wariantu B (cztery pola); A zachowuje dotychczasowy formularz i treści.
+  const GATE_ON = GATE_FLAG_ON && (WYCENA_SCREEN1_V4_MODE !== 'ab' || s1Arm === 'b')
   const s1Active = WYCENA_SCREEN1_V4_ELIGIBLE && s1Arm !== null
   const [roomsChoice, setRoomsChoice] = useState<RoomsChoice>(DEFAULT_ROOMS)
   const [floorChoice, setFloorChoice] = useState<FloorChoice>(DEFAULT_FLOOR)

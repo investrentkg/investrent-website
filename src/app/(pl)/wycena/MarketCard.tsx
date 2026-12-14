@@ -178,7 +178,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms as MarketCardFilters['rooms'] } : {}), ...(local.floor ? { floor_group: local.floor as MarketCardFilters['floor_group'] } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
-  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters, initialCondition)
+  const { view, condition, setCondition, busy, failed } = useMarketCard(token, hookFilters, initialCondition, v4f?.gate === true)
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])
@@ -196,13 +196,13 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
 
   if (v4f && v4Data && areaM2 && areaM2 > 0) {
     const bandLabel = view?.kind === 'card' ? view.band : null
-    return <ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
+    return <>{failed && <p role="status" style={{ ...hintStyle, margin: '0 0 10px' }}>{M.noData}</p>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
         if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
         setLocal(cur => ({ rooms: 'rooms' in next ? next.rooms ?? null : cur.rooms, floor: 'floor' in next ? next.floor ?? null : cur.floor, district: 'district' in next ? next.district ?? null : cur.district }))
       }}
-      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} gate={v4f.gate} />
+      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} gate={v4f.gate} /></>
   }
   if (!view) return <p style={hintStyle} role="status">{WYCENA_LAYOUT_V4_ACTIVE ? V4.loading : M.loading}</p>
   // PHONE_GATE bez danych v4: tylko oferty i karta telefonu (dotychczasowe karty niżej pokazują też transakcje)

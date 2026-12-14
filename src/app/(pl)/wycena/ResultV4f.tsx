@@ -5,6 +5,7 @@ import {
   transactionsText, trendScale, type Band, type V4Criteria, type V4Raw, type V4Trend,
 } from '@/lib/marketCardV4f'
 import { WYCENA_RESULT_V4F_TEXTS as R } from './wycenaResultV4fTexts'
+import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { PHONE_GATE_TEXTS as G } from './phoneGateTexts'
 
 // Wynik kalkulatora v4f (makieta v4f, Daniel 11.11.2026). Czysto prezentacyjny: dane i stan filtrow dostarcza MarketCard (jedno zapytanie do API na zmiane filtra).
@@ -190,6 +191,7 @@ export default function ResultV4f(p: V4fProps) {
         ) : (
           <Tile title={gate ? G.offers.title : R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
         ))}
+        {gate && !offers && <Tile title={G.offers.title} low><p className="wy-r4-warn">{V4.offers.empty}</p></Tile>}
       </div>
       {(p.ctaFirst || gate) && p.ctaSlot}
       {!gate && <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>}
@@ -219,7 +221,7 @@ export default function ResultV4f(p: V4fProps) {
           <div className="wy-r4-blk"><h3>{R.trend.title}</h3><p className="wy-r4-sub">{R.trend.none}</p></div>
         ) : null}
 
-        <div className="wy-r4-narrow">
+        {(!gate || offers) ? <div className="wy-r4-narrow">
           <h2>{N.title}</h2>
           <p className="wy-r4-sub">{entryLabel ? N.sub : N.subNone}</p>
           <div className="wy-r4-row">
@@ -262,11 +264,11 @@ export default function ResultV4f(p: V4fProps) {
             {live}
             {!p.busy && narrowedSecondary && <button type="button" className="wy-r4-link" onClick={offers?.kind === 'za_malo' ? clearAll : clearSecondary}>{offers?.kind === 'za_malo' ? N.clearAll : N.clearSecondary}</button>}
           </div>
-        </div>
+        </div> : <p className="wy-r4-sub" role="status">{V4.offers.empty}</p>}
       </Accordion>
 
       <Accordion id={`${uid}-bas`} title={R.basis.title} open={openBasis} onToggle={() => setOpenBasis(v => !v)}>
-        {R.basis.body(p.bandLabel, p.city)}
+        {gate ? G.offers.glossary : R.basis.body(p.bandLabel, p.city)}
       </Accordion>
 
       <div className="wy-r4-legal">

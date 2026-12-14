@@ -22,6 +22,8 @@ test('wariant karty: obietnica przedziału tylko dla Kołobrzegu z co najmniej 1
   assert.equal(gateSales(null, 45, 'Kołobrzeg'), null, 'w trakcie ładowania karty telefonu nie ma')
   assert.equal(gateSales(card(tx(15)), 45, 'Kołobrzeg'), 'ok')
   assert.equal(gateSales(card(tx(14)), 45, 'Kołobrzeg'), 'few')
+  assert.equal(gateSales(card({ ...tx(15), p25: null }), 45, 'Kołobrzeg'), 'unknown', 'pełna liczba transakcji bez dolnego percentyla to nie mała próba')
+  assert.equal(gateSales(card({ ...tx(15), p75: null }), 45, 'Kołobrzeg'), 'unknown', 'pełna liczba transakcji bez górnego percentyla to nie mała próba')
   assert.equal(gateSales(card(tx(100)), 45, 'Ustronie Morskie'), 'unknown', 'poza Kołobrzegiem nie piszemy, że transakcji jest za mało')
   assert.equal(gateSales({ kind: 'nodata' }, 45, 'Kołobrzeg'), 'unknown')
   assert.equal(gateSales({ kind: 'nodata', transactionsGate: 'jest' }, 45, 'Kołobrzeg'), 'ok')
@@ -36,6 +38,19 @@ test('wariant karty: obietnica przedziału tylko dla Kołobrzegu z co najmniej 1
   assert.equal(gateSales(card(null), 45, 'Kołobrzeg'), 'unknown')
   assert.equal(gateShowsOffers({ kind: 'none' }, 45), false)
   assert.equal(gateShowsOffers(card(tx(20)), 45), false, 'same transakcje to nie są widoczne ceny')
+})
+
+test('regresje bramki: tylko wariant B w AB, zachowanie karty, pusty stan i podstawa', () => {
+  const client = read('../app/(pl)/wycena/WycenaClient.tsx')
+  assert.match(client, /GATE_FLAG_ON && \(WYCENA_SCREEN1_V4_MODE !== 'ab' \|\| s1Arm === 'b'\)/)
+  const hook = read('./useMarketCard.ts')
+  assert.match(hook, /preserveCardOnFailure && \(next\.kind === 'none' \|\| next\.kind === 'nodata'\) && previous\?\.kind === 'card' \? previous : next/)
+  const cardSource = read('../app/(pl)/wycena/MarketCard.tsx')
+  assert.match(cardSource, /failed && <p role="status"/)
+  const result = read('../app/(pl)/wycena/ResultV4f.tsx')
+  assert.match(result, /gate && !offers && <Tile/)
+  assert.match(result, /\(!gate \|\| offers\) \? <div className="wy-r4-narrow">/)
+  assert.match(result, /gate \? G\.offers\.glossary : R\.basis\.body\(p\.bandLabel, p\.city\)/, 'bramka używa istniejącego tekstu, bo brak zatwierdzonej wersji podstawy')
 })
 
 test('teksty: przy małej liczbie transakcji bez obietnicy cen sprzedaży; forma „Państwo”', () => {
