@@ -384,7 +384,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
               </label>
             </div>
 
-            {s1Active && s1Arm ? (<Screen1V4Fields arm={s1Arm} values={values} errors={errors} set={set} rooms={roomsChoice} setRooms={setRoomsChoice} floor={floorChoice} setFloor={setFloorChoice} />) : (<div className="wy-grid">
+            {s1Active && s1Arm ? (<Screen1V4Fields arm={s1Arm} gate={GATE_ON} values={values} errors={errors} set={set} rooms={roomsChoice} setRooms={setRoomsChoice} floor={floorChoice} setFloor={setFloorChoice} />) : (<div className="wy-grid">
               <Field id="wy-property_type" text={`${T.fields.property_type} *`} error={errors.property_type}>
                 <select id="wy-property_type" className="wy-field" required aria-required="true" value={values.property_type}
                   aria-invalid={!!errors.property_type} aria-describedby={describedBy('wy-property_type', false, !!errors.property_type)}
@@ -547,14 +547,14 @@ function ChipGroup<V extends string>({ id, legend, optionalText, options, value,
 }
 
 /** Ekran 1 v4 (makieta E1i): metraz i miejscowosc (wariant A) + pokoje i pietro jako chipy (wariant B). Pokoje i pietro zawezaja tylko ceny ofertowe. */
-function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, setFloor }: {
-  arm: Screen1Arm; values: FormValues; errors: FormErrors
+function Screen1V4Fields({ arm, gate, values, errors, set, rooms, setRooms, floor, setFloor }: {
+  arm: Screen1Arm; gate: boolean; values: FormValues; errors: FormErrors
   set: <K extends keyof FormValues>(k: K, v: FormValues[K]) => void
   rooms: RoomsChoice; setRooms: (v: RoomsChoice) => void; floor: FloorChoice; setFloor: (v: FloorChoice) => void
 }) {
   return (
     <div className="wy-s1-fields" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : GATE_ON ? PG.screen1.areaError : S1.area.error) : undefined}>
+      <Field id="wy-area_m2" text={S1.area.label} error={errors.area_m2 ? (values.area_m2.trim() ? errors.area_m2 : gate ? PG.screen1.areaError : S1.area.error) : undefined}>
         <div style={{ position: 'relative' }}>
           <input id="wy-area_m2" className="wy-field" type="text" inputMode="decimal" autoComplete="off" required aria-required="true" placeholder={S1.area.placeholder}
             style={{ paddingRight: 44 }} value={values.area_m2} aria-invalid={!!errors.area_m2} aria-describedby={describedBy('wy-area_m2', false, !!errors.area_m2)}
@@ -565,13 +565,13 @@ function Screen1V4Fields({ arm, values, errors, set, rooms, setRooms, floor, set
       <Field id="wy-city" text={S1.city.label} error={errors.city}>
         <input id="wy-city" className="wy-field" type="text" list="wy-city-list" autoComplete="off" required aria-required="true"
           value={values.city} aria-invalid={!!errors.city} aria-describedby={describedBy('wy-city', false, !!errors.city)}
-          onChange={e => set('city', e.target.value)} onFocus={e => e.currentTarget.select()} placeholder={GATE_ON ? PG.screen1.cityPlaceholder : 'Wpisz miejscowość'} />
+          onChange={e => set('city', e.target.value)} onFocus={e => e.currentTarget.select()} placeholder={gate ? PG.screen1.cityPlaceholder : 'Wpisz miejscowość'} />
         <datalist id="wy-city-list">{[...CITY_LIST, OTHER_CITY].map(c => <option key={c} value={c} />)}</datalist>
       </Field>
       {isKolobrzeg(values.city) && (
-        <Field id="wy-district" text={`${T.fields.district} (opcjonalnie)`} hintText={GATE_ON ? PG.screen1.districtHint : T.fields.district_hint} error={errors.district}>
+        <Field id="wy-district" text={`${T.fields.district} (opcjonalnie)`} hintText={gate ? PG.screen1.districtHint : T.fields.district_hint} error={errors.district}>
           <select id="wy-district" className="wy-field" value={values.district} aria-describedby={describedBy('wy-district', true, !!errors.district)} onChange={e => set('district', e.target.value)}>
-            <option value="">{GATE_ON ? PG.screen1.districtPlaceholder : T.fields.district_placeholder}</option>
+            <option value="">{gate ? PG.screen1.districtPlaceholder : T.fields.district_placeholder}</option>
             {[...KOLOBRZEG_DISTRICTS, OTHER_DISTRICT].map(d => <option key={d} value={d}>{d}</option>)}
           </select>
         </Field>
