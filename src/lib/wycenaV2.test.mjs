@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { shouldValidateContactPhone } from './wycenaContactValidation.mjs'
 import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
 
 // wynik_v2: opinia Prawnika 09.11 i decyzje Daniela: bez nazwy dostawcy i skrotu RCN w UI, "bez uwzglednienia stanu", zastrzezenie na stale.
@@ -105,4 +106,10 @@ test('K-144: lekki kontakt OFF domyślnie, zgoda przed ujawnieniem telefonu, bez
   assert.match(client, /if \(!consent\) next\.consent = T\.lead\.errConsent/)
   assert.match(client, /PHONE_BLOCK_ON && !WYCENA_CONTACT_LITE_ON/)
   assert.match(client, /WYCENA_CONTACT_LITE_ON \? 'wy-consent' : 'wy-phone'/)
+})
+
+test('K-144: phone validation follows phone field visibility', () => {
+  assert.equal(shouldValidateContactPhone(true, false), false)
+  assert.equal(shouldValidateContactPhone(true, true), true)
+  assert.equal(shouldValidateContactPhone(false, false), true)
 })

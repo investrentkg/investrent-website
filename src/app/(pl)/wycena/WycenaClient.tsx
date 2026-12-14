@@ -22,6 +22,7 @@ import { WYCENA_SCREEN1_V4_TEXTS as S1 } from './wycenaScreen1V4Texts'
 import WycenaMetaPixel, { trackWycenaMetaLead, trackWycenaMetaCustom } from '@/components/WycenaMetaPixel'
 import { hasAdsConsent, hasGoogleAdsConsent, onConsentChange, useConsent } from '@/lib/consentStore'
 import { analyticsAllowed } from '@/lib/consent'
+import { shouldValidateContactPhone } from '@/lib/wycenaContactValidation.mjs'
 import { whenGtagReady } from '@/lib/whenGtagReady'
 import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
@@ -78,8 +79,8 @@ function ConsentControl({ consent, setConsent, errs, setErrs }: {
     <div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <input id="wy-consent" className="wy-check" type="checkbox" checked={consent} required aria-required="true"
-          aria-invalid={!!errs.consent} aria-describedby={describedBy('wy-consent', false, !!errs.consent)}
-          onChange={e => { setConsent(e.target.checked); if (errs.consent) setErrs(p => ({ ...p, consent: undefined })) }}
+          aria-invalid={!!errs.consent} aria-describedby={describedBy('wy-consent', true, !!errs.consent)}
+          onChange={e => { setConsent(e.target.checked); if (errs.consent || errs.phone) setErrs(p => ({ ...p, consent: undefined, phone: undefined })) }}
           style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0, accentColor: '#0d2a5c' }} />
         <label htmlFor="wy-consent" className="wy-consent-label" style={{ fontSize: 14, color: '#374151', lineHeight: 1.6 }}>
           {T.lead.consentCall} <strong>{T.lead.consentCallRequired}</strong>
@@ -732,7 +733,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     if (inFlight.current) return
     const next: typeof errs = {}
     if (v4Contact && !v2 && !lightContact && !name.trim()) next.name = 'Podaj imię.' // v2/contact-lite: sam numer
-    if (!isValidPhone(phone)) next.phone = T.lead.errPhone
+    if (shouldValidateContactPhone(lightContact, consent) && !isValidPhone(phone)) next.phone = T.lead.errPhone
     if (!consent) next.consent = T.lead.errConsent
     setErrs(next)
     // Pomiar: front blokuje przed siecią, więc serwer tych odrzuceń nie widzi - liczymy je tutaj (bez numeru, bez treści).
