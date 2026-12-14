@@ -160,7 +160,7 @@ test('teksty v11: zadnego marketingu, skrotu numeru ani "3 lat" w tekstach publi
   assert.ok(nb(items).includes('Zgodę możesz cofnąć e-mailem (biuro@investrent.com.pl), telefonicznie (+48 731 554 341) albo mówiąc o tym agentowi podczas rozmowy; wystarczy powiedzieć, że nie chcesz, żebyśmy do Ciebie dzwonili. Po cofnięciu zgody nie zadzwonimy do Ciebie w związku z tym zgłoszeniem, także w sprawie sprzedaży lub wynajmu; wyjątek to np. wykonanie zawartej już umowy. Twoje dane usuniemy z naszego systemu w ciągu 30 dni od cofnięcia. Zostanie tylko dowód Twojej zgody (bez danych kontaktowych) oraz dane potrzebne z innego powodu, np. wynikające z umowy. Wnioski o pozostałe prawa wyślij na biuro@investrent.com.pl. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych. Podanie danych jest dobrowolne; bez numeru telefonu pokażemy wynik (jeśli liczymy go online), ale nie oddzwonimy.')) // v14: wnioski o pozostałe prawa tylko e-mailem (zgodnie z tekstem)
   assert.ok(items.includes('dowód zgody na telefon w sprawie wyceny, adres IP'))
   assert.ok(T.errors.rateLimited('2 h').includes('za około 2 h')); assert.ok(!all.includes('około 24'), 'v13: "do 24 godzin" (pamiec serwera, skrot IP) jest teraz w tekstach, wycofane zostaje tylko "okolo 24"')
-  assert.ok(all.includes('Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;')); assert.ok(!all.includes('Cloudflare i Google (dla kont w naszej domenie)'))
+  assert.ok(all.includes('Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;')); assert.ok(!all.includes('Cloudflare i Google (dla kont w naszej domenie)'))
   assert.ok(T.result.outOfScopeBody.includes('zadzwonimy tylko w tej sprawie')) // v14
 })
 test('miejscowosc i dzielnica: slowniki zamiast wolnego tekstu (v11.2); poza slownikiem blad albo "Inna ..."', () => {
@@ -241,7 +241,7 @@ test('teksty v11.3 (DPA Railway 26.09): Railway w transferze wg umowy powierzeni
   const sp = String.fromCharCode(160)
   const items = [...T.lead.consentInfo.flatMap(c => [c.t, ...(c.items ?? [])]), ...RA.items].join(' ').split(sp).join(' ')
   const how = [...T.how.body, ...RA.how].join(' ').split(sp).join(' ')
-  assert.ok(items.includes('Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;')); // 28.09 (Prawnik pkt 2): jedna formula DPF/SCC dla wszystkich, bez mechanizmu per dostawca
+  assert.ok(items.includes('Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;')); // 28.09 (Prawnik pkt 2): jedna formula DPF/SCC dla wszystkich, bez mechanizmu per dostawca
    assert.ok(!items.includes('26.09.2026'), 'v13: data umowy powierzenia usunieta z klauzuli (Krytyk pkt 11, Prawnik)')
   assert.ok(!items.includes('około 24 godzin') && !items.includes('krótkotrwale') && !how.includes('krótkotrwale') && items.includes('w pamięci serwera, do 24 godzin (limit zapytań); nie zapisujemy go w bazie danych') && !JSON.stringify(T).includes('w postaci skrótu')); assert.ok(items.includes('do 30 dni')); assert.ok(how.includes('dokładne miejsca i okresy podajemy w pełnej informacji o danych poniżej')) // v14: okresy IP tylko w pelnej informacji; decyzja Dyrektora: IP aplikacji BEZ "w postaci skrotu"; v13: "krotkotrwale" (nie okres) zastapione "do 24 godzin" (warunek publikacji: #505 na produkcji)
   assert.ok(!items.includes('Vercel opiera się')); assert.ok(!items.includes('standardowych klauzulach umownych zatwierdzonych'))
@@ -266,7 +266,7 @@ test('teksty v11.4: T-m (Railway 30 dni pierwsze), T-l (bez kopii DPF, bez Verce
   // T-l: bez "kopii dokumentu ... Data Privacy Framework", DPF nie jest dokumentem; kopia tylko dla SCC; Anthropic SCC, brak Vercel/Brevo jako zabezpieczonych
   assert.ok(!items.includes('Kopię dokumentu')); assert.ok(items.includes('prześlemy kopię zabezpieczeń'))
   assert.ok(!items.includes('Anthropic: zabezpieczenie wskazane w warunkach API dostawcy') && !items.includes('mechanizm przekazania'), '28.09 (Prawnik pkt 2): bez mechanizmu per dostawca'); assert.ok(!/Anthropic[^;]*(umow[aeyię] powierzenia|DPA)/.test(items + T.how.body.join(' ')), 'v12: bez umowy/DPA z Anthropic')
-  assert.ok(items.includes('Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'))
+  assert.ok(items.includes('Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'))
   assert.ok(!items.includes('Vercel opiera się')); assert.ok(!items.includes('Supabase opiera się')); assert.ok(!items.includes('Brevo opiera się'))
   // T-o, T-n
   assert.ok(!T.intro.includes('lista w formularzu')); assert.ok(!T.disclaimerMore.includes('z wyjątkiem Śródmieścia'))
@@ -306,7 +306,7 @@ test('teksty v11.6: cel [2] dla wspolpracy, Cenogram, Vercel w DPF, T-t (punkty)
   const how = [...T.how.body, ...RA.how].join(' ').split(sp).join(' ')
   assert.ok(items.includes('rozmowa o sprzedaży lub wynajmie Twojej nieruchomości z pomocą naszego biura, jeśli poprosisz o taką rozmowę — działania na Twoje żądanie przed zawarciem umowy (art. 6 ust. 1 lit. b RODO);') && items.includes('umowa, jeśli do niej dojdzie — wykonanie umowy (art. 6 ust. 1 lit. b RODO) oraz obowiązki prawne wynikające z przepisów, np. podatkowych (art. 6 ust. 1 lit. c RODO);'), 'v14: cel [2] rozbity na dwa punkty (rozmowa / umowa)')
   assert.ok(items.includes('oraz dane rynkowe: Cenogram (Polska); do obu trafiają wyłącznie dane nieruchomości')); assert.ok(how.includes('Anthropic) i dostawcy danych rynkowych (Cenogram)'))
-  assert.ok(items.includes('Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'))
+  assert.ok(items.includes('Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'))
   assert.equal(T.h1, 'Kalkulator wyceny mieszkania w Kołobrzegu: przedział ceny online'); assert.ok(!/bezpłatn/i.test(T.h1))
   assert.ok(T.result.outOfScopeBody.includes('cenę oszacuje agent, bezpłatnie i bez zobowiązań') && T.result.outOfScopeBody.includes('sprawdzimy, czy możemy pomóc'), 'v14: region = agent szacuje cene; poza wojewodztwem = sprawdzimy, czy mozemy pomoc')
   assert.ok(!how.includes('bez danych kontaktowych i adresu IP; nie zawierają'))
@@ -325,7 +325,7 @@ test('teksty v11.7: [4] jako lista odbiorcow (T-u) + osobny punkt zabezpieczen; 
   assert.ok(odb.t.length < 60, 'zdanie wprowadzajace krotkie')
   const cel = secs.find(c => c.h === 'Po co i na jakiej podstawie.').items.join(' ').split(sp).join(' ')
   assert.ok(cel.includes('obowiązki prawne wynikające z przepisów, np. podatkowych (art. 6 ust. 1 lit. c RODO)'))
-  assert.ok(zab.items[0] === 'Vercel, Railway, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'); assert.ok(zab.items[1] === 'Supabase (baza danych): dane przechowywane w regionie UE (Irlandia); umowa o powierzeniu przetwarzania danych zawiera standardowe klauzule umowne UE.')
+  assert.ok(zab.items[0] === 'Vercel, Anthropic, Cloudflare i Google (kalendarz pracowników): na podstawie powyższych zabezpieczeń;'); assert.ok(zab.items[1] === 'Supabase (baza danych): dane przechowywane w regionie UE (Irlandia); umowa o powierzeniu przetwarzania danych zawiera standardowe klauzule umowne UE.')
   assert.ok(!zab.items.join(' ').includes('w zakresie, w jakim odbiorca jest certyfikowany'))
   assert.ok(!/Cenogram[^;]*(SCC|klauzul)/.test(zab.items.join(' ')), 'Cenogram (Polska) poza lista zabezpieczen transferu')
 })
