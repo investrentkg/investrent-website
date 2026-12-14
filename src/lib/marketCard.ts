@@ -19,10 +19,12 @@ export type OffersView = {
   condition?: CardCondition; conditionCount?: number; countAllStandards?: number; smallSample: boolean
 }
 export type TransactionsView = { count: number; median: number; p25: number | null; p75: number | null; asOf: string; note: string }
+/** Gdy serwer nie wysyła danych transakcyjnych do przeglądarki, mówi tylko, czy doradca ma co podać: 'jest', 'za_malo' (wiadomo, że transakcji jest za mało) albo 'nieznane' (serwer nie wie). */
+export type TransactionsGate = 'jest' | 'za_malo' | 'nieznane'
 export type MarketCardView =
   | { kind: 'none' }                                    // blad / flaga CRM off / odpowiedz niespojna: bez karty i bez komunikatu
-  | { kind: 'nodata' }                                  // API odpowiedzialo, ale obie sekcje bez wystarczajacych danych: uczciwy komunikat, bez karty
-  | { kind: 'card'; asOfDate: string | null; band: string | null; offers: OffersView | null; transactions: TransactionsView | null; v4?: V4Raw }
+  | { kind: 'nodata'; transactionsGate?: TransactionsGate } // API odpowiedzialo, ale obie sekcje bez wystarczajacych danych: uczciwy komunikat, bez karty
+  | { kind: 'card'; asOfDate: string | null; band: string | null; offers: OffersView | null; transactions: TransactionsView | null; v4?: V4Raw; transactionsGate?: TransactionsGate }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
@@ -53,9 +55,12 @@ export function interpretMarketCard(status: number, body: unknown): MarketCardVi
       note: str(t.note) ?? 'wszystkie standardy, rejestr nie zawiera stanu',
     }
   }
-  if (!offers && !transactions) return { kind: 'nodata' }
+  const g = b.transactions_gate
+  const gate = g && g.hidden === true && (g.status === 'jest' || g.status === 'za_malo' || g.status === 'nieznane') ? { transactionsGate: g.status as TransactionsGate } : {}
   const v4 = parseV4Raw(b.v4) // pole v4: tylko gdy backend ma wlaczona flage PUBLIC_MARKET_CARD_V4_ENABLED; brak/niespojne = dotychczasowa karta
-  return { kind: 'card', asOfDate: str(b.as_of_date), band: str(b.band?.label), offers, transactions, ...(v4 ? { v4 } : {}) }
+  // przy ukrytych transakcjach ceny ofert z v4 wystarczaja, zeby pokazac karte
+  if (!offers && !transactions && !(gate.transactionsGate && v4?.offers)) return { kind: 'nodata', ...gate }
+  return { kind: 'card', asOfDate: str(b.as_of_date), band: str(b.band?.label), offers, transactions, ...(v4 ? { v4 } : {}), ...gate }
 }
 
 /** Filtry ekranu 1 v4 (pokoje, grupa pieter) dla cen ofertowych; backend ignoruje je przy wylaczonej fladze PUBLIC_MARKET_CARD_V4_ENABLED. */
