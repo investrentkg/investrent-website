@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import ResultV4f from './ResultV4f'
 import {
   CARD_CONDITIONS, CONDITION_LABELS, fmtAsOfDate, fmtPpm, fmtRange, isSmallTransactionSample,
@@ -177,21 +177,10 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
   type LocalFilters = { rooms: NonNullable<MarketCardFilters['rooms']> | null; floor: NonNullable<MarketCardFilters['floor_group']> | null; district: string | null }
   const [local, setLocal] = useState<LocalFilters>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
-  const lastGoodFilters = useRef<LocalFilters & { condition: CardCondition | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null, condition: initialCondition })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms } : {}), ...(local.floor ? { floor_group: local.floor } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
-  const { view, condition, setCondition, busy, failed } = useMarketCard(token, hookFilters, initialCondition, v4f?.gate === true)
-  useEffect(() => {
-    if (!busy && !failed && view?.kind === 'card') lastGoodFilters.current = { ...local, condition }
-  }, [busy, failed, view, local, condition])
-  useEffect(() => {
-    if (failed && v4f?.gate) {
-      const { rooms, floor, district } = lastGoodFilters.current
-      setLocal({ rooms, floor, district })
-      setCondition(lastGoodFilters.current.condition)
-    }
-  }, [failed, v4f?.gate, setCondition])
+  const { view, condition, setCondition, busy, failed, clearFailure } = useMarketCard(token, hookFilters, initialCondition, v4f?.gate === true)
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])
@@ -209,7 +198,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
 
   if (v4f && v4Data && areaM2 && areaM2 > 0) {
     const bandLabel = view?.kind === 'card' ? view.band : null
-    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
+    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { clearFailure(); setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
         if ('condition' in next) setCondition(next.condition ?? null)

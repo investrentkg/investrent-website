@@ -125,7 +125,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
   const [s1Arm, setS1Arm] = useState<Screen1Arm | null>(WYCENA_SCREEN1_V4_ELIGIBLE ? pickScreen1Arm(WYCENA_SCREEN1_V4_MODE === 'on' ? 'on' : 'off') : null)
   useEffect(() => { if (WYCENA_SCREEN1_V4_ELIGIBLE && WYCENA_SCREEN1_V4_MODE === 'ab') setS1Arm(pickScreen1Arm('ab')) }, [])
   // W trybie AB bramka telefonu należy wyłącznie do wariantu B (cztery pola); A zachowuje dotychczasowy formularz i treści.
-  const GATE_ON = GATE_FLAG_ON && (WYCENA_SCREEN1_V4_MODE !== 'ab' || s1Arm === 'b')
+  const GATE_ON = GATE_FLAG_ON && (!(WYCENA_SCREEN1_V4_ELIGIBLE && WYCENA_SCREEN1_V4_MODE === 'ab') || s1Arm === 'b')
   const s1Active = WYCENA_SCREEN1_V4_ELIGIBLE && s1Arm !== null
   const [roomsChoice, setRoomsChoice] = useState<RoomsChoice>(DEFAULT_ROOMS)
   const [floorChoice, setFloorChoice] = useState<FloorChoice>(DEFAULT_FLOOR)

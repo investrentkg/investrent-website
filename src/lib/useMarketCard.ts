@@ -11,20 +11,37 @@ export function useMarketCard(token: string | null, filters?: MarketCardFilters,
   const [failed, setFailed] = useState(false)
   const tracked = useRef(false)
   const sequence = useRef(0)
+  const viewRef = useRef<MarketCardView | null>(null)
+  const lastToken = useRef<string | null>(token)
+
+  const updateView = (next: MarketCardView | null) => {
+    viewRef.current = next
+    setView(next)
+  }
 
   useEffect(() => {
     const current = ++sequence.current
+    const sameToken = lastToken.current === token
+    lastToken.current = token
+    if (!sameToken) {
+      viewRef.current = null
+      setView(null)
+      tracked.current = false
+    }
     if (!token) {
-      setView({ kind: 'none' })
+      updateView({ kind: 'none' })
+      setFailed(false)
       setBusy(false)
       return
     }
 
+    setFailed(false)
     setBusy(true)
     void fetchMarketCard(token, condition, filters ? { filters } : {}).then(next => {
       if (current !== sequence.current) return
       setFailed(next.kind === 'none' || next.kind === 'nodata')
-      setView(previous => preserveCardOnFailure && (next.kind === 'none' || next.kind === 'nodata') && previous?.kind === 'card' ? previous : next)
+      const currentView = viewRef.current
+      updateView(preserveCardOnFailure && sameToken && (next.kind === 'none' || next.kind === 'nodata') && currentView?.kind === 'card' ? currentView : next)
       setBusy(false)
       if (next.kind === 'card' && !tracked.current) {
         tracked.current = true
@@ -33,12 +50,12 @@ export function useMarketCard(token: string | null, filters?: MarketCardFilters,
     }).catch(() => {
       if (current !== sequence.current) return
       setFailed(true)
-      if (!preserveCardOnFailure || view?.kind !== 'card') setView({ kind: 'none' })
+      if (!preserveCardOnFailure || !sameToken || viewRef.current?.kind !== 'card') updateView({ kind: 'none' })
       setBusy(false)
     })
 
     return () => { sequence.current += 1 }
   }, [token, condition, filters?.rooms, filters?.floor_group, filters?.district, preserveCardOnFailure])
 
-  return { view, condition, setCondition, busy, failed }
+  return { view, condition, setCondition, busy, failed, clearFailure: () => setFailed(false) }
 }

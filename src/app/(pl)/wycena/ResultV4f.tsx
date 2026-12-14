@@ -227,7 +227,7 @@ export default function ResultV4f(p: V4fProps) {
           <div className="wy-r4-blk"><h3>{R.trend.title}</h3><p className="wy-r4-sub">{R.trend.none}</p></div>
         ) : null}
 
-        {(!gate || offers) ? <div className="wy-r4-narrow">
+        <div className="wy-r4-narrow">
           <h2>{N.title}</h2>
           <p className="wy-r4-sub">{entryLabel ? N.sub : N.subNone}</p>
           <div className="wy-r4-row">
@@ -270,7 +270,7 @@ export default function ResultV4f(p: V4fProps) {
             {live}
             {!p.busy && narrowedSecondary && <button type="button" className="wy-r4-link" onClick={offers?.kind === 'za_malo' ? clearAll : clearSecondary}>{offers?.kind === 'za_malo' ? N.clearAll : N.clearSecondary}</button>}
           </div>
-        </div> : <p className="wy-r4-sub" role="status">{V4.offers.empty}</p>}
+        </div>
       </Accordion>
 
       <Accordion id={`${uid}-bas`} title={R.basis.title} open={openBasis} onToggle={() => setOpenBasis(v => !v)}>
