@@ -47,6 +47,7 @@ test('regresje bramki: tylko wariant B w AB, zachowanie karty, pusty stan i pods
   assert.match(hook, /preserveCardOnFailure && \(next\.kind === 'none' \|\| next\.kind === 'nodata'\) && previous\?\.kind === 'card' \? previous : next/)
   const cardSource = read('../app/(pl)/wycena/MarketCard.tsx')
   assert.match(cardSource, /failed && <div role="status"/)
+  assert.match(cardSource, /if \(failed && v4f\?\.gate\) \{\s*setLocal\(lastGoodFilters\.current\)/, 'nieudany filtr wraca do ostatniego poprawnego widoku')
   assert.match(cardSource, /setLocal\(\{ rooms: filters\?\.rooms \?\? null, floor: filters\?\.floor_group \?\? null, district: filters\?\.district \?\? null \}\)/, 'nieudany filtr można cofnąć do wartości wejściowych')
   const result = read('../app/(pl)/wycena/ResultV4f.tsx')
   assert.match(result, /gate && !offers && <Tile/)

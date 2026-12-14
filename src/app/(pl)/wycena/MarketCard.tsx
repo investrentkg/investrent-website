@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ResultV4f from './ResultV4f'
 import {
   CARD_CONDITIONS, CONDITION_LABELS, fmtAsOfDate, fmtPpm, fmtRange, isSmallTransactionSample,
@@ -176,10 +176,21 @@ export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: 
 export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, initialCondition = null, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; initialCondition?: CardCondition | null; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
   const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
+  const lastGoodFilters = useRef({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null, condition: initialCondition })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms as MarketCardFilters['rooms'] } : {}), ...(local.floor ? { floor_group: local.floor as MarketCardFilters['floor_group'] } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
   const { view, condition, setCondition, busy, failed } = useMarketCard(token, hookFilters, initialCondition, v4f?.gate === true)
+  useEffect(() => {
+    if (!busy && !failed && view?.kind === 'card') lastGoodFilters.current = { ...local, condition }
+  }, [busy, failed, view, local, condition])
+  useEffect(() => {
+    if (failed && v4f?.gate) {
+      const { rooms, floor, district } = lastGoodFilters.current
+      setLocal({ rooms, floor, district })
+      setCondition(lastGoodFilters.current.condition)
+    }
+  }, [failed, v4f?.gate, setCondition])
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])
