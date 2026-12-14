@@ -177,7 +177,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
   type LocalFilters = { rooms: NonNullable<MarketCardFilters['rooms']> | null; floor: NonNullable<MarketCardFilters['floor_group']> | null; district: string | null }
   const [local, setLocal] = useState<LocalFilters>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
-  const lastGoodFilters = useRef({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null, condition: initialCondition })
+  const lastGoodFilters = useRef<LocalFilters & { condition: CardCondition | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null, condition: initialCondition })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
     ? { ...(local.rooms ? { rooms: local.rooms } : {}), ...(local.floor ? { floor_group: local.floor } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
