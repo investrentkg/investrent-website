@@ -63,6 +63,6 @@ test('wysylka numeru: klikniecie + powod zatrzymania jako stale kody contact_cli
   trackLeadSendClick(null, undefined, true, send)
   assert.deepEqual(calls.map(c => c[1].reason), ['send_click', 'send_click', 'send_blocked.consent', 'send_click', 'send_queued', 'send_click', 'send_blocked.name'])
   assert.deepEqual(calls[0], ['contact_click', { variant: 'v4f', reason: 'send_click' }])
-  assert.deepEqual([leadSendFailCode('http', 429), leadSendFailCode('http', 400), leadSendFailCode('http', 502), leadSendFailCode('network'), leadSendFailCode('cos'), leadSendFailCode(undefined)],
-    ['send_failed.http_429', 'send_failed.http_4xx', 'send_failed.http_5xx', 'send_failed.network', 'send_failed.other', 'send_failed.other'])
+  assert.deepEqual([leadSendFailCode('http', 429), leadSendFailCode('http', 400), leadSendFailCode('http', 502), leadSendFailCode('http'), leadSendFailCode('network'), leadSendFailCode('cos'), leadSendFailCode(undefined)],
+    ['send_failed.http_429', 'send_failed.http_4xx', 'send_failed.http_5xx', 'send_failed.http', 'send_failed.network', 'send_failed.other', 'send_failed.other'])
 })

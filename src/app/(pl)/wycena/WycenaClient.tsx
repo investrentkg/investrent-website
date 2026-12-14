@@ -767,7 +767,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     if (!TURNSTILE_SITE_KEY || tsToken) { setTsStuck(false); return }
     const t = setTimeout(() => {
       setTsStuck(true)
-      if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'timeout', iab: iabClass() }) }
+      if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'timeout', iab: iabClass() }); trackLeadSend('send_widget.timeout', funnelVariant) }
     }, TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [tsToken, tsAttempt])
@@ -780,7 +780,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
   }
   function onTsFail() {
     setTsFailed(true)
-    if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'error', iab: iabClass() }) }
+    if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'error', iab: iabClass() }); trackLeadSend('send_widget.error', funnelVariant) }
   }
   function retryTurnstile() {
     setTsFailed(false); setTsStuck(false); setTsNotice(false)

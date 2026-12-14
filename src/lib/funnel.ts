@@ -65,7 +65,8 @@ export function sendFunnelStep(step: FunnelStep, extra: { variant?: string; reas
 export type LeadSendReason = 'send_click' | 'send_queued'
   | 'send_blocked.name' | 'send_blocked.phone' | 'send_blocked.consent' | 'send_blocked.ts_failed'
   | 'send_failed.ts_failed' | 'send_failed.timeout' | 'send_failed.network' | 'send_failed.http_429' | 'send_failed.http_4xx'
-  | 'send_failed.http_5xx' | 'send_failed.invalid_response' | 'send_failed.rejected' | 'send_failed.other'
+  | 'send_failed.http_5xx' | 'send_failed.http' | 'send_failed.invalid_response' | 'send_failed.rejected' | 'send_failed.other'
+  | 'send_widget.timeout' | 'send_widget.error' // weryfikacja przy polu numeru nie dziala (bez klikniecia tez)
 
 export function trackLeadSend(reason: LeadSendReason, variant: string | undefined, send: typeof sendFunnelStep = sendFunnelStep): boolean {
   return send('contact_click', { ...(variant ? { variant } : {}), reason })
@@ -84,7 +85,7 @@ export function trackLeadSendClick(block: string | null, variant: string | undef
 
 /** Kod porazki wysylki (LeadFailReason + status HTTP) do licznika. */
 export function leadSendFailCode(reason: string | undefined, status?: number): LeadSendReason {
-  if (reason === 'http') return status === 429 ? 'send_failed.http_429' : status && status >= 500 ? 'send_failed.http_5xx' : 'send_failed.http_4xx'
+  if (reason === 'http') return status === undefined ? 'send_failed.http' : status === 429 ? 'send_failed.http_429' : status >= 500 ? 'send_failed.http_5xx' : 'send_failed.http_4xx'
   if (reason === 'timeout' || reason === 'network' || reason === 'invalid_response' || reason === 'rejected') return `send_failed.${reason}`
   return 'send_failed.other'
 }

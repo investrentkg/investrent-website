@@ -46,6 +46,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
   const [tsStuck, setTsStuck] = useState(false)
   const [queued, setQueued] = useState(false)
   const inFlight = useRef(false)
+  const widgetFailLogged = useRef(false)
   // false = ponowne wyslanie tego samego numeru (lib/leadRepeat.ts): bez wycena_lead, kroku submit i Pixela.
   const counted = useRef(true)
   const formRef = useRef<HTMLFormElement>(null)
@@ -68,6 +69,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
     const t = setTimeout(() => setTsStuck(true), TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [tsToken, tsReset])
+  useEffect(() => { if ((tsStuck || tsFailed) && !widgetFailLogged.current) { widgetFailLogged.current = true; trackLeadSend(tsFailed ? 'send_widget.error' : 'send_widget.timeout', funnelVariant) } }, [tsStuck, tsFailed]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (queued && (tsStuck || tsFailed)) { setQueued(false); trackLeadSend('send_failed.ts_failed', funnelVariant) } }, [queued, tsStuck, tsFailed]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (queued && tsToken) void attempt(true) }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
