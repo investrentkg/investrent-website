@@ -11,6 +11,7 @@ import { marketCardShowsPrices } from '@/lib/wycenaPricesShown'
 import { gateSales, gateShowsOffers, type GateSales } from '@/lib/wycenaPhoneGate'
 import { WYCENA_LAYOUT_V4_ACTIVE } from '@/lib/wycenaFlags'
 import { MARKET_CARD_TEXTS as M } from './marketCardTexts'
+import { PHONE_GATE_TEXTS as PG } from './phoneGateTexts'
 import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { WYCENA_V2_TEXTS as V2 } from './wycenaV2Texts'
 
@@ -196,7 +197,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
 
   if (v4f && v4Data && areaM2 && areaM2 > 0) {
     const bandLabel = view?.kind === 'card' ? view.band : null
-    return <>{failed && <p role="status" style={{ ...hintStyle, margin: '0 0 10px' }}>{M.noData}</p>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
+    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
         if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
