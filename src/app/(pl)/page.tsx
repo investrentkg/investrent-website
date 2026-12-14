@@ -18,13 +18,13 @@ import ReadAlso from '@/components/ReadAlso'
 import Hero          from '@/components/Hero'
 import CallbackStrip from '@/components/CallbackStrip'
 import OffersSection from '@/components/OffersSection'
-import PathChoice    from '@/components/PathChoice'
-import CommercialTile from '@/components/CommercialTile'
+import HomeServices  from '@/components/HomeServices'
 import About         from '@/components/About'
-import Services      from '@/components/Services'
 import ValuationCTA  from '@/components/ValuationCTA'
 import Reviews       from '@/components/Reviews'
 import { JsonLd }    from '@/components/JsonLd'
+import { buildWebSiteSchema } from '@/lib/officeSchema'
+import { serializeJsonLd } from '@/lib/jsonLd'
 import Team          from '@/components/Team'
 import Contact       from '@/components/Contact'
 import RelatedLinks from '@/components/RelatedLinks'
@@ -72,7 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // wlasny tytul z CRM zachowuje dotychczasowe zachowanie (szablon layoutu)
     title: ownTitle ? ownTitle : { absolute: DEFAULT_TITLE },
     description,
-    alternates: { canonical: 'https://www.investrent.com.pl', languages: { pl: 'https://www.investrent.com.pl', de: 'https://www.investrent.com.pl/de/immobilien-kolberg' } },
+    alternates: { canonical: 'https://www.investrent.com.pl', languages: { pl: 'https://www.investrent.com.pl', de: 'https://www.investrent.com.pl/de/immobilien-kolberg', 'x-default': 'https://www.investrent.com.pl' } },
     ...buildPageMeta({ title, description, path: '/', image: '/hero.jpg' }),
   }
 }
@@ -116,25 +116,27 @@ export default async function Home() {
   return (
     <>
       <JsonLd office={office} rating={rating} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteSchema()) }} />
       {/* Wczesne wczytanie obrazu tla hero (poprawa LCP na telefonie) */}
       <link rel="preload" as="image" href="/hero-m.webp" media="(max-width: 768px)" fetchPriority="high" />
       <link rel="preload" as="image" href="/hero.webp" media="(min-width: 769px)" fetchPriority="high" />
       <Nav           office={office} />
-      <main>
-        <Hero          stats={statsData} googleRating={rating?.rating ?? null} />
+      <main className="m3-home">
+        <Hero          stats={statsData} googleRating={rating?.rating ?? null} googleTotal={rating?.total ?? null} />
         <CallbackStrip />
         <OffersSection initialOffers={offersData} />
-        <PathChoice id="sciezki-home" />
-        <CommercialTile />
-        <About googleRating={rating?.rating ?? null} />
-        <Services />
+        {/* Makieta M3 (09.11.2026): jedna rodzina usług zamiast PathChoice + CommercialTile + Services */}
+        <HomeServices id="sciezki-home" />
+        <About />
         <ValuationCTA />
         <Reviews initial={reviewsData?.ok ? { rating: rating?.rating ?? null, total: rating?.total ?? null, reviews: reviewsData.reviews } : null} />
         <Team          members={teamData?.data ?? []} />
         <Contact       office={office} />
         <MortgageCalcSection />
-        <ReadAlso />
-        <RelatedLinks page="home" />
+        <div className="m3-rel"><div className="m3-rel-in">
+          <ReadAlso />
+          <RelatedLinks page="home" />
+        </div></div>
       </main>
       <Footer        office={office} />
 

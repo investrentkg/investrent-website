@@ -8,6 +8,7 @@
 
 import { CALCULATOR_CONFIG, canonicalCity, canonicalDistrict, isHomeCity, isRestrictedDistrict } from './localities.ts'
 import { isEmptyAttribution, type Attribution } from './attribution.ts'
+import { deviceFromWidth } from './funnel.ts'
 
 export const ESTIMATE_TIMEOUT_MS = 45000 // wycena uruchamia silnik AI - dluzej niz zwykly lead
 // Numer biura - ta sama wartosc co LEAD_FALLBACK_PHONE (leadSubmit.ts).
@@ -51,7 +52,7 @@ export type EstimatePayload = {
   area_m2: number
   rooms?: number
   floor?: number
-  condition?: Condition
+  condition?: 'do_remontu' | 'dobry' | 'po_remoncie' | 'stan_deweloperski' // slownik backendu (zod): deweloperski -> stan_deweloperski
   website: string // honeypot - w UI zawsze puste (pole ukryte), wypelnia je tylko bot
   turnstile_token?: string
   attribution?: Attribution // opcjonalne; tylko gdy sa parametry kampanii (PR-1 backendu)
@@ -136,7 +137,7 @@ export function buildPayload(v: FormValues, honeypot = '', turnstileToken?: stri
   if (dist && dist !== CALCULATOR_CONFIG.otherDistrict) p.district = dist
   if (fieldApplies(v.property_type, 'rooms') && v.rooms.trim()) p.rooms = parseNum(v.rooms)
   if (fieldApplies(v.property_type, 'floor') && v.floor.trim()) p.floor = parseNum(v.floor)
-  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition
+  if (fieldApplies(v.property_type, 'condition') && v.condition) p.condition = v.condition === 'deweloperski' ? 'stan_deweloperski' : v.condition
   return p
 }
 
@@ -152,7 +153,7 @@ export type EstimateOutcome =
   | { kind: 'rate_limited'; retryAfterSeconds: number | null }
   | { kind: 'disabled' }
   | { kind: 'invalid'; message: string | null }
-  | { kind: 'error'; reason: 'timeout' | 'network' | 'http' | 'invalid_response' }
+  | { kind: 'error'; reason: 'timeout' | 'network' | 'http' | 'invalid_response' | 'unavailable' }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -174,7 +175,10 @@ export function interpretResponse(status: number, body: unknown): EstimateOutcom
     const s = typeof b.retry_after_seconds === 'number' && b.retry_after_seconds > 0 ? b.retry_after_seconds : null
     return { kind: 'rate_limited', retryAfterSeconds: s }
   }
-  if (status === 503 || b.error === 'disabled') return { kind: 'disabled' }
+  // 'disabled' (tryb "sam numer") TYLKO gdy backend jawnie mowi error='disabled'. Inne 503 (restart/deploy API) to chwilowa niedostepnosc:
+  // nie wylaczamy kalkulatora na stale (13.11 poprawka przed startem reklam).
+  if (b.error === 'disabled') return { kind: 'disabled' }
+  if (status === 503) return { kind: 'error', reason: 'unavailable' }
   if (status === 400) return { kind: 'invalid', message: str(b.message) ?? str(b.error) }
   if (status < 200 || status >= 300) return { kind: 'error', reason: 'http' }
   if (b.ok !== true) return { kind: 'error', reason: 'invalid_response' }
@@ -202,7 +206,21 @@ export function interpretResponse(status: number, body: unknown): EstimateOutcom
   return { kind: 'error', reason: 'invalid_response' }
 }
 
+export const ESTIMATE_RETRY_DELAY_MS = 2000
+
+/** Jedno ponowienie po ~2 s, gdy API chwilowo niedostepne (503 inne niz 'disabled': restart/deploy). Inne bledy bez ponowien. */
 export async function requestEstimate(
+  url: string,
+  payload: EstimatePayload,
+  opts: { timeoutMs?: number; fetchImpl?: FetchLike; retryDelayMs?: number } = {}
+): Promise<EstimateOutcome> {
+  const first = await requestEstimateOnce(url, payload, opts)
+  if (first.kind !== 'error' || first.reason !== 'unavailable') return first
+  await new Promise(r => setTimeout(r, opts.retryDelayMs ?? ESTIMATE_RETRY_DELAY_MS))
+  return requestEstimateOnce(url, payload, opts)
+}
+
+async function requestEstimateOnce(
   url: string,
   payload: EstimatePayload,
   opts: { timeoutMs?: number; fetchImpl?: FetchLike } = {}
@@ -221,7 +239,7 @@ export async function requestEstimate(
     let data: unknown = null
     try { data = await res.json() } catch {
       // 502/504 z HTML-em albo pusta odpowiedz
-      if (res.status === 503 || res.status === 429) return interpretResponse(res.status, null)
+      if (res.status === 503 || res.status === 429) return interpretResponse(res.status, null) // 503 bez JSON = 'unavailable' (nie 'disabled')
       return { kind: 'error', reason: res.ok ? 'invalid_response' : 'http' }
     }
     return interpretResponse(res.status, data)
@@ -306,13 +324,17 @@ export function buildConsentMarker(c: ConsentRecord): string {
 
 // Notatka musi zmiescic sie w NOTES_MAX (backend obcina po 500 znakach). Kolejnosc = priorytet: znacznik zgody PIERWSZY, UTM ostatni
 // (UTM jest obcinany; zgoda nigdy).
-export function buildLeadNotes(v: FormValues, o: EstimateOutcome | null, utm: string, c: ConsentRecord, contactWindow?: string | null): string {
+// clickRequest = formularz BEZ pola zaznaczenia (układ z prośbą o telefon): NIE wysyłamy znacznika zgody, tylko opis tego, co klient widział i kliknął.
+export type ClickRequest = { version: string; variant: string; button: string }
+export function buildLeadNotes(v: FormValues, o: EstimateOutcome | null, utm: string, c: ConsentRecord, contactWindow?: string | null, clickRequest?: ClickRequest): string {
   const lines = [
-    buildConsentMarker(c),
+    clickRequest
+      ? `Prośba o telefon (przycisk, bez pola zgody); tekst=${clickRequest.version}; wariant=${clickRequest.variant}; przycisk="${clickRequest.button}"; czas=${c.at ?? new Date().toISOString()}.`
+      : buildConsentMarker(c),
     contactWindow ? `Preferowany przedział rozmowy: ${contactWindow} (niewiążący).` : '',
     `Źródło: kalkulator wyceny (z wynikiem: ${o?.kind === 'range' ? 'tak' : 'nie'}) — strona /wycena.`,
     v.property_type ? `Dane: ${describeInput(v)}.` : '',
-    describeOutcome(o),
+    clickRequest && o?.kind === 'range' ? `Model AI (klient tego nie widział): ${formatRange(o.range)}.` : describeOutcome(o),
     utm ? `UTM: ${utm}` : '',
   ].filter(Boolean)
   let out = ''
@@ -332,17 +354,21 @@ export const CALCULATOR_LEAD_SOURCE = 'wycena_lp'
 const ALLOWED_CONTACT_WINDOWS = new Set(['9-12', '12-15', '15-18'])
 
 // v12: honeypot `hp_field` (backend #555: niepusty = bot) zawsze wysylany, w UI pusty; `turnstile_token` dolaczany, gdy widget go wydal (gdy nie wydal - komponent nie wysyla leada).
-export function buildLeadRequest(input: { name: string; surname?: string; phone: string; values: FormValues; outcome: EstimateOutcome | null; utm: string; turnstileToken?: string | null; honeypot?: string; attribution?: Attribution | null; consentVersion?: string; contactWindow?: string | null }) {
+export function buildLeadRequest(input: { name: string; surname?: string; phone: string; values: FormValues; outcome: EstimateOutcome | null; utm: string; turnstileToken?: string | null; honeypot?: string; attribution?: Attribution | null; consentVersion?: string; contactWindow?: string | null; clickRequest?: ClickRequest }) {
   const fullName = [input.name.trim(), input.surname?.trim()].filter(Boolean).join(' ')
   const contactWindow = input.contactWindow && ALLOWED_CONTACT_WINDOWS.has(input.contactWindow) ? input.contactWindow : null
+  const valuationToken = input.outcome && 'valuationToken' in input.outcome ? input.outcome.valuationToken : undefined
   return {
     full_name: fullName || 'Właściciel',
     phone: input.phone.trim(),
     source: CALCULATOR_LEAD_SOURCE,
     client_type: 'seller',
     preferred_city: input.values.city.trim(),
-    notes: buildLeadNotes(input.values, input.outcome, input.utm, input.consentVersion ? { version: input.consentVersion } : {}, contactWindow),
+    notes: buildLeadNotes(input.values, input.outcome, input.utm, input.consentVersion ? { version: input.consentVersion } : {}, contactWindow, input.clickRequest),
     hp_field: input.honeypot ?? '',
+    // układ z prośbą o telefon: dane dla doradcy także jako osobne pola (serwer, który ich nie zna, je pomija)
+    ...(input.clickRequest && valuationToken ? { valuation_token: valuationToken } : {}),
+    ...(input.clickRequest && contactWindow ? { contact_window: contactWindow } : {}),
     ...(input.turnstileToken ? { turnstile_token: input.turnstileToken } : {}),
     ...(input.attribution && !isEmptyAttribution(input.attribution) ? { attribution: input.attribution } : {}),
   }
@@ -357,6 +383,16 @@ export type ValuationEvent =
   | 'wycena_lead_submit_blocked' | 'wycena_lead_submit' | 'wycena_lead_submit_failed'
   // D2 (09.10.2026): CTA do panelu kontaktu (placement: result | sticky), pojawienie się paska, wysyłka odłożona do czasu tokenu Turnstile
   | 'wycena_cta_click' | 'wycena_sticky_shown' | 'wycena_lead_submit_queued'
+  // 12.11.2026: blad widgetu Turnstile (kazda proba) i przelaczenie na tryb "sam numer" (reason: turnstile | disabled) - odsetek po starcie reklam
+  | 'wycena_turnstile_error' | 'wycena_sam_numer'
+  // 11.12.2026 (flaga WYCENA_AUTOSUBMIT_ON_TOKEN): ekran 1 - klik przed tokenem (pending), wysylka po tokenie (resumed), limit czasu (timeout), blad widgetu bez wylaczania kalkulatora (fail)
+  | 'wycena_s1_ts_pending' | 'wycena_s1_ts_resumed' | 'wycena_s1_ts_timeout' | 'wycena_s1_ts_fail'
+
+// Co zrobic po bledzie widgetu Turnstile: kolejne ponowienie (reset+execute) albo tryb "sam numer". retries = ile ponowien juz wykonano.
+export const TS_ERROR_MAX_RETRIES = 2
+export function turnstileErrorAction(retries: number, max: number = TS_ERROR_MAX_RETRIES): 'retry' | 'fail' {
+  return retries < max ? 'retry' : 'fail'
+}
 
 // Klasa przeglądarki: kampanie Meta otwierają stronę w przeglądarce wbudowanej FB/IG (inne zachowanie Turnstile/ciasteczek).
 // Tylko trzy wartości - nigdy surowy User-Agent.
@@ -395,8 +431,11 @@ export function leadBlockReason(i: { phoneValid: boolean; consent: boolean; need
 
 export function trackValuation(event: ValuationEvent, params: Record<string, string> = {}): void {
   try {
-    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void }) : undefined
-    if (w && typeof w.gtag === 'function') w.gtag('event', event, params)
+    const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void; innerWidth?: number }) : undefined
+    if (w && typeof w.gtag === 'function') {
+      const device = deviceFromWidth(w.innerWidth) // klasa urzadzenia z szerokosci okna (bez user-agenta)
+      w.gtag('event', event, device ? { ...params, urzadzenie: device } : params)
+    }
   } catch {
     // analityka nigdy nie moze zepsuc formularza
   }

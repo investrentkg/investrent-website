@@ -5,25 +5,26 @@ import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import OffersPageClient from '@/app/(pl)/oferty/OffersPageClient'
-import { getPublicOffers, getOffice } from '@/lib/api'
+import { getPublicOffers, getOffice, getPageContent } from '@/lib/api'
 import { Search, ShieldCheck, Clock, Award, ArrowRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import { buildBreadcrumbJsonLd, buildServiceJsonLd } from '@/lib/seoSchemas'
 import { buildPageMeta } from '@/lib/buildPageMeta'
+import { KUPNO_TITLE, KUPNO_DESCRIPTION } from '@/lib/kupnoMeta'
 
 export const metadata: Metadata = {
-  title: 'Kupno nieruchomości Kołobrzeg',
-  description: 'Szukasz mieszkania lub domu w Kołobrzegu? Znajdziemy Ci idealną nieruchomość. Bezpłatna pomoc, odpowiedź najpóźniej w ciągu 24 godzin.',
+  title: KUPNO_TITLE,
+  description: KUPNO_DESCRIPTION,
   // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
   alternates: { canonical: 'https://www.investrent.com.pl/kupno' },
-  ...buildPageMeta({ title: 'Kupno nieruchomości Kołobrzeg', description: 'Szukasz mieszkania lub domu w Kołobrzegu? Znajdziemy Ci idealną nieruchomość. Bezpłatna pomoc, odpowiedź najpóźniej w ciągu 24 godzin.', path: '/kupno' }),
+  ...buildPageMeta({ title: KUPNO_TITLE, description: KUPNO_DESCRIPTION, path: '/kupno' }),
 }
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 
 const STEPS = [
   { n: '01', title: 'Powiedz nam czego szukasz', desc: 'Zadzwoń lub napisz. Określ budżet, lokalizację i wymagania.' },
-  { n: '02', title: 'Prezentujemy dopasowane oferty', desc: 'W ciągu 24h przygotujemy listę nieruchomości idealnie pasujących do Twoich potrzeb.' },
+  { n: '02', title: 'Prezentujemy dopasowane oferty', desc: 'Zwykle w ciągu 24h przygotowujemy listę nieruchomości dopasowanych do Twoich kryteriów.' },
   { n: '03', title: 'Oglądamy i negocjujemy', desc: 'Organizujemy wizyty, pomagamy w negocjacjach. Reprezentujemy Twoje interesy.' },
   { n: '04', title: 'Bezpieczna finalizacja', desc: 'Sprawdzamy stan prawny, towarzyszymy u notariusza. Klucze w Twoich rękach.' },
 ]
@@ -40,8 +41,7 @@ export default async function KupnoPage() {
   const [data, officeData, contentData] = await Promise.all([
     getPublicOffers({ limit: 9, transaction_type: 'sprzedaz' }),
     getOffice(),
-    fetch('https://api.investrent.com.pl/api/public/content/kupno')
-      .then(r => r.json()).catch(() => null),
+    getPageContent('kupno'),
   ])
   const office = officeData ?? FALLBACK_OFFICE
   const cms: Record<string, string> = contentData?.blocks || {}

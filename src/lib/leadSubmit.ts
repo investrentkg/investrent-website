@@ -6,6 +6,8 @@
 // zawsze zwraca { ok: true } albo { ok: false, reason }.
 // Sukces tylko gdy HTTP 2xx ORAZ odpowiedz jest JSON-em z ok === true.
 
+import { withDetailsGrantCapture } from './wycenaDetails.ts'
+
 export const LEAD_TIMEOUT_MS = 15000
 // Numer biura - ta sama wartosc zapasowa co w Contact.tsx.
 export const LEAD_FALLBACK_PHONE = '+48 731 554 341'
@@ -30,7 +32,7 @@ export async function postLead(
   payload: unknown,
   opts: { timeoutMs?: number; fetchImpl?: FetchLike } = {}
 ): Promise<LeadResult> {
-  const doFetch: FetchLike = opts.fetchImpl ?? ((u, i) => fetch(u, i))
+  const doFetch: FetchLike = withDetailsGrantCapture(opts.fetchImpl ?? ((u, i) => fetch(u, i)))
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; controller.abort() }, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
@@ -49,7 +51,7 @@ export async function postLead(
       return fail(res.ok ? 'invalid_response' : 'http', res.status)
     }
     if (!res.ok) return fail('http', res.status, data)
-    if (data && data.ok === true) return data.meta_capi !== undefined ? { ok: true, metaCapi: data.meta_capi } : { ok: true }
+    if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
     return fail('rejected', res.status, data)
   } catch {
     return fail(timedOut ? 'timeout' : 'network')
@@ -61,11 +63,27 @@ export async function postLead(
 // Zdarzenie GA4 po UDANYM wyslaniu leada. Wysylamy WYLACZNIE zrodlo formularza -
 // zadnych danych osobowych (telefon, imie, e-mail, tresc wiadomosci).
 // Gdy GA nie jest zaladowane (brak NEXT_PUBLIC_GA_MEASUREMENT_ID, adblock) - no-op.
-export function trackLeadSuccess(source: string | undefined): void {
+// event_id (12.11.2026, pomiar Google Ads): losowy identyfikator zdarzenia, niepowiazany z osoba (dedupe przy imporcie konwersji i zestawieniu z CRM).
+export function newEventId(): string {
+  try {
+    const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID()
+  } catch { /* fallback nizej */ }
+  return `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+}
+
+// Zrodla leadow SPRZEDAZOWYCH (wlasciciel prosi o telefon w sprawie sprzedazy/wyceny): osobne zdarzenie generate_lead_sprzedaz = cel PODSTAWOWY
+// kampanii Google Ads sprzedazowej; generate_lead zostaje bez zmian (dodatkowe, wszystkie formularze). Bez kalkulatora (wycena_lp) i formularzy kupujacych.
+export const SPRZEDAZ_LEAD_SOURCES: readonly string[] = ['ads_sprzedaj', 'hero_sell', 'wycena_modal']
+
+export function trackLeadSuccess(source: string | undefined, eventId: string = newEventId()): void {
   try {
     const w = typeof window !== 'undefined' ? (window as unknown as { gtag?: (...a: unknown[]) => void }) : undefined
     if (w && typeof w.gtag === 'function') {
-      w.gtag('event', 'generate_lead', { lead_source: source || 'unknown' })
+      w.gtag('event', 'generate_lead', { lead_source: source || 'unknown', event_id: eventId })
+      if (source && SPRZEDAZ_LEAD_SOURCES.includes(source)) {
+        w.gtag('event', 'generate_lead_sprzedaz', { lead_source: source, event_id: eventId })
+      }
     }
   } catch {
     // analityka nigdy nie moze zepsuc formularza
@@ -74,7 +92,7 @@ export function trackLeadSuccess(source: string | undefined): void {
 
 // Payload formularza "Zapytaj o oferte" z karty oferty. offer_ref = numer oferty (pole
 // niewidoczne dla klienta); notatka "Zapytanie o oferte <nr>" zostaje (kompatybilnosc ze
-// starym backendem). Pozostale formularze NIE wysylaja offer_ref.
+// starym backendem). Poza karta oferty formularze NIE wysylaja offer_ref (na karcie takze kalkulator raty i czat).
 export function buildOfferInquiryPayload(
   refNumber: string,
   form: { name: string; phone: string; email: string; notes: string }

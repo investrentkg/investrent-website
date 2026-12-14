@@ -1,12 +1,13 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import Nav from '@/components/Nav'
 import RelatedLinks from '@/components/RelatedLinks'
+import CurrentOffersLinks from '@/components/CurrentOffersLinks'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Contact from '@/components/Contact'
 import Breadcrumb from '@/components/Breadcrumb'
 import Link from 'next/link'
-import { getOffice } from '@/lib/api'
+import { getOffice, getPageContent } from '@/lib/api'
 import { getVerifiedRating } from '@/lib/schemaRating'
 import { DollarSign, Camera, Globe, FileCheck, Key, CheckCircle, ArrowRight, FileText, Building, Users, Shield } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -47,8 +48,8 @@ const POST_SALE = [
 
 const FAQ_BASE = [
   { q: 'Ile kosztuje wycena nieruchomości?', a: 'Bezpłatna wycena nie kosztuje nic i nie zobowiązuje do niczego. Analizujemy realne, aktualne transakcje z Twojej okolicy, nie tylko ceny ofertowe konkurencji, żeby dać Ci wycenę opartą na faktach rynkowych.' },
-  { q: 'Ile trwa sprzedaż nieruchomości?', a: 'To zależy od lokalizacji, ceny i stanu nieruchomości, ale z doświadczenia biura InvestRent typowo od miesiąca do dwóch; zdarza się kilka dni, a trudniejsze nieruchomości sprzedają się 3-4 miesiące. Pomaga realistyczna wycena na starcie i szeroka widoczność oferty.' },
-  { q: 'Ile kosztuje prowizja za sprzedaż?', a: 'Pracujemy w modelu 3% prowizji netto, płatnej po skutecznej sprzedaży — nie pobieramy żadnych opłat z góry ani za samą wycenę czy sesję zdjęciową.' },
+  { q: 'Ile trwa sprzedaż nieruchomości?', a: 'Nie podamy jednej liczby, bo czas sprzedaży zależy od lokalizacji, ceny, stanu nieruchomości i rynku. Pomaga realistyczna cena na starcie. W rozmowie powiemy, czego możesz się spodziewać w Twoim przypadku.' },
+  { q: 'Ile kosztuje prowizja za sprzedaż?', a: 'Prowizję ustalamy indywidualnie, zależnie od nieruchomości i zakresu pracy. Nie pobieramy opłat z góry ani za samą wycenę czy sesję zdjęciową.' },
   { q: 'Co jeśli moja nieruchomość ma jakieś prawne komplikacje (hipoteka, brak księgi wieczystej, sprawa spadkowa)?', a: 'To akurat nasza specjalność — zobacz stronę Trudne nieruchomości. Weryfikujemy stan prawny na starcie i pomagamy uporządkować formalności, zanim zaczniemy szukać kupującego.', linkLabel: 'Trudne nieruchomości', linkHref: '/trudne-nieruchomosci' },
   { q: 'Czy muszę być obecny przy prezentacjach nieruchomości?', a: 'Nie musisz — możemy prowadzić prezentacje samodzielnie, informując Cię na bieżąco o zainteresowaniu i feedbacku od oglądających. Wielu naszych klientów sprzedaje nieruchomość, mieszkając w innym mieście.' },
 ]
@@ -60,8 +61,7 @@ export default async function SprzedazPage() {
     getOffice(),
     fetch('https://api.investrent.com.pl/api/public/google-reviews')
       .then(r => r.json()).catch(() => null),
-    fetch('https://api.investrent.com.pl/api/public/content/sprzedaz')
-      .then(r => r.json()).catch(() => null),
+    getPageContent('sprzedaz'),
   ])
   const office = officeData ?? FALLBACK_OFFICE
   // ZMIANA (04.10.2026): bez sztywnych 4.9/5 i 55 - ten sam obiekt co w JSON-LD (schemaRating.ts);
@@ -106,7 +106,6 @@ export default async function SprzedazPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
               {[
                 { val: '150+',   label: 'Zrealizowanych transakcji', sub: 'w Kołobrzegu i okolicach' },
-                { val: '1-2 mies.', label: 'Typowy czas sprzedaży',  sub: 'z doświadczenia biura InvestRent' },
                 ...(rating ? [{ val: `${rating.rating}/5`, label: 'Ocena klientów', sub: `${rating.total} opinii Google` }] : []),
                 { val: '0 zł',   label: 'Wycena nieruchomości',      sub: 'bezpłatnie, bez zobowiązań' },
               ].map((s, i) => (
@@ -142,10 +141,9 @@ export default async function SprzedazPage() {
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 11 }}>
                   {[
                     '150+ transakcji w Kołobrzegu i okolicach',
-                    'Cena transakcyjna wyższa o średnio 8% od ceny wywoławczej',
-                    'Pełna obsługa prawna i notarialna w cenie usługi',
                     'Ekspozycja na głównych portalach i nie tylko',
                     'Fotografik, wirtualny spacer 360°, home staging',
+                    'Pomagamy Ci przy umowach: często przygotowujemy umowę przedwstępną, organizujemy dokumenty i sprawdzamy, czy jest ich komplet.',
                     'Obsługa po-sprzedażowa — dokumentacja, przepisanie',
                   ].map(w => (
                     <div key={w} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -158,7 +156,6 @@ export default async function SprzedazPage() {
               <div className="grid grid-cols-2 gap-4">
                 {[
                   { val: '150+',   label: 'Transakcji' },
-                  { val: '1-2 mies.', label: 'Typowy czas' },
                   ...(rating ? [{ val: `${rating.rating}/5`, label: 'Ocena' }] : []),
                   { val: '0 zł',   label: 'Wycena' },
                 ].map(s => (
@@ -265,6 +262,7 @@ export default async function SprzedazPage() {
 
         <div id="kontakt-sprzedaz"><Contact office={office} /></div>
         <RelatedLinks page="sprzedaz" />
+        <CurrentOffersLinks />
       </main>
       <Footer office={office} />
 

@@ -4,7 +4,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, LayoutGrid, Ruler, Layers, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Offer, PaginatedOffers } from '@/types'
-import ScrollReveal from '@/components/ScrollReveal'
 
 
 const TABS = [
@@ -77,8 +76,37 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
             {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><Ruler size={12} /> {offer.area} m²</span>}
           </div>
           <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{priceLabel(offer.price)}</span>
-          {offer.price_per_m2 && <div style={{ fontSize: 11, color: '#9ca3af', whiteSpace: 'nowrap' }}>{offer.price_per_m2.toLocaleString('pl-PL')} zł/m²</div>}
+          {offer.price_per_m2 && <div style={{ fontSize: 11, color: '#5a6680', whiteSpace: 'nowrap' }}>{offer.price_per_m2.toLocaleString('pl-PL')} zł/m²</div>}
         </div>
+      </div>
+    </a>
+  )
+}
+
+const TYPE_LABEL: Record<string, string> = { mieszkanie: 'Mieszkanie', dom: 'Dom', dzialka: 'Działka', lokal: 'Lokal', biuro: 'Biuro', magazyn: 'Magazyn', garaz: 'Garaż', inwestycja: 'Inwestycja' }
+
+// Karta oferty na stronie głównej wg makiety M3 (tylko wygląd; dane i link jak w OfferCard).
+function HomeOfferCard({ offer, tab }: { offer: Offer; tab: string }) {
+  const badge = getBadge(offer, tab)
+  const fmtArea = offer.area ? offer.area.toLocaleString('pl-PL') : null
+  const type = TYPE_LABEL[offer.property_type] ?? ''
+  return (
+    <a href={`/oferty/${offer.slug || offer.id}`} className="m3-oc">
+      <div className="ph">
+        {offer.main_photo ? (
+          <Image src={offer.main_photo_thumb || offer.main_photo} alt={offer.title ?? 'Oferta'}
+            fill sizes="(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 400px"
+            loading="lazy" unoptimized style={{ objectFit: 'cover' }} />
+        ) : (
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff', fontSize: 48 }} aria-hidden="true">🏠</div>
+        )}
+        {badge && <span className="tag" style={badge.color === '#10b981' ? { background: '#047857' } : undefined}>{badge.label}</span>}
+      </div>
+      <div className="ob">
+        <div className="pr">{priceLabel(offer.price)}</div>
+        <div className="pm">{offer.price_per_m2 ? `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²` : ''}{offer.price_per_m2 && fmtArea ? ' · ' : ''}{fmtArea ? `${fmtArea} m²` : ''}</div>
+        <div className="lc"><MapPin size={16} aria-hidden="true" />{offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}</div>
+        <div className="tt">{type}{offer.rooms_count ? `, ${offer.rooms_count} pok.` : ''}{offer.ref_number ? ` · ${offer.ref_number}` : ''}</div>
       </div>
     </a>
   )
@@ -86,8 +114,6 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
 
 export default function OffersSection({ initialOffers }: { initialOffers: PaginatedOffers | null }) {
   const hasRealOffers = (initialOffers?.data?.length ?? 0) > 0
-  const [cols, setCols] = useState(3)
-  useEffect(() => { const u = () => setCols(window.innerWidth < 640 ? 1 : window.innerWidth < 1024 ? 2 : 3); u(); window.addEventListener('resize', u); return () => window.removeEventListener('resize', u) }, [])
   const [tab, setTab]       = useState<'new' | 'promo' | 'exclusive'>('new')
   const [offers, setOffers] = useState<Offer[]>(hasRealOffers ? initialOffers!.data : [])
   const [loading, setLoading] = useState(false)
@@ -105,7 +131,6 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
   const [usingSamples, setUsingSamples] = useState(!hasRealOffers)
 
   const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
-  const perView = cols
 
   // NAPRAWA (Daniel 31.07, drugie podejście po zrzutach z telefonu -
   // "dalej jest do dupy"): poprzednia wersja liczyła przesunięcie karuzeli
@@ -116,46 +141,67 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
   // przewijanie przeglądarki (scroll-snap). Przeglądarka sama dba o to,
   // żeby zatrzymać się dokładnie na granicy karty, niezależnie od tego jak
   // szeroka faktycznie jest - eliminuje tę całą klasę błędów u źródła.
+  // Karuzela ofert (decyzja Daniela 09.11): SSR renderuje CALY tor (wszystkie karty w HTML,
+  // zwykle <a href>), a JS steruje wylacznie przewijaniem natywnego scroll-snap.
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [cur, setCur] = useState(0)
-  const maxSlide = Math.max(0, offers.length - perView)
+  const [atEnd, setAtEnd] = useState(false)
+  const [perView, setPerView] = useState(1) // ile kart miesci sie w widoku (po hydratacji); SSR: 1 = kropka na kazda oferte
+  const count = offers.length
+  const dotCount = Math.max(1, count - perView + 1)
+
+  useEffect(() => {
+    const measure = () => {
+      const el = scrollerRef.current
+      const first = el?.children[0] as HTMLElement | undefined
+      if (!el || !first || first.offsetWidth === 0) return
+      setPerView(Math.max(1, Math.round((el.clientWidth - 8) / first.offsetWidth)))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [offers.length, loading])
+
+  function smooth(): ScrollBehavior {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  }
 
   function scrollToIndex(i: number) {
     const el = scrollerRef.current
     if (!el) return
-    const clamped = Math.max(0, Math.min(maxSlide, i))
-    const card = el.children[0] as HTMLElement | undefined
+    const card = el.children[Math.max(0, Math.min(count - 1, i))] as HTMLElement | undefined
     if (!card) return
-    const cardWidth = card.getBoundingClientRect().width + 22 // + gap
-    el.scrollTo({ left: clamped * cardWidth, behavior: 'smooth' })
+    el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: smooth() })
   }
 
-  // Śledzenie aktualnej pozycji na podstawie realnego scrolla (nie liczonej
-  // ręcznie wartości) - kropki i strzałki zawsze zgadzają się z tym co
-  // faktycznie widać, bo pytamy przeglądarkę, nie liczymy sami.
-  function handleScroll() {
+  function page(dir: 1 | -1) {
     const el = scrollerRef.current
-    if (!el || !el.children[0]) return
-    const cardWidth = (el.children[0] as HTMLElement).getBoundingClientRect().width + 22
-    if (cardWidth <= 0) return
-    setCur(Math.round(el.scrollLeft / cardWidth))
+    if (!el) return
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+    el.scrollBy({ left: dir * (el.clientWidth + gap), behavior: smooth() })
   }
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  useEffect(() => {
-    if (maxSlide === 0) return
-    timerRef.current = setInterval(() => {
-      setCur(c => {
-        const next = c >= maxSlide ? 0 : c + 1
-        scrollToIndex(next)
-        return next
-      })
-    }, 4000)
-    return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [maxSlide, offers.length, perView])
+  // Pozycja z realnego scrolla (nie z liczonej recznie wartosci).
+  const handleScroll = useCallback(() => {
+    const el = scrollerRef.current
+    if (!el || el.children.length === 0) return
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+    setAtEnd(end)
+    let best = 0, bestD = Infinity
+    for (let i = 0; i < el.children.length; i++) {
+      const d = Math.abs((el.children[i] as HTMLElement).offsetLeft - el.offsetLeft - el.scrollLeft)
+      if (d < bestD) { bestD = d; best = i }
+    }
+    setCur(best)
+  }, [])
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); page(1) }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); page(-1) }
+  }
 
   const fetchOffers = useCallback(async (newTab: typeof tab) => {
-    setLoading(true); setCur(0)
+    setLoading(true); setCur(0); setAtEnd(false)
     if (scrollerRef.current) scrollerRef.current.scrollLeft = 0
     try {
       const res = await fetch(`${API}/api/public/offers?tab=${newTab}&limit=9`)
@@ -179,68 +225,52 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
   function switchTab(t: typeof tab) { setTab(t); fetchOffers(t) }
 
   return (
-    <section id="oferty" style={{ padding: '56px 0', background: '#f8fafc' }}>
-      <style jsx>{`
-        .offers-scroller::-webkit-scrollbar { display: none; }
-        .offers-scroller { scrollbar-width: none; -ms-overflow-style: none; }
-      `}</style>
+    <section id="oferty" className="m3-offers">
       <div className="container">
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 26, flexWrap: 'wrap', gap: 12 }}>
+        <div className="m3-sechead">
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 100, background: 'rgba(26,79,160,.08)', color: '#1a4fa0', fontSize: 10, fontWeight: 700, letterSpacing: '.5px', textTransform: 'uppercase' as const, marginBottom: 8 }}>
-              Nieruchomości
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 26, color: '#0d2a5c', letterSpacing: '-.4px' }}>Nasze oferty</h2>
+            <h2 className="m3-h2">Nasze oferty</h2>
+            <p className="lead">Aktualne nieruchomości w Kołobrzegu i okolicach</p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' as const }}>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' as const }}>
-              {TABS.map(t => (
-                <button key={t.key} onClick={() => switchTab(t.key)}
-                  style={{ padding: '7px 18px', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: '1.5px solid', transition: 'all .2s', background: tab === t.key ? '#1a4fa0' : 'transparent', color: tab === t.key ? 'white' : '#6b7280', borderColor: tab === t.key ? '#1a4fa0' : '#e5e7eb' }}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <Link href="/oferty" style={{ fontSize: 13, fontWeight: 700, color: '#1a4fa0', border: '1.5px solid #1a4fa0', padding: '8px 18px', borderRadius: 9, display: 'flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
-              Wszystkie <ArrowRight size={14} />
-            </Link>
+          <div className="m3-tabs">
+            {TABS.map(t => (
+              <button key={t.key} type="button" onClick={() => switchTab(t.key)} aria-pressed={tab === t.key} className={tab === t.key ? 'on' : ''}>
+                {t.label}
+              </button>
+            ))}
+            <Link href="/oferty" className="more">Wszystkie →</Link>
           </div>
         </div>
-
-
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '64px 0', color: '#9ca3af' }}>Ładowanie ofert…</div>
         ) : (
           <>
-            <div ref={scrollerRef} onScroll={handleScroll}
-              className="offers-scroller"
-              style={{ display: 'flex', gap: 22, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', paddingBottom: 4 }}>
-              {offers.map((o, i) => (
-                <ScrollReveal key={o.id} delay={(i % 3) * 110}
-                  style={{ flexShrink: 0, scrollSnapAlign: 'start' as const, width: `calc(${100 / perView}% - ${22 * (perView - 1) / perView}px)` }}>
-                  <OfferCard offer={o} tab={tab} />
-                </ScrollReveal>
-              ))}
-            </div>
-            {offers.length > perView && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 24 }}>
-                <button onClick={() => scrollToIndex(cur - 1)} disabled={cur === 0} aria-label="Poprzedni"
-                  style={{ width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #e5e7eb', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: cur === 0 ? .3 : 1 }}>
-                  <ChevronLeft size={16} />
-                </button>
-                <div style={{ display: 'flex', gap: 7 }}>
-                  {Array.from({ length: maxSlide + 1 }).map((_, i) => (
-                    <div key={i} onClick={() => scrollToIndex(i)}
-                      style={{ display: 'inline-block', width: i === cur ? 22 : 8, height: 8, borderRadius: i === cur ? 4 : 50, background: i === cur ? '#1a4fa0' : '#e5e7eb', cursor: 'pointer', transition: 'all .25s' }} />
-                  ))}
-                </div>
-                <button onClick={() => scrollToIndex(cur + 1)} disabled={cur === maxSlide} aria-label="Następny"
-                  style={{ width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #e5e7eb', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: cur === maxSlide ? .3 : 1 }}>
-                  <ChevronRight size={16} />
-                </button>
+            <div className="m3-ocar" role="region" aria-roledescription="karuzela" aria-label="Oferty nieruchomości" onKeyDown={onKeyDown}>
+              <div className="m3-ocar-track" ref={scrollerRef} onScroll={handleScroll} role="group" aria-label="Lista ofert">
+                {offers.map((o, i) => (
+                  <div className="m3-ocar-slide" key={o.id} role="group" aria-roledescription="slajd" aria-label={`Oferta ${i + 1} z ${count}`}>
+                    <HomeOfferCard offer={o} tab={tab} />
+                  </div>
+                ))}
               </div>
-            )}
+              {count > 1 && (
+                <div className="m3-ocar-ctl">
+                  <button type="button" className="m3-ocar-arrow" onClick={() => cur > 0 && page(-1)} aria-disabled={cur === 0} aria-label="Poprzednie oferty">
+                    <ChevronLeft size={20} aria-hidden="true" />
+                  </button>
+                  <div className={`m3-ocar-dots${dotCount > 6 ? ' many' : ''}`}>
+                    {offers.slice(0, dotCount).map((o, i) => (
+                      <button key={o.id} type="button" className="m3-ocar-dot" onClick={() => scrollToIndex(i)}
+                        aria-label={`Oferta ${i + 1} z ${count}`} aria-current={i === cur ? 'true' : undefined}><span /></button>
+                    ))}
+                  </div>
+                  <button type="button" className="m3-ocar-arrow" onClick={() => !atEnd && page(1)} aria-disabled={atEnd} aria-label="Następne oferty">
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         )}
         {/* NAPRAWA TRESCI (Weronika, feedback 01.08): brakowalo tego
@@ -248,9 +278,9 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
             publikacje, lub inne powody biznesowe) celowo nie trafia na
             strone, wiec warto to wprost zakomunikowac zamiast zostawiac
             odwiedzajacego z wrazeniem "to widocznie caly nasz katalog". */}
-        <p style={{ textAlign: 'center', fontSize: 13, color: '#9ca3af', marginTop: 28 }}>
+        <p style={{ textAlign: 'center', fontSize: 14, color: '#3d4963', marginTop: 30 }}>
           Nie wszystkie nieruchomości trafiają od razu na stronę.{' '}
-          <a href="#kontakt" style={{ color: '#1a4fa0', fontWeight: 600, textDecoration: 'none' }}>
+          <a href="#kontakt" style={{ color: '#9a5b00', fontWeight: 800, textDecoration: 'none' }}>
             Skontaktuj się z nami aby poznać naszą pełną ofertę.
           </a>
         </p>

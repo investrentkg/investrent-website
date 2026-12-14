@@ -18,6 +18,7 @@ import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
+import CurrentOffersLinks from '@/components/CurrentOffersLinks'
 import { getPublicBlogPost, getOffice } from '@/lib/api'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -63,8 +64,9 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
     description: post.excerpt || post.meta_description || undefined,
     image: post.cover_image_url || undefined,
     datePublished: post.published_at,
-    author: post.users?.full_name ? { '@type': 'Person', name: post.users.full_name } : { '@type': 'Organization', name: 'InvestRent Nieruchomości' },
-    publisher: { '@type': 'Organization', name: 'InvestRent Nieruchomości', logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.png` } },
+    // @id = ten sam byt co biuro na /, /o-nas i /kontakt (src/lib/officeSchema.ts).
+    author: post.users?.full_name ? { '@type': 'Person', name: post.users.full_name } : { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, name: 'InvestRent Nieruchomości' },
+    publisher: { '@type': 'Organization', '@id': `${BASE_URL}/#biuro`, url: BASE_URL, name: 'InvestRent Nieruchomości', logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.png` } },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${BASE_URL}/blog/${post.slug}` },
   }
 
@@ -117,6 +119,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
             <ReactMarkdown components={{ h1: ({ children }) => <h2>{children}</h2> }}>{post.content}</ReactMarkdown>
           </div>
         </article>
+        <CurrentOffersLinks />
       </main>
       <Footer office={office} />
       <SocialSidebar office={office} />

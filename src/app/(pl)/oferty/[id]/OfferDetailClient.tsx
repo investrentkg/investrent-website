@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { MapPin, LayoutGrid, Ruler, Layers, Phone, ChevronLeft, ChevronRight, Award, Shield, Clock, ArrowLeft, X, Expand } from 'lucide-react'
 import { submitLead } from '@/lib/api'
+import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
 import { buildOfferInquiryPayload } from '@/lib/leadSubmit'
 import { formatPhoneDisplay } from '@/lib/phone'
 import MortgageMiniCalculator from '@/components/MortgageMiniCalculator'
@@ -55,6 +56,11 @@ interface OfferDetail {
   exclusivity: boolean
   no_rent_fee?: boolean
   admin_fee?: number | null
+  // Charakterystyka energetyczna: renderowana tylko gdy pole jest wypelnione (pola doda publiczne API w backendzie; do tego czasu brak wiersza).
+  energy_class?: string | null
+  energy_ep?: number | string | null
+  energy_ek?: number | string | null
+  energy_eu?: number | string | null
   status: string
   created_at: string
   video_url?: string | null
@@ -333,7 +339,7 @@ function ContactForm({ refNumber }: { refNumber: string }) {
           style={{ background: 'linear-gradient(135deg,#1a4fa0,#0d2a5c)', color: 'white', border: 'none', borderRadius: 10, padding: '13px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
           {status === 'loading' ? 'Wysyłanie…' : '📩 Wyślij zapytanie — odpiszemy najpóźniej w ciągu 24 godzin'}
         </button>
-        {status === 'error' && <p style={{ color: '#dc2626', fontSize: 12, textAlign: 'center' as const }}>Błąd — spróbuj ponownie</p>}
+        {status === 'error' && <p role="alert" style={{ color: '#dc2626', fontSize: 12, textAlign: 'center' as const }}>{LEAD_ERROR_MESSAGE}</p>}
         <PrivacyNote />
       </div>
     </div>
@@ -361,6 +367,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   // sprawdzania czy dany typ nieruchomosci w ogole POWINIEN miec to pole
   // (np. jesli w bazie zostala domyslna/pozostawiona wartosc z szablonu).
   const isLand = offer.property_type === 'dzialka'
+  const energyFilled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== ''
   const details = [
     offer.area        && { label: 'Powierzchnia',   val: `${offer.area} m²` },
     !isLand && offer.rooms_count && { label: 'Liczba pokoi',   val: `${offer.rooms_count}` },
@@ -376,6 +383,11 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
     // nie uzyte (martwe pole) - teraz oba pokazane, wzajemnie sie wykluczajace.
     offer.no_rent_fee && { label: 'Czynsz', val: 'Bezczynszowe' },
     !offer.no_rent_fee && offer.admin_fee && { label: 'Czynsz administracyjny', val: `${offer.admin_fee.toLocaleString('pl-PL')} zł` },
+    // Dane z swiadectwa charakterystyki energetycznej: tylko gdy wypelnione (ustawa o charakterystyce energetycznej budynkow); bez wartosci domyslnych.
+    energyFilled(offer.energy_class) && { label: 'Klasa energetyczna', val: String(offer.energy_class).trim() },
+    energyFilled(offer.energy_ep) && { label: 'Wskaźnik EP', val: `${String(offer.energy_ep).trim()} kWh/(m²·rok)` },
+    energyFilled(offer.energy_ek) && { label: 'Wskaźnik EK', val: `${String(offer.energy_ek).trim()} kWh/(m²·rok)` },
+    energyFilled(offer.energy_eu) && { label: 'Wskaźnik EU', val: `${String(offer.energy_eu).trim()} kWh/(m²·rok)` },
     { label: 'Nr oferty', val: offer.ref_number },
   ].filter(Boolean) as Array<{ label: string; val: string }>
 
@@ -388,7 +400,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   )
 
   return (
-    <div style={{ background: '#f8fafc', minHeight: '70vh', padding: '24px 0 64px' }}>
+    <div data-offer-ref={offer.ref_number} style={{ background: '#f8fafc', minHeight: '70vh', padding: '24px 0 64px' }}>
       <div className="container" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
         <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1a4fa0', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginBottom: 20 }}>
           <ArrowLeft size={15} /> Wróć do ofert
@@ -458,7 +470,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
               <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div style={{ width: 50, height: 50, borderRadius: '50%', background: 'linear-gradient(135deg,#1a4fa0,#0d2a5c)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'white', fontWeight: 800, fontSize: 18, overflow: 'hidden' }}>
                   {offer.agent.avatar_url
-                    ? <Image src={offer.agent.avatar_url} alt={offer.agent.full_name} width={50} height={50} unoptimized sizes="50px" style={{ width: 50, height: 50, objectFit: 'cover' }} />
+                    ? <Image src={offer.agent.avatar_url} alt={offer.agent.full_name} width={50} height={50} sizes="50px" style={{ width: 50, height: 50, objectFit: 'cover' }} />
                     : offer.agent.full_name[0]}
                 </div>
                 <div>

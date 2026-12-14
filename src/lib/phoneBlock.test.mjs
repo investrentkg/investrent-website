@@ -62,6 +62,25 @@ test('adapter: blad sieci / HTTP 500 callbacku -> awaryjnie jeden lead; porazka 
   assert.equal(leads, 2)
   assert.deepEqual(await sendPhoneRequest(base, mk(async () => okRes({}, 500), async () => ({ ok: false, reason: 'timeout' }))), { ok: false, reason: 'timeout' })
 })
+test('adapter: po nieudanym callbacku zapis awaryjny dostaje NOWY token Turnstile (zuzyty odrzucilby serwer)', async () => {
+  const input = { ...base, turnstileToken: 'stary' }
+  const got = []
+  let asked = 0
+  const mk = (extra) => ({ callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => okRes({}, 500), freshToken: async () => { asked++; return 'nowy' }, submitLeadFallback: async (t) => { got.push(t); return { ok: true } }, ...extra })
+  await sendPhoneRequest(input, mk())
+  await sendPhoneRequest(input, mk({ fetchImpl: async () => { throw new Error('net') } }))
+  await sendPhoneRequest(input, mk({ freshToken: async () => null }))
+  assert.deepEqual(got, ['nowy', 'nowy', null])
+  assert.equal(asked, 2)
+})
+test('adapter: bez proby callbacku token nie jest wymieniany; udany callback nie prosi o nowy', async () => {
+  const input = { ...base, turnstileToken: 'stary' }
+  const got = []
+  const deps = (cb) => ({ callbackEnabled: cb, callbackUrl: 'x', fetchImpl: async () => okRes(), freshToken: async () => assert.fail('nie powinien prosic o token'), submitLeadFallback: async (t) => { got.push(t); return { ok: true } } })
+  await sendPhoneRequest(input, deps(false))
+  assert.deepEqual(await sendPhoneRequest(input, deps(true)), { ok: true, via: 'callback' })
+  assert.deepEqual(got, ['stary'])
+})
 test('utmObject: rozbiera readUtm na pary', () => {
   assert.deepEqual(utmObject('utm_source=meta utm_campaign=kol'), { utm_source: 'meta', utm_campaign: 'kol' })
   assert.deepEqual(utmObject(''), {})
@@ -96,6 +115,10 @@ test('licznik lejka: wylaczony = nic; wlaczony = fetch keepalive (credentials om
   assert.equal(captured.i.keepalive, true); assert.equal(captured.i.credentials, 'omit'); assert.equal(captured.i.method, 'POST')
   assert.deepEqual(JSON.parse(captured.i.body), { step: 'entry', utm_source: 'meta', utm_campaign: 'kol' })
   assert.ok(!/512345678|fbclid/.test(captured.i.body), 'bez telefonu i fbclid')
+  // landing_view (strona reklam /sprzedaj-z-investrent): tylko dwa UTM, gclid i reszta zapytania nigdy nie wychodza
+  assert.equal(sendFunnelStep('landing_view', {}, { enabled: true, search: '?utm_source=google&utm_medium=cpc&utm_campaign=search_sprzedaz_wycena_kolobrzeg&gclid=ABC123', fetchImpl }), true)
+  assert.deepEqual(JSON.parse(captured.i.body), { step: 'landing_view', utm_source: 'google', utm_campaign: 'search_sprzedaz_wycena_kolobrzeg' })
+  assert.ok(!/gclid|ABC123/.test(captured.i.body), 'gclid nie trafia do licznika')
   sendFunnelStep('reject', { variant: 'phone_block', reason: 'rate_limited' }, { enabled: true, search: '', fetchImpl })
   assert.deepEqual(JSON.parse(captured.i.body), { step: 'reject', variant: 'phone_block', reason: 'rate_limited' })
   // brak fetch: NIE ma zapasu w postaci sendBeacon (credentials=include)

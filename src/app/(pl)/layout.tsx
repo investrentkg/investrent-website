@@ -1,23 +1,25 @@
 import type { Metadata, Viewport } from 'next'
-import { Montserrat, Inter } from 'next/font/google'
+import localFont from 'next/font/local'
 import ConsentManager from '@/components/ConsentManager'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
 import '../globals.css'
 import AttributionCapture from '@/components/AttributionCapture'
 import TelClickTracker from '@/components/TelClickTracker'
 
-const montserrat = Montserrat({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700', '800', '900'],
+// Fonty self-hostowane (src/fonts, licencja OFL): build NIE pobiera CSS z Google Fonts (09.11.2026 next/font/google
+// zaczal padac na Vercelu: "Cannot read properties of null (reading '1')" - rowniez dla main). Zakres znakow: latin + latin-ext.
+const montserrat = localFont({
+  src: [{ path: '../../fonts/Montserrat-latin-ext-VF.woff2', weight: '100 900', style: 'normal' }],
   variable: '--font-montserrat',
   display: 'swap',
 })
 
-const inter = Inter({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
+const inter = localFont({
+  src: [{ path: '../../fonts/Inter-latin-ext-VF.woff2', weight: '100 900', style: 'normal' }],
   variable: '--font-inter',
   display: 'swap',
+  // Q2 (audyt SEO 09.11): preload tylko Montserrat (naglowki/LCP); Inter (tekst) laduje sie bez preloadu, zeby nie konkurowal o lacze z LCP.
+  preload: false,
 })
 
 // NAPRAWA (audyt Safari/iOS): Next.js bez jawnego eksportu `viewport` generuje
@@ -42,6 +44,8 @@ export const metadata: Metadata = {
   // usuniecie cofa weryfikacje.
   verification: {
     google: 'DPbWw1Vt5Jf3CsaKHwQUJNbde9eieF0VuieK2S1BICs',
+    // Weryfikacja domeny w Meta Business Manager (kampania Kalkulator, 12.11.2026). NIE USUWAC.
+    other: { 'facebook-domain-verification': '53u6nfjki6vmfu38pphuy0l5qag7oi' },
   },
   icons: {
     icon: '/favicon.ico',
@@ -113,7 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
         {/* ZMIANA (03.10.2026, baner zgód): GA4 ładuje się dopiero po zgodzie na analitykę (art. 399 PKE / § 25 TDDDG), patrz components/GoogleAnalytics.tsx. */}
-        {gaId && <GoogleAnalytics gaId={gaId} />}
+        {gaId && <GoogleAnalytics gaId={gaId} secondaryId={process.env.NEXT_PUBLIC_GA_SECONDARY_ID} />}
         <ConsentManager />
       </body>
     </html>

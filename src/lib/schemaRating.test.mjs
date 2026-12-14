@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getVerifiedRating, shouldEmitAggregateRating, RATING_MAX_AGE_DAYS } from './schemaRating.ts'
-import { buildOfficeSchema, OFFICE_GEO } from './officeSchema.ts'
+import { buildOfficeSchema, OFFICE_GEO, OFFICE_SAMEAS_STATIC } from './officeSchema.ts'
 
 const NOW = new Date('2026-10-03T12:00:00Z')
 const daysAgo = (d) => new Date(NOW.getTime() - d * 86400000).toISOString()
@@ -53,19 +53,10 @@ test('domyslne now dziala (bez drugiego argumentu)', () => {
 // ---- wyrenderowany JSON-LD (ta sama funkcja, ktorej uzywa komponent JsonLd) ----
 const office = { name: 'InvestRent Nieruchomości', logo_url: null, address: 'Ratuszowa 12/1 lok.3, 78-100 Kołobrzeg', phone: '731554341', email: 'biuro@investrent.com.pl', website: null, working_hours: null, facebook_url: 'https://www.facebook.com/profile.php?id=61578147880836', instagram_url: 'https://www.instagram.com/invest.rent/' }
 
-test('JSON-LD z wiarygodna ocena: aggregateRating jako LICZBY, zgodne z obiektem zrodlowym', () => {
-  const rating = getVerifiedRating(good, NOW)
-  const s = buildOfficeSchema(office, rating)
-  assert.deepEqual(s.aggregateRating, { '@type': 'AggregateRating', ratingValue: 4.9, reviewCount: 73 })
-  assert.equal(typeof s.aggregateRating.ratingValue, 'number')
-  assert.equal(typeof s.aggregateRating.reviewCount, 'number')
-})
-test('JSON-LD bez wiarygodnej oceny: brak klucza aggregateRating (a nie 0 / 55)', () => {
-  for (const r of [null, undefined, getVerifiedRating({ ...good, stale: true }, NOW)]) {
-    const s = buildOfficeSchema(office, r)
-    assert.equal('aggregateRating' in s, false)
-    assert.ok(!JSON.stringify(s).includes('aggregateRating'))
-  }
+test('JSON-LD nigdy nie zawiera aggregateRating ani Review (takze przy wiarygodnej ocenie)', () => {
+  const s = buildOfficeSchema(office, getVerifiedRating(good, NOW))
+  assert.equal('aggregateRating' in s, false)
+  assert.ok(!/aggregateRating|AggregateRating|"Review"/.test(JSON.stringify(s)))
 })
 test('geo: wspolrzedne biura z 5 miejscami po przecinku (OSM)', () => {
   const s = buildOfficeSchema(office, null)
@@ -86,6 +77,20 @@ test('pozostale dane strukturalne bez zmian (adres, godziny, sameAs, areaServed,
   assert.deepEqual(s.address, { '@type': 'PostalAddress', streetAddress: 'ul. Ratuszowa 12/1 lok. 3', addressLocality: 'Kołobrzeg', postalCode: '78-100', addressRegion: 'Zachodniopomorskie', addressCountry: 'PL' })
   assert.equal(s.openingHoursSpecification.length, 2)
   assert.equal(s.areaServed.length, 5)
-  assert.deepEqual(s.sameAs, [office.facebook_url, office.instagram_url])
-  assert.equal('sameAs' in buildOfficeSchema({ ...office, facebook_url: null, instagram_url: null }, null), false)
+  assert.deepEqual(s.sameAs, [office.facebook_url, office.instagram_url, ...OFFICE_SAMEAS_STATIC])
+  assert.deepEqual(buildOfficeSchema({ ...office, facebook_url: null, instagram_url: null }, null).sameAs, [...OFFICE_SAMEAS_STATIC])
+})
+
+test('opinieForm: odmiana 1 / 2-4 / 5+ i wyjatki 12-14', async () => {
+  const { opinieForm, formatRatingPl } = await import('./schemaRating.ts')
+  assert.equal(opinieForm(1), 'opinia')
+  assert.equal(opinieForm(2), 'opinie')
+  assert.equal(opinieForm(4), 'opinie')
+  assert.equal(opinieForm(5), 'opinii')
+  assert.equal(opinieForm(12), 'opinii')
+  assert.equal(opinieForm(22), 'opinie')
+  assert.equal(opinieForm(79), 'opinii')
+  assert.equal(opinieForm(112), 'opinii')
+  assert.equal(formatRatingPl(4.9), '4,9')
+  assert.equal(formatRatingPl(5), '5,0')
 })

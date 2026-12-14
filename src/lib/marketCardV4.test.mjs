@@ -57,7 +57,7 @@ test('V4 widok zachowuje kolejność transakcyjne potem ofertowe i jest bramkowa
   assert.match(client, /marketCardSlot=\{WYCENA_LAYOUT_V4_ACTIVE && outcome\.kind === 'range'/)
   assert.ok(client.indexOf('{marketCardSlot}') < client.indexOf('wy-v4-ai'))
   assert.ok(client.indexOf('wy-v4-ai') < client.indexOf('{leadSlot ??'))
-  assert.match(client, /LeadPanel outcome=\{outcome\} values=\{submittedValues\} v4Contact/)
+  assert.match(client, /LeadPanel outcome=\{outcome\} values=\{leadValues\} v4Contact/)
   assert.match(phoneBlock, /mc && !WYCENA_LAYOUT_V4_ACTIVE && <MarketCard/)
   assert.match(marketCard, /if \(!summary\.transactions && !summary\.offers\) return null/)
   assert.match(marketCard, /placeText\(offers\).*V4\.cityFallback/)

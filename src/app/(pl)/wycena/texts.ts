@@ -83,6 +83,7 @@ export const T = {
   },
   submit: 'Pokaż szacunkowy przedział ceny',
   submitting: 'Liczymy szacunek… To może potrwać do minuty.',
+  submitChecking: 'Sprawdzam…', // flaga WYCENA_AUTOSUBMIT_ON_TOKEN: klik przed tokenem Turnstile
   formErrorSummary: 'Uzupełnij lub popraw zaznaczone pola.',
 
   result: {

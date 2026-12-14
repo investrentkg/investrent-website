@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
+import { buildPageMeta } from '@/lib/buildPageMeta'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import OffersPageClient from './OffersPageClient'
@@ -34,6 +35,8 @@ export async function generateMetadata({ searchParams }: { searchParams: { [k: s
     description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION,
     // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
     alternates: { canonical: 'https://www.investrent.com.pl/oferty' },
+    // 07.12: bez tego og:url i og:title byly dziedziczone ze strony glownej.
+    ...buildPageMeta({ title: content?.blocks?.meta_title || DEFAULT_TITLE, description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION, path: '/oferty' }),
   }
 }
 
@@ -70,7 +73,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
             <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15 }}>Kołobrzeg, Mielno, Dźwirzyno i okolice Bałtyku</p>
           </div>
         </div>
-        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} />
+        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} priorityFirst />
         {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={transaction_type === 'wynajem' ? 'Wszystkie oferty wynajmu' : transaction_type === 'sprzedaz' ? 'Wszystkie oferty sprzedaży' : 'Wszystkie oferty'} />}
         {!agent_id && <PathChoice id="sciezki-oferty" />}
       </main>

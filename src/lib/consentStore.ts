@@ -1,7 +1,8 @@
 "use client"
 import { useSyncExternalStore } from 'react'
+import { clearGclid } from './gclid'
 import {
-  CONSENT_STORAGE_KEY, CONSENT_CHANGE_EVENT, applyChoice, analyticsAllowed, attributionAllowed, adsAllowed, readStoredConsent, writeStoredConsent, gaCookieNames, metaCookieNames, ATTRIBUTION_SESSION_KEY,
+  CONSENT_STORAGE_KEY, CONSENT_CHANGE_EVENT, applyChoice, analyticsAllowed, attributionAllowed, adsAllowed, readStoredConsent, writeStoredConsent, gaCookieNames, metaCookieNames, googleAdsCookieNames, cookieDomainCandidates, ATTRIBUTION_SESSION_KEY, GOOGLE_ADS_CONSENT_ENABLED, GCLID_DISCLOSURE_ENABLED,
   type ConsentChoice, type ConsentState,
 } from './consent'
 
@@ -28,8 +29,7 @@ export function getConsent(): ConsentState | null | undefined {
 function deleteCookies(names: string[]) {
   // _ga* bywa ustawiane na domenie nadrzędnej - kasujemy dla bieżącego hosta i domeny nadrzędnej.
   const host = window.location.hostname
-  const parts = host.split('.')
-  const domains = [host, ...(parts.length > 2 ? [parts.slice(-2).join('.')] : []), ...(parts.length >= 2 ? ['.' + parts.slice(-2).join('.')] : [])]
+  const domains = cookieDomainCandidates(host)
   for (const n of names) {
     document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
     for (const d of domains) document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${d}`
@@ -43,8 +43,12 @@ export function setConsent(choice: ConsentChoice): ConsentState {
   state = next // także gdy storage niedostępny: wybór działa do końca wizyty
   try {
     if (clearGa) deleteCookies(gaCookieNames(document.cookie))
-    if (clearMeta) deleteCookies(metaCookieNames(document.cookie))
+    if (clearMeta) deleteCookies([...metaCookieNames(document.cookie), ...googleAdsCookieNames(document.cookie)])
   } catch { /* czyszczenie cookies nigdy nie może zepsuć strony */ }
+  // Wycofanie zgody Reklamowe: kasujemy zapisany gclid (lib/gclid.ts) z sessionStorage.
+  if (clearMeta) clearGclid(window.sessionStorage)
+  // Tag Google (gtag) trzyma gclid tez w localStorage (`_gcl_ls`, ~90 dni) - cookies _gcl_* kasujemy wyzej, ten wpis tez (test 0.4, 14.11: po wycofaniu zostawal).
+  if (clearMeta) { try { window.localStorage.removeItem('_gcl_ls') } catch { /* brak localStorage */ } }
   // Wycofanie zgody marketingowej (attribution): kasujemy zapisaną atrybucję UTM (website#42) z sessionStorage.
   if (clearAttribution) { try { window.sessionStorage.removeItem(ATTRIBUTION_SESSION_KEY) } catch { /* brak sessionStorage */ } }
   notify()
@@ -79,6 +83,8 @@ export function hasAnalyticsConsent(): boolean { return analyticsAllowed(getCons
 export function hasAttributionConsent(): boolean { return attributionAllowed(getConsent()) }
 /** Reklamowe: Meta Pixel/CAPI (udostępnianie danych Meta). Do wdrożenia piksela zawsze false. */
 export function hasAdsConsent(): boolean { return adsAllowed(getConsent()) }
+/** Reklamowe w wersji 5 (Meta + Google Ads): tylko przy fladze GOOGLE_ADS_CONSENT_ENABLED (wersja zgody 5) ORAZ zgodzie Reklamowe. Bramka dla pelnego gclid (lib/gclid.ts). */
+export function hasGoogleAdsConsent(): boolean { return GOOGLE_ADS_CONSENT_ENABLED && GCLID_DISCLOSURE_ENABLED && adsAllowed(getConsent()) }
 
 /** Wywołuje cb po każdej zmianie wyboru (także z innej karty). Zwraca funkcję wypisującą. */
 export function onConsentChange(cb: (analytics: boolean, attribution: boolean, ads: boolean) => void): () => void {
