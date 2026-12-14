@@ -1,4 +1,4 @@
-const TRAILING_TITLE_SEPARATORS = /[\s,;:+&/|-]+$/u
+const TRAILING_TITLE_SEPARATORS = /[\s,;:+&/|-]+$/
 
 /** Remove dangling punctuation separators from an offer title. */
 export function cleanOfferTitle(title: string): string {
