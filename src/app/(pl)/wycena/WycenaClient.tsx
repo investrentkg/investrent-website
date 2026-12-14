@@ -28,7 +28,7 @@ import { whenGtagReady } from '@/lib/whenGtagReady'
 import { attributionWithGclid } from '@/lib/gclid'
 import { buildWycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { useMetaConsentReceipt } from './useMetaConsentReceipt'
-import { createPreResultSteps, sendFunnelStep } from '@/lib/funnel'
+import { createPreResultSteps, leadSendFailCode, sendFunnelStep, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import AnalizaForm from './AnalizaForm'
 import { WYCENA_ANALIZA_ON, WYCENA_PHONE_GATE_ACTIVE as GATE_FLAG_ON } from '@/lib/wycenaFlags'
 import type { GateSales } from '@/lib/wycenaPhoneGate'
@@ -769,7 +769,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     if (!TURNSTILE_SITE_KEY || tsToken) { setTsStuck(false); return }
     const t = setTimeout(() => {
       setTsStuck(true)
-      if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'timeout', iab: iabClass() }) }
+      if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'timeout', iab: iabClass() }); trackLeadSend('send_widget.timeout', funnelVariant) }
     }, TS_STUCK_MS)
     return () => clearTimeout(t)
   }, [tsToken, tsAttempt])
@@ -782,7 +782,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
   }
   function onTsFail() {
     setTsFailed(true)
-    if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'error', iab: iabClass() }) }
+    if (!tsFailLogged.current) { tsFailLogged.current = true; trackValuation('wycena_lead_ts_failed', { reason: 'error', iab: iabClass() }); trackLeadSend('send_widget.error', funnelVariant) }
   }
   function retryTurnstile() {
     setTsFailed(false); setTsStuck(false); setTsNotice(false)
@@ -797,7 +797,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
 
   // Wysyłka odłożona (D2): zgłoszenie rusza samo, gdy widget wyda token. Anulowana, gdy widget uznano za zawieszony (wtedy panel pokazuje wyjście awaryjne).
   useEffect(() => {
-    if (queued && (tsStuck || tsFailed)) { setQueued(false); setTsNotice(false); return }
+    if (queued && (tsStuck || tsFailed)) { setQueued(false); setTsNotice(false); trackLeadSend('send_failed.ts_failed', funnelVariant); return }
     if (queued && tsToken) void attempt(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queued, tsToken, tsStuck, tsFailed])
@@ -813,6 +813,7 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
     // Pomiar: front blokuje przed siecią, więc serwer tych odrzuceń nie widzi - liczymy je tutaj (bez numeru, bez treści).
     const block = leadBlockReason({ phoneValid: !next.phone, consent: !next.consent, needsToken: !!TURNSTILE_SITE_KEY, hasToken: !!tsToken, tokenFailed: tsFailed || tsStuck })
     if (block && !fromQueue) trackValuation('wycena_lead_submit_blocked', { reason: block, mode, iab: iabClass() })
+    if (!fromQueue) trackLeadSendClick(block, funnelVariant, !!next.name)
     if (next.name) { setQueued(false); setTsNotice(false); document.getElementById('wy-name')?.focus(); return }
     if (next.phone) { setQueued(false); setTsNotice(false); document.getElementById('wy-phone')?.focus(); return }
     if (next.consent) { setQueued(false); setTsNotice(false); document.getElementById('wy-consent')?.focus(); return }
@@ -852,10 +853,12 @@ function LeadPanel({ outcome, values, onDone, v4Contact = false, v4NoData = fals
       else {
         setState('fail')
         trackValuation('wycena_lead_submit_failed', { reason: r && !r.ok ? r.reason : 'unknown', status: r && !r.ok && r.status ? String(r.status) : '', iab: iabClass() })
+        trackLeadSend(leadSendFailCode(r && !r.ok ? r.reason : undefined, r && !r.ok ? r.status : undefined), funnelVariant)
       }
     } catch {
       setState('fail')
       trackValuation('wycena_lead_submit_failed', { reason: 'exception', status: '', iab: iabClass() })
+      trackLeadSend('send_failed.other', funnelVariant)
     } finally {
       inFlight.current = false
       if (TURNSTILE_SITE_KEY) { setTsToken(null); setTsReset(n => n + 1) } // token jest jednorazowy
