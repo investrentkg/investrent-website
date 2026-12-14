@@ -212,7 +212,7 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
     return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
-        if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
+        if ('condition' in next) setCondition(next.condition ?? null)
         setLocal(cur => ({ rooms: 'rooms' in next ? next.rooms ?? null : cur.rooms, floor: 'floor' in next ? next.floor ?? null : cur.floor, district: 'district' in next ? next.district ?? null : cur.district }))
       }}
       baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} gate={v4f.gate} /></>

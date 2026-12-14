@@ -7,11 +7,17 @@ import {
 import { WYCENA_RESULT_V4F_TEXTS as R } from './wycenaResultV4fTexts'
 import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { PHONE_GATE_TEXTS as G } from './phoneGateTexts'
+import type { CardCondition, MarketCardFilters } from '@/lib/marketCard'
 
 // Wynik kalkulatora v4f (makieta v4f, Daniel 11.11.2026). Czysto prezentacyjny: dane i stan filtrow dostarcza MarketCard (jedno zapytanie do API na zmiane filtra).
 // Kolejnosc wg makiety: eyebrow, zdanie-odpowiedz, dwa kafle, wniosek, szczegoly liczb, numer telefonu (slot), trend i zawezanie, skad liczby, zastrzezenie.
 
-export type FilterState = { rooms: string | null; floor: string | null; condition: string | null; district: string | null }
+export type FilterState = {
+  rooms: NonNullable<MarketCardFilters['rooms']> | null
+  floor: NonNullable<MarketCardFilters['floor_group']> | null
+  condition: CardCondition | null
+  district: string | null
+}
 export type V4fProps = {
   v4: V4Raw; areaM2: number; city: string; bandLabel: string | null; busy: boolean
   filters: FilterState; setFilters: (next: Partial<FilterState>) => void
