@@ -168,3 +168,18 @@ test('adapter: meta_capi z odpowiedzi callbacku i z leada awaryjnego trafia do w
   assert.deepEqual(await sendPhoneRequest(base, fb(null)), { ok: true, via: 'lead', metaCapi: null })
   assert.deepEqual(await sendPhoneRequest(base, fb(undefined)), { ok: true, via: 'lead' })
 })
+
+test('callback bez odpowiedzi wygasa i przechodzi do awaryjnego leada', async () => {
+  let fallbackCalls = 0
+  const result = await sendPhoneRequest(base, {
+    callbackEnabled: true,
+    callbackUrl: 'https://api.test/callback',
+    callbackTimeoutMs: 10,
+    fetchImpl: (_url, init) => new Promise((resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'TimeoutError')), { once: true })
+    }),
+    submitLeadFallback: async () => { fallbackCalls += 1; return { ok: true } },
+  })
+  assert.deepEqual(result, { ok: true, via: 'lead' })
+  assert.equal(fallbackCalls, 1)
+})
