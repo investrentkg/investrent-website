@@ -2,6 +2,7 @@
 // (pole `v4`, backend PR1/PR2 CRM, flagi PUBLIC_MARKET_CARD_V4_ENABLED / PUBLIC_MARKET_CARD_TREND_ENABLED, domyslnie OFF).
 // Czysta logika bez React i I/O. Jedna zasada progow: backend zwraca status ok / za_malo / brak (prog 15 wpisow); front tylko przelicza ceny za m² na kwoty.
 // Pokoje, pietro, stan i dzielnica zawezaja WYLACZNIE ceny ofertowe; transakcje (rejestr) licza sie wg metrazu.
+import type { CardCondition } from './marketCard'
 
 export type V4Criteria = { rooms: string | null; floor: string | null; condition: string | null; district: string | null }
 export type V4Group = { criteria: V4Criteria; count: number; median: number | null; p25: number | null; p75: number | null }
@@ -111,7 +112,7 @@ export const asOfLabel = (mmrrrr: string): string => (/^\d{2}\.\d{4}$/.test(mmrr
 const ROOMS_LABEL: Record<string, string> = { '1': '1 pokój', '2': '2 pokoje', '3': '3 pokoje', '4_plus': '4+ pokoi' }
 const ROOMS_FOR: Record<string, string> = { '1': '1 pokoju', '2': '2 pokoi', '3': '3 pokoi', '4_plus': '4+ pokoi' }
 const FLOOR_LABEL: Record<string, string> = { parter: 'parter', '1_3': 'piętro 1–3', '4_plus': 'piętro 4+' }
-export const CONDITION_CHIPS: readonly { value: string; label: string }[] = [
+export const CONDITION_CHIPS: readonly { value: CardCondition; label: string }[] = [
   { value: 'do_remontu', label: 'Do remontu' }, { value: 'do_zamieszkania', label: 'Do zamieszkania' },
   { value: 'deweloperski', label: 'Deweloperski' }, { value: 'do_wykonczenia', label: 'Do wykończenia' },
 ]

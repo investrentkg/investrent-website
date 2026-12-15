@@ -5,12 +5,19 @@ import {
   transactionsText, trendScale, type Band, type V4Criteria, type V4Raw, type V4Trend,
 } from '@/lib/marketCardV4f'
 import { WYCENA_RESULT_V4F_TEXTS as R } from './wycenaResultV4fTexts'
+import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { PHONE_GATE_TEXTS as G } from './phoneGateTexts'
+import type { CardCondition, MarketCardFilters } from '@/lib/marketCard'
 
 // Wynik kalkulatora v4f (makieta v4f, Daniel 11.11.2026). Czysto prezentacyjny: dane i stan filtrow dostarcza MarketCard (jedno zapytanie do API na zmiane filtra).
 // Kolejnosc wg makiety: eyebrow, zdanie-odpowiedz, dwa kafle, wniosek, szczegoly liczb, numer telefonu (slot), trend i zawezanie, skad liczby, zastrzezenie.
 
-export type FilterState = { rooms: string | null; floor: string | null; condition: string | null; district: string | null }
+export type FilterState = {
+  rooms: NonNullable<MarketCardFilters['rooms']> | null
+  floor: NonNullable<MarketCardFilters['floor_group']> | null
+  condition: CardCondition | null
+  district: string | null
+}
 export type V4fProps = {
   v4: V4Raw; areaM2: number; city: string; bandLabel: string | null; busy: boolean
   filters: FilterState; setFilters: (next: Partial<FilterState>) => void
@@ -190,6 +197,7 @@ export default function ResultV4f(p: V4fProps) {
         ) : (
           <Tile title={gate ? G.offers.title : R.offers.title} low badge={R.offers.badgeTooFew}><p className="wy-r4-warn">{R.offers.none(offers.requestedCount, offers.minSample)}</p></Tile>
         ))}
+        {gate && !offers && <Tile title={G.offers.title} low><p className="wy-r4-warn">{V4.offers.empty}</p></Tile>}
       </div>
       {(p.ctaFirst || gate) && p.ctaSlot}
       {!gate && <p className="wy-r4-concl">{R.concl}{model.negotiation ? R.conclNegotiation : ''}</p>}
@@ -266,7 +274,7 @@ export default function ResultV4f(p: V4fProps) {
       </Accordion>
 
       <Accordion id={`${uid}-bas`} title={R.basis.title} open={openBasis} onToggle={() => setOpenBasis(v => !v)}>
-        {R.basis.body(p.bandLabel, p.city)}
+        {gate ? G.offers.glossary : R.basis.body(p.bandLabel, p.city)}
       </Accordion>
 
       <div className="wy-r4-legal">

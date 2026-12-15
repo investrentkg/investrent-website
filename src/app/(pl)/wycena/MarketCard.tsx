@@ -11,6 +11,7 @@ import { marketCardShowsPrices } from '@/lib/wycenaPricesShown'
 import { gateSales, gateShowsOffers, type GateSales } from '@/lib/wycenaPhoneGate'
 import { WYCENA_LAYOUT_V4_ACTIVE } from '@/lib/wycenaFlags'
 import { MARKET_CARD_TEXTS as M } from './marketCardTexts'
+import { PHONE_GATE_TEXTS as PG } from './phoneGateTexts'
 import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { WYCENA_V2_TEXTS as V2 } from './wycenaV2Texts'
 
@@ -174,11 +175,12 @@ export type V4fOptions = { city: string; districts: readonly string[]; ctaSlot: 
 
 export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 = false, filters, initialCondition = null, v4f }: { token: string | null; areaM2?: number | null; onKind?: (kind: 'card' | 'nodata' | 'none' | 'v4f' | null) => void; onPrices?: (shown: boolean) => void; v2?: boolean; filters?: MarketCardFilters; initialCondition?: CardCondition | null; v4f?: V4fOptions }) {
   // v4f: pokoje, pietro i dzielnica to stan lokalny (zmiana = jedno nowe zapytanie); startuja od wartosci z ekranu 1
-  const [local, setLocal] = useState<{ rooms: string | null; floor: string | null; district: string | null }>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
+  type LocalFilters = { rooms: NonNullable<MarketCardFilters['rooms']> | null; floor: NonNullable<MarketCardFilters['floor_group']> | null; district: string | null }
+  const [local, setLocal] = useState<LocalFilters>({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null })
   const hookFilters = useMemo<MarketCardFilters | undefined>(() => v4f
-    ? { ...(local.rooms ? { rooms: local.rooms as MarketCardFilters['rooms'] } : {}), ...(local.floor ? { floor_group: local.floor as MarketCardFilters['floor_group'] } : {}), ...(local.district ? { district: local.district } : {}) }
+    ? { ...(local.rooms ? { rooms: local.rooms } : {}), ...(local.floor ? { floor_group: local.floor } : {}), ...(local.district ? { district: local.district } : {}) }
     : filters, [v4f, local.rooms, local.floor, local.district, filters])
-  const { view, condition, setCondition, busy } = useMarketCard(token, hookFilters, initialCondition)
+  const { view, condition, setCondition, busy, failed, clearFailure } = useMarketCard(token, hookFilters, initialCondition, v4f?.gate === true)
   const v4Data = v4f && view?.kind === 'card' ? view.v4 ?? null : null
   const kind = v4Data ? 'v4f' : (view?.kind ?? null)
   useEffect(() => { onKind?.(kind) }, [kind, onKind])
@@ -196,13 +198,13 @@ export default function MarketCard({ token, areaM2 = null, onKind, onPrices, v2 
 
   if (v4f && v4Data && areaM2 && areaM2 > 0) {
     const bandLabel = view?.kind === 'card' ? view.band : null
-    return <ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
+    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { clearFailure(); setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
-        if ('condition' in next) setCondition((next.condition ?? null) as CardCondition | null)
+        if ('condition' in next) setCondition(next.condition ?? null)
         setLocal(cur => ({ rooms: 'rooms' in next ? next.rooms ?? null : cur.rooms, floor: 'floor' in next ? next.floor ?? null : cur.floor, district: 'district' in next ? next.district ?? null : cur.district }))
       }}
-      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} gate={v4f.gate} />
+      baseCount={baseCount} districts={v4f.districts} ctaSlot={v4f.ctaSlot} ctaFirst={v4f.ctaFirst} onAgain={v4f.onAgain} gate={v4f.gate} /></>
   }
   if (!view) return <p style={hintStyle} role="status">{WYCENA_LAYOUT_V4_ACTIVE ? V4.loading : M.loading}</p>
   // PHONE_GATE bez danych v4: tylko oferty i karta telefonu (dotychczasowe karty niżej pokazują też transakcje)
