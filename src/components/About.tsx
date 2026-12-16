@@ -22,7 +22,7 @@ export default function About() {
               Nieruchomości nad Bałtykiem&nbsp;— to nasza specjalność
             </h2>
             <p style={{ fontSize: 15, color: '#3d4963', lineHeight: 1.7, marginBottom: 14 }}>
-              InvestRent to kołobrzeskie <a href="/kolobrzeg" style={{ color: '#0d2a5c', textDecoration: 'underline' }}>biuro nieruchomości</a> z wieloletnim doświadczeniem na rynku nadmorskim. Doskonale znamy lokalne realia — od cen po prawne zawiłości rynku wakacyjnego.
+              InvestRent to kołobrzeskie biuro nieruchomości z wieloletnim doświadczeniem na rynku nadmorskim. Doskonale znamy lokalne realia — od cen po prawne zawiłości rynku wakacyjnego. Poznaj <a href="/kolobrzeg" style={{ color: '#0d2a5c', textDecoration: 'underline' }}>rynek nieruchomości w Kołobrzegu</a>.
             </p>
             <p style={{ fontSize: 15, color: '#3d4963', lineHeight: 1.7, marginBottom: 14 }}>
               Naszą misją jest przeprowadzenie klientów przez każdą transakcję bezpiecznie i bez stresu. Nie znikamy po podpisaniu umowy — jesteśmy do dyspozycji przez cały proces i długo po nim.
