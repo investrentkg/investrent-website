@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sendPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
+import { sendPhoneRequest, shouldCountPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
 import { sendFunnelStep, utmFromSearch, FUNNEL_URL } from './funnel.ts'
 import { interpretResponse, buildLeadRequest, EMPTY_FORM } from './valuation.ts'
 
@@ -39,6 +39,16 @@ test('adapter: callback (flaga on + valuation_token) -> POST z tokenem, telefone
   const [url, body] = calls[0]
   assert.equal(url, 'https://api.test/cb')
   assert.deepEqual(body, { valuation_token: 'tok.abc', phone: '512 345 678', consent: { checked: true, version: 'wycena-2026-10-15-v1' }, utm: { utm_source: 'meta', utm_campaign: 'kol' }, hp_field: '' })
+})
+test('adapter: cicho pominiety callback nie jest konwersja ani lokalnym repeat', async () => {
+  const ignored = await sendPhoneRequest(base, { callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => okRes({ ok: true, lead_recorded: false }), submitLeadFallback: async () => assert.fail('brak fallbacku dla jawnie pominietego callbacku') })
+  assert.deepEqual(ignored, { ok: true, via: 'callback', recorded: false })
+  const accepted = await sendPhoneRequest(base, { callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => okRes(), submitLeadFallback: async () => assert.fail('brak fallbacku') })
+  assert.deepEqual(accepted, { ok: true, via: 'callback' })
+  assert.equal(shouldCountPhoneRequest(ignored), false)
+  assert.equal(shouldCountPhoneRequest(accepted), true)
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead', repeat: true }), false)
+  assert.equal(shouldCountPhoneRequest(accepted, true), false)
 })
 test('adapter: callback przekazuje wspólny event_id i metadane wyłącznie z Marketing consent', async () => {
   let captured
