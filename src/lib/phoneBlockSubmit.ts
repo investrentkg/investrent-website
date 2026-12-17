@@ -66,10 +66,13 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
       if (res.ok) {
         let data: { ok?: unknown; meta_capi?: unknown; lead_recorded?: unknown } | null = null
         try { data = await res.json() } catch { /* pusta odpowiedz */ }
-        if (!data || data.ok === true) {
+        if (data?.ok === true) {
           if (data?.lead_recorded === false) return { ok: true, via: 'callback', recorded: false, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
           return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
         }
+        // HTTP 2xx bez potwierdzonego kontraktu nie dowodzi zapisu. Nie uruchamiamy fallbacku,
+        // bo callback mógł zapisać lead przed utratą/ucięciem odpowiedzi.
+        return { ok: false, reason: 'invalid_response' }
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }

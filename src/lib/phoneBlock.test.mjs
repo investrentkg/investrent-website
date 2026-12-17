@@ -50,6 +50,18 @@ test('adapter: cicho pominiety callback nie jest konwersja ani lokalnym repeat',
   assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead', repeat: true }), false)
   assert.equal(shouldCountPhoneRequest(accepted, true), false)
 })
+test('adapter: odpowiedz 2xx bez potwierdzenia nie jest sukcesem ani fallbackiem', async () => {
+  let fallbacks = 0
+  for (const json of [async () => { throw new Error('pusta odpowiedz') }, async () => ({ status: 'ok' }), async () => ({ ok: false })]) {
+    const r = await sendPhoneRequest(base, {
+      callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => ({ ok: true, json }),
+      submitLeadFallback: async () => { fallbacks++; return { ok: true } },
+    })
+    assert.deepEqual(r, { ok: false, reason: 'invalid_response' })
+    assert.equal(shouldCountPhoneRequest(r), false)
+  }
+  assert.equal(fallbacks, 0, 'brak fallbacku, bo pierwszy callback mógł już zapisać lead')
+})
 test('adapter: callback przekazuje wspólny event_id i metadane wyłącznie z Marketing consent', async () => {
   let captured
   const metaTracking = { event_id: 'wyc_1234567890abcdef', marketing_consent: true, fbp: 'fb.1.123.abc', utm: { utm_source: 'meta' } }
