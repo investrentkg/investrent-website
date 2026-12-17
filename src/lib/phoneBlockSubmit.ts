@@ -22,7 +22,8 @@ export type PhoneRequestInput = {
   metaTracking?: WycenaMetaTracking
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
-export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
+export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean; recorded?: boolean } | { ok: false; reason: string }
+export const shouldCountPhoneRequest = (result: PhoneRequestResult): boolean => result.ok && result.recorded !== false && !result.repeat
 export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
@@ -63,9 +64,12 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
         }),
       })
       if (res.ok) {
-        let data: { ok?: unknown; meta_capi?: unknown } | null = null
+        let data: { ok?: unknown; meta_capi?: unknown; lead_recorded?: unknown } | null = null
         try { data = await res.json() } catch { /* pusta odpowiedz */ }
-        if (!data || data.ok === true) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
+        if (!data || data.ok === true) {
+          if (data?.lead_recorded === false) return { ok: true, via: 'callback', recorded: false, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
+          return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
+        }
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }

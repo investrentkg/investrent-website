@@ -8,7 +8,7 @@ import {
   OFFICE_PHONE, TS_STUCK_MS, buildLeadRequest, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
   type EstimateOutcome, type FormValues,
 } from '@/lib/valuation'
-import { sendPhoneRequest } from '@/lib/phoneBlockSubmit'
+import { sendPhoneRequest, shouldCountPhoneRequest } from '@/lib/phoneBlockSubmit'
 import { CALLBACK_ON, MARKET_CARD_ACTIVE, WYCENA_FUNNEL_EVENTS_V2, WYCENA_LAYOUT_V4_ACTIVE, WYCENA_META_TRACKING_ON } from '@/lib/wycenaFlags'
 import { CONSENT_TEXT, CONSENT_VERSION } from '@/lib/wycenaConsentText'
 import { CONTACT_WINDOWS, CONTACT_WINDOW_LABELS, type ContactWindow } from '@/lib/marketCard'
@@ -124,7 +124,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
           },
         },
       )
-      if (r.ok) { counted.current = !r.repeat; setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
+      if (r.ok) { counted.current = shouldCountPhoneRequest(r); setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }); trackLeadSend(leadSendFailCode(r.reason), funnelVariant) }
     } catch {
       setState('fail')
