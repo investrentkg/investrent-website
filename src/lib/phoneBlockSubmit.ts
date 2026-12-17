@@ -63,9 +63,9 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
         }),
       })
       if (res.ok) {
-        let data: { ok?: unknown; meta_capi?: unknown } | null = null
+        let data: { ok?: unknown; lead_recorded?: unknown; meta_capi?: unknown } | null = null
         try { data = await res.json() } catch { /* pusta odpowiedz */ }
-        if (!data || data.ok === true) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
+        if (!data || (data.ok === true && data.lead_recorded !== false)) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }
