@@ -141,7 +141,7 @@ test('zaden formularz kalkulatora nie liczy powtorki (wycena_lead, submit, Pixel
     assert.match(s, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'[^\n]*(\n\s*)?;?\s*trackWycenaMetaLead/)
     assert.match(s, /onDone\?\.\(counted\.current\)/)
   }
-  assert.match(block, /counted\.current = shouldCountPhoneRequest\(r\)/)
+  assert.match(block, /counted\.current = shouldCountPhoneRequest\(r, Boolean\(hp\.trim\(\)\)\)/)
   assert.match(block, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'/)
   assert.match(block, /onDone\?\.\(counted\.current\)/)
   assert.match(block, /repeat: res\.repeat/)

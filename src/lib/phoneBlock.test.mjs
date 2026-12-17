@@ -48,6 +48,7 @@ test('adapter: cicho pominiety callback nie jest konwersja ani lokalnym repeat',
   assert.equal(shouldCountPhoneRequest(ignored), false)
   assert.equal(shouldCountPhoneRequest(accepted), true)
   assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead', repeat: true }), false)
+  assert.equal(shouldCountPhoneRequest(accepted, true), false)
 })
 test('adapter: callback przekazuje wspólny event_id i metadane wyłącznie z Marketing consent', async () => {
   let captured

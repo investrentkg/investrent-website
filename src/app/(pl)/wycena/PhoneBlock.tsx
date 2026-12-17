@@ -124,7 +124,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
           },
         },
       )
-      if (r.ok) { counted.current = shouldCountPhoneRequest(r); setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
+      if (r.ok) { counted.current = shouldCountPhoneRequest(r, Boolean(hp.trim())); setState('ok'); if (counted.current) { trackValuation('wycena_lead', { mode, placement: 'phone_block', via: r.via }); trackWycenaMetaLead(metaTracking?.event_id, r.metaCapi, funnelVariant) } }
       else { setState('fail'); trackValuation('wycena_lead_submit_failed', { reason: r.reason, status: '', iab: iab(), placement: 'phone_block' }); trackLeadSend(leadSendFailCode(r.reason), funnelVariant) }
     } catch {
       setState('fail')
