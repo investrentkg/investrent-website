@@ -62,6 +62,17 @@ test('adapter: blad sieci / HTTP 500 callbacku -> awaryjnie jeden lead; porazka 
   assert.equal(leads, 2)
   assert.deepEqual(await sendPhoneRequest(base, mk(async () => okRes({}, 500), async () => ({ ok: false, reason: 'timeout' }))), { ok: false, reason: 'timeout' })
 })
+test('adapter: callback ok bez zapisanego leada -> zapis awaryjny zamiast fałszywego sukcesu', async () => {
+  let leadCalls = 0
+  const result = await sendPhoneRequest(base, {
+    callbackEnabled: true,
+    callbackUrl: 'x',
+    fetchImpl: async () => okRes({ ok: true, lead_recorded: false }),
+    submitLeadFallback: async () => { leadCalls++; return { ok: true } },
+  })
+  assert.deepEqual(result, { ok: true, via: 'lead' })
+  assert.equal(leadCalls, 1)
+})
 test('adapter: po nieudanym callbacku zapis awaryjny dostaje NOWY token Turnstile (zuzyty odrzucilby serwer)', async () => {
   const input = { ...base, turnstileToken: 'stary' }
   const got = []
