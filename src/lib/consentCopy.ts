@@ -51,7 +51,7 @@ export const CONSENT_COPY: Record<ConsentLocale, ConsentCopy> = {
     },
     analytics: {
       name: 'Analityczne',
-      desc: 'Google Analytics (Google Ireland Limited) pomaga nam zrozumieć, jak korzystają Państwo ze strony, żebyśmy mogli ją ulepszać. Dane mogą być przekazywane poza Europejski Obszar Gospodarczy (szczegóły w polityce prywatności).' + (G ? ' Dane z Google Analytics zasilają także zagregowany model konwersji w Google Ads.' : ''),
+      desc: 'Google Analytics (Google Ireland Limited) pomaga nam zrozumieć, jak korzystają Państwo ze strony, żebyśmy mogli ją ulepszać. Dane mogą być przekazywane poza Europejski Obszar Gospodarczy (szczegóły w polityce prywatności). Dodatkowo mierzymy odwiedziny i szybkość strony narzędziami Vercel Web Analytics i Vercel Speed Insights (Vercel Inc., USA). Zbierają one m.in. adres odwiedzonej podstrony, kraj, typ urządzenia i przeglądarkę. Według dokumentacji dostawcy nie używają plików cookie podmiotów trzecich; odwiedzający jest rozpoznawany po technicznym skrócie (hashu) jego żądania, a sesja jest odrzucana po 24 godzinach.' + (G ? ' Dane z Google Analytics zasilają także zagregowany model konwersji w Google Ads.' : ''),
     },
     marketing: {
       name: 'Marketingowe',
@@ -85,7 +85,7 @@ export const CONSENT_COPY: Record<ConsentLocale, ConsentCopy> = {
     },
     analytics: {
       name: 'Analyse',
-      desc: 'Google Analytics (Google Ireland Limited) hilft uns zu verstehen, wie Sie die Website nutzen, damit wir sie verbessern können. Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden (Einzelheiten in der Datenschutzerklärung).' + (G ? ' Die Daten aus Google Analytics speisen zudem das aggregierte Conversion-Modell von Google Ads.' : ''),
+      desc: 'Google Analytics (Google Ireland Limited) hilft uns zu verstehen, wie Sie die Website nutzen, damit wir sie verbessern können. Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden (Einzelheiten in der Datenschutzerklärung). Zusätzlich messen wir Besuche und Ladegeschwindigkeit mit Vercel Web Analytics und Vercel Speed Insights (Vercel Inc., USA). Erfasst werden unter anderem die aufgerufene Seite, das Land, der Gerätetyp und der Browser. Laut Dokumentation des Anbieters werden keine Cookies von Drittanbietern verwendet; Besucher werden anhand eines Hashwerts ihrer Anfrage erkannt, die Sitzung wird nach 24 Stunden verworfen.' + (G ? ' Die Daten aus Google Analytics speisen zudem das aggregierte Conversion-Modell von Google Ads.' : ''),
     },
     marketing: {
       name: 'Marketing',
