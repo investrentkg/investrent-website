@@ -87,6 +87,15 @@ const nextConfig = {
       // SEO (31.10): /de nie istnial (404), a jedyna tresc DE to
       // /de/immobilien-kolberg - katalog /de ma tylko layout i strony prawne.
       { source: '/de', destination: '/de/immobilien-kolberg', permanent: true },
+      // SEO (19.12): adresy zwracajace 404, ktore Google lub uzytkownicy probuja otwierac.
+      // Bledne nazwy (sklejone z nazwa miejscowosci) kieruja na wlasciwa strone, skroty miejscowosci na liste miejscowosci.
+      { source: '/kolobrzegKolobrzeg', destination: '/kolobrzeg', permanent: true },
+      { source: '/kolobrzegKołobrzeg', destination: '/kolobrzeg', permanent: true },
+      { source: '/nadmorskie-miejscowosci-kolobrzeg/grzybowoGrzybowo', destination: '/nadmorskie-miejscowosci-kolobrzeg/grzybowo', permanent: true },
+      { source: '/dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/Dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/sianozety', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/mrzezyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
 
       // Zaindeksowane kategorie sprzedazy kierujemy na dedykowane landing pages,
       // ktore maja wlasny canonical zamiast na filtrowana liste /oferty.
