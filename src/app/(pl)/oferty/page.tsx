@@ -28,10 +28,13 @@ export async function generateMetadata({ searchParams }: { searchParams: { [k: s
   // Filtry typu/transakcji (?property_type=, ?transaction_type=) zostaja
   // indeksowalne: kieruja na nie 301 ze starych adresow kategorii, a canonical
   // (nizej) i tak wskazuje /oferty.
+  // SEO (19.12): dopisek marki tylko, gdy caly tytul miesci sie w 65 znakach (bez niego: tytul z CRM lub domyslny).
+  const baseTitle = content?.blocks?.meta_title || DEFAULT_TITLE
+  const pageTitle = `${baseTitle} | InvestRent`.length <= 65 ? `${baseTitle} | InvestRent` : baseTitle
   const robots = searchParams?.agent_id ? { index: false, follow: true } : undefined
   return {
     ...(robots ? { robots } : {}),
-    title: content?.blocks?.meta_title || DEFAULT_TITLE,
+    title: { absolute: pageTitle },
     description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION,
     // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
     alternates: { canonical: 'https://www.investrent.com.pl/oferty' },
