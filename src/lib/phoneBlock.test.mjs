@@ -62,6 +62,25 @@ test('adapter: blad sieci / HTTP 500 callbacku -> awaryjnie jeden lead; porazka 
   assert.equal(leads, 2)
   assert.deepEqual(await sendPhoneRequest(base, mk(async () => okRes({}, 500), async () => ({ ok: false, reason: 'timeout' }))), { ok: false, reason: 'timeout' })
 })
+test('adapter: po nieudanym callbacku zapis awaryjny dostaje NOWY token Turnstile (zuzyty odrzucilby serwer)', async () => {
+  const input = { ...base, turnstileToken: 'stary' }
+  const got = []
+  let asked = 0
+  const mk = (extra) => ({ callbackEnabled: true, callbackUrl: 'x', fetchImpl: async () => okRes({}, 500), freshToken: async () => { asked++; return 'nowy' }, submitLeadFallback: async (t) => { got.push(t); return { ok: true } }, ...extra })
+  await sendPhoneRequest(input, mk())
+  await sendPhoneRequest(input, mk({ fetchImpl: async () => { throw new Error('net') } }))
+  await sendPhoneRequest(input, mk({ freshToken: async () => null }))
+  assert.deepEqual(got, ['nowy', 'nowy', null])
+  assert.equal(asked, 2)
+})
+test('adapter: bez proby callbacku token nie jest wymieniany; udany callback nie prosi o nowy', async () => {
+  const input = { ...base, turnstileToken: 'stary' }
+  const got = []
+  const deps = (cb) => ({ callbackEnabled: cb, callbackUrl: 'x', fetchImpl: async () => okRes(), freshToken: async () => assert.fail('nie powinien prosic o token'), submitLeadFallback: async (t) => { got.push(t); return { ok: true } } })
+  await sendPhoneRequest(input, deps(false))
+  assert.deepEqual(await sendPhoneRequest(input, deps(true)), { ok: true, via: 'callback' })
+  assert.deepEqual(got, ['stary'])
+})
 test('utmObject: rozbiera readUtm na pary', () => {
   assert.deepEqual(utmObject('utm_source=meta utm_campaign=kol'), { utm_source: 'meta', utm_campaign: 'kol' })
   assert.deepEqual(utmObject(''), {})

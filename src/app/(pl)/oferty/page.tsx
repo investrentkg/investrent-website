@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
+import { buildPageMeta } from '@/lib/buildPageMeta'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import OffersPageClient from './OffersPageClient'
@@ -34,6 +35,8 @@ export async function generateMetadata({ searchParams }: { searchParams: { [k: s
     description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION,
     // NAPRAWA (audyt SEO 31.07.2026, punkt 3): brak kanonicznego URL na calej stronie.
     alternates: { canonical: 'https://www.investrent.com.pl/oferty' },
+    // 07.12: bez tego og:url i og:title byly dziedziczone ze strony glownej.
+    ...buildPageMeta({ title: content?.blocks?.meta_title || DEFAULT_TITLE, description: content?.blocks?.meta_description || DEFAULT_DESCRIPTION, path: '/oferty' }),
   }
 }
 

@@ -1,4 +1,5 @@
 import { postLead, trackLeadSuccess } from '@/lib/leadSubmit'
+import { markFormLeadSent } from '@/lib/leadRepeat'
 import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
@@ -244,10 +245,12 @@ export async function submitLead(payload: {
   notes?: string
   source?: string
   client_type?: string
-  offer_ref?: string // numer oferty (tylko formularz karty oferty); backend ignoruje zly format
+  offer_ref?: string // numer oferty (formularze na karcie oferty: zapytanie, kalkulator raty, czat); backend ignoruje zly format
   preferred_city?: string
   hp_field?: string // honeypot (backend: niepusty = bot)
   turnstile_token?: string
+  valuation_token?: string // kalkulator (układ z prośbą o telefon)
+  contact_window?: string
   attribution?: Attribution
   heard_from?: string // opcjonalne "Skąd o nas wiesz?" (lista zamknięta, patrz lib/heardFrom.ts); poza attribution, bez zgody marketingowej
   /** Meta data only when the existing Marketing category is accepted; consumed server-side only under META_CAPI_ENABLED. */
@@ -258,8 +261,10 @@ export async function submitLead(payload: {
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).
   const result = await postLead(`${API}/api/public/leads`, withAttribution(payload))
-  if (result.ok) trackLeadSuccess(payload.source)
-  return result
+  // repeat: ten sam numer z kalkulatora wyslany ponownie (lib/leadRepeat.ts) - nie liczymy drugi raz. Inne formularze bez zmian.
+  const repeat = result.ok && markFormLeadSent(payload.source, payload.phone)
+  if (result.ok && !repeat) trackLeadSuccess(payload.source)
+  return { ...result, repeat }
 }
 
 // ── Blog (14.08, patrz backend/src/routes/blog.ts w investrent-crm) ──

@@ -212,7 +212,7 @@ export default function KupujPage({ rating }: { rating: VerifiedRating | null })
           <section className={`${s.sec} ${s.trustc}`}>
             <h2>Dlaczego InvestRent</h2>
             {rating && <div className={s.rate}><i aria-hidden="true">★★★★★</i> {formatRatingPl(rating.rating)} w Google · {rating.total} {opinieForm(rating.total)}</div>}
-            <p>{pin}<span>Biuro w Kołobrzegu: {address}</span></p>
+            <p>{pin}<span>Biuro w Kołobrzegu: {address}.</span></p>
           </section>
         </div>
 

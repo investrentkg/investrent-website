@@ -9,6 +9,7 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { OFFER_SELLER, offerImages, offerDateModified } from '@/lib/offerJsonLd'
 import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
+import { cleanOfferTitle } from '@/lib/offerTitle'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -51,10 +52,11 @@ function transactionLabel(t: string): string {
 // SEO (22.10.2026, audyt): title oferty = tytuł agenta + marka; dłuższe niż ok. 60 znaków Google ucina, więc skracamy tytuł do granicy słowa
 // (marka krótka ' | InvestRent' zamiast szablonu layoutu). Pełny tytuł zostaje w H1, OG i danych strukturalnych.
 function clampOfferTitle(t: string, max = 47): string {
-  if (t.length <= max) return t
-  const cut = t.slice(0, max + 1)
+  const cleanTitle = cleanOfferTitle(t)
+  if (cleanTitle.length <= max) return cleanTitle
+  const cut = cleanTitle.slice(0, max + 1)
   const i = cut.lastIndexOf(' ')
-  return (i > 20 ? cut.slice(0, i) : t.slice(0, max)).replace(/[\s,;:–—+&/|-]+$/, '').replace(/(\s+(ul\.|przy|w|z|i|na|do|od|blisko|oraz|dla|nad|pod|ze))+$/i, '')
+  return (i > 20 ? cut.slice(0, i) : cleanTitle.slice(0, max)).replace(/[\s,;:–—+&/|-]+$/, '').replace(/(\s+(ul\.|przy|w|z|i|na|do|od|blisko|oraz|dla|nad|pod|ze))+$/i, '')
 }
 
 export async function buildOfferMetadata(params: { id: string }, previewToken?: string): Promise<Metadata> {

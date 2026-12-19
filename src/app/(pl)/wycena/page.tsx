@@ -2,6 +2,7 @@ import { serializeJsonLd } from '@/lib/jsonLd'
 import Nav from '@/components/Nav'
 import RelatedLinks from '@/components/RelatedLinks'
 import Footer from '@/components/Footer'
+import { buildPageMeta } from '@/lib/buildPageMeta'
 import { getOffice } from '@/lib/api'
 import WycenaClient from './WycenaClient'
 import { T } from './texts'
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
   title: { absolute: T.metaTitle }, // bez doklejania marki (layout ma szablon)
   description: CALC_ENABLED ? T.metaDescription : T.metaDescriptionOff,
   alternates: { canonical: 'https://www.investrent.com.pl/wycena' },
-  openGraph: { title: T.metaTitle, description: CALC_ENABLED ? T.metaDescription : T.metaDescriptionOff, url: 'https://www.investrent.com.pl/wycena', type: 'website', locale: 'pl_PL' },
+  // 07.12: obrazek podgladu i karta X (wczesniej brak og:image, karta X ze strony glownej).
+  ...buildPageMeta({ title: { absolute: T.metaTitle }, description: CALC_ENABLED ? T.metaDescription : T.metaDescriptionOff, path: '/wycena' }),
 }
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }

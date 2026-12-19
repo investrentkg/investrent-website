@@ -87,6 +87,15 @@ const nextConfig = {
       // SEO (31.10): /de nie istnial (404), a jedyna tresc DE to
       // /de/immobilien-kolberg - katalog /de ma tylko layout i strony prawne.
       { source: '/de', destination: '/de/immobilien-kolberg', permanent: true },
+      // SEO (19.12): adresy zwracajace 404, ktore Google lub uzytkownicy probuja otwierac.
+      // Bledne nazwy (sklejone z nazwa miejscowosci) kieruja na wlasciwa strone, skroty miejscowosci na liste miejscowosci.
+      { source: '/kolobrzegKolobrzeg', destination: '/kolobrzeg', permanent: true },
+      { source: '/kolobrzegKołobrzeg', destination: '/kolobrzeg', permanent: true },
+      { source: '/nadmorskie-miejscowosci-kolobrzeg/grzybowoGrzybowo', destination: '/nadmorskie-miejscowosci-kolobrzeg/grzybowo', permanent: true },
+      { source: '/dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/Dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/sianozety', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
+      { source: '/mrzezyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
 
       // Zaindeksowane kategorie sprzedazy kierujemy na dedykowane landing pages,
       // ktore maja wlasny canonical zamiast na filtrowana liste /oferty.
@@ -163,6 +172,10 @@ const nextConfig = {
       { source: '/dzialki-na-sprzedaz-:slug/:id(\\d+)',    destination: '/dzialki-na-sprzedaz-kolobrzeg',   permanent: true },
       { source: '/lokale-na-sprzedaz-:slug/:id(\\d+)',     destination: '/oferty?property_type=lokal',      permanent: true },
       { source: '/hale-na-sprzedaz-:slug/:id(\\d+)',       destination: '/oferty?property_type=magazyn',    permanent: true },
+
+      // Kody QR z juz wygenerowanych PDF-ow prowadza na "/oferta/<slug>" (l. pojedyncza),
+      // a strona oferty zyje pod "/oferty/<slug>". Musi byc PRZED katch-all ponizej.
+      { source: '/oferta/:slug', destination: '/oferty/:slug', permanent: true },
 
       // KATCH-ALL: pojedyncze strony ofert na starej stronie mialy adresy typu
       // "/hale-na-sprzedaz-1390000zl-4000m2-gryfice/7150775" (slug + numeryczne

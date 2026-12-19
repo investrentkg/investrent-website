@@ -33,6 +33,15 @@ export const WYCENA_SCREEN1_V4_ELIGIBLE: boolean = WYCENA_SCREEN1_V4_MODE !== 'o
 export const WYCENA_RESULT_V4F_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_RESULT_V4F === 'on'
 export const WYCENA_RESULT_V4F_ELIGIBLE: boolean = WYCENA_RESULT_V4F_FLAG && WYCENA_LAYOUT_V4_ACTIVE
 
+/** Wynik z prośbą o telefon: ceny z ogłoszeń w pełni, cen transakcyjnych nie pokazujemy (podaje je doradca), formularz bez pola zaznaczenia, ekrany w formie „Państwo”. Dziala tylko razem z ekranem 1 v4 i wynikiem v4f. Wlaczac dopiero razem z przedzialem w karcie leada w CRM. */
+export const WYCENA_PHONE_GATE_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_PHONE_GATE === 'on'
+export const WYCENA_PHONE_GATE_ACTIVE: boolean = WYCENA_PHONE_GATE_FLAG && WYCENA_RESULT_V4F_ELIGIBLE && WYCENA_SCREEN1_V4_ELIGIBLE
+
+/** Jedno pole (imie + telefon) z prosba o analize z ogledzinami od razu pod przedzialem; zastepuje panel kontaktu. Teksty SZKIC (lib/wycenaAnaliza.ts): OFF do akceptacji Daniela i Prawnika. */
+export const WYCENA_ANALIZA_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_ANALIZA === 'on'
+/** Osobna zgoda na pozniejszy marketing; dziala tylko gdy takze MARKETING_TEXT_APPROVED=true. */
+export const WYCENA_ANALIZA_MARKETING_FLAG: boolean = process.env.NEXT_PUBLIC_WYCENA_ANALIZA_MARKETING === 'on'
+
 /** Spojny modul zdarzen lejka (wycenaFunnelEvents.ts): Meta custom events WycenaStart/WycenaWynik (tylko po zgodzie Reklamowych, bez PII) + wariant A/B w custom_data Lead i parametrach GA4. OFF = zero zmian. */
 export const WYCENA_FUNNEL_EVENTS_V2: boolean = process.env.NEXT_PUBLIC_WYCENA_FUNNEL_EVENTS_V2 === 'on'
 
@@ -42,3 +51,6 @@ export const WYCENA_FUNNEL_DEVICE_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_F
 export const WYCENA_CONTACT_CLICK_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_CONTACT_CLICK === 'on'
 /** Nowy gotowy tekst WhatsApp kalkulatora (zatwierdzony przez Daniela 19.11.2026); CRM rozpoznaje go po rdzeniu "kalkulatora InvestRent" (CRM #2793). OFF = dotychczasowy tekst. */
 export const WYCENA_WA_TEXT_V2_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_WA_TEXT_V2 === 'on'
+
+/** Ekran 1: klik przed wydaniem tokenu Turnstile = stan "Sprawdzam..." i automatyczna wysylka po tokenie (z timeoutem i wyjsciem awaryjnym Zadzwon/WhatsApp); blad widgetu nie wylacza kalkulatora. OFF = zachowanie dotychczasowe. */
+export const WYCENA_AUTOSUBMIT_ON_TOKEN: boolean = process.env.NEXT_PUBLIC_WYCENA_AUTOSUBMIT_ON_TOKEN === 'on'
