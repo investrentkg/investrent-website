@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import ConsentManager from '@/components/ConsentManager'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import VercelMetrics from '@/components/VercelMetrics'
 import '../globals.css'
 import AttributionCapture from '@/components/AttributionCapture'
 import TelClickTracker from '@/components/TelClickTracker'
@@ -118,6 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         {/* ZMIANA (03.10.2026, baner zgód): GA4 ładuje się dopiero po zgodzie na analitykę (art. 399 PKE / § 25 TDDDG), patrz components/GoogleAnalytics.tsx. */}
         {gaId && <GoogleAnalytics gaId={gaId} secondaryId={process.env.NEXT_PUBLIC_GA_SECONDARY_ID} />}
+        <VercelMetrics />
         <ConsentManager />
       </body>
     </html>
