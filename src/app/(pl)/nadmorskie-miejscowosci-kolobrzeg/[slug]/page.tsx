@@ -30,7 +30,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const l = getLocality(params.slug)
   if (!l) return { title: 'Nie znaleziono' }
   const approved = l.status === 'approved'
-  const title = `Nieruchomości ${l.name}: dojazd, plaża, oferta | InvestRent`
+  const base = `Nieruchomości ${l.name}: dojazd, plaża, oferta`
+  // Dopisek marki tylko, gdy caly tytul miesci sie w 65 znakach.
+  const title = `${base} | InvestRent`.length <= 65 ? `${base} | InvestRent` : base
   const description = `${l.name}: ${l.distanceKm} (${l.driveMin}) od centrum Kołobrzegu, plaża, komunikacja i aktualne oferty nieruchomości.`
   return {
     title: { absolute: title },
