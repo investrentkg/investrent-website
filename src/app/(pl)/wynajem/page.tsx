@@ -47,7 +47,7 @@ export default async function WynajemPage() {
           <div className="container">
             <Breadcrumb light={true} crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Wynajem' }]} />
             <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 42, color: 'white', letterSpacing: '-1px', lineHeight: 1.1, marginBottom: 16 }}>
-              {cms.intro_heading ? cms.intro_heading : <>Znajdź mieszkanie<br />do wynajęcia nad morzem</>}
+              {cms.intro_heading ? cms.intro_heading : <>Znajdź mieszkanie{' '}<br />do wynajęcia nad morzem</>}
             </h1>
             <p style={{ color: 'rgba(255,255,255,.85)', fontSize: 16, maxWidth: 520, lineHeight: 1.8, marginBottom: 28 }}>
               {cms.intro_paragraph || 'Mieszkania, apartamenty i lokale do wynajęcia w Kołobrzegu i okolicach. Długoterminowy wynajem dla osób szukających stałego miejsca.'}
