@@ -91,6 +91,7 @@ const nextConfig = {
       // Bledne nazwy (sklejone z nazwa miejscowosci) kieruja na wlasciwa strone, skroty miejscowosci na liste miejscowosci.
       { source: '/kolobrzegKolobrzeg', destination: '/kolobrzeg', permanent: true },
       { source: '/kolobrzegKołobrzeg', destination: '/kolobrzeg', permanent: true },
+      { source: '/kolobrzegKo%C5%82obrzeg', destination: '/kolobrzeg', permanent: true },
       { source: '/nadmorskie-miejscowosci-kolobrzeg/grzybowoGrzybowo', destination: '/nadmorskie-miejscowosci-kolobrzeg/grzybowo', permanent: true },
       { source: '/dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
       { source: '/Dzwirzyno', destination: '/nadmorskie-miejscowosci-kolobrzeg', permanent: true },
