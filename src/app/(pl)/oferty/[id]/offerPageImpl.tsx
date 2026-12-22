@@ -9,7 +9,7 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { OFFER_SELLER, offerImages, offerDateModified } from '@/lib/offerJsonLd'
 import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
-import { cleanOfferTitle } from '@/lib/offerTitle'
+import { offerPageTitle } from '@/lib/offerTitle'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -48,16 +48,6 @@ function propertyTypeLabel(t: string): string {
 
 function transactionLabel(t: string): string {
   return t === 'wynajem' ? 'wynajem' : 'sprzedaż'
-}
-
-// SEO (22.10.2026, audyt): title oferty = tytuł agenta + marka; dłuższe niż ok. 60 znaków Google ucina, więc skracamy tytuł do granicy słowa
-// (marka krótka ' | InvestRent' zamiast szablonu layoutu). Pełny tytuł zostaje w H1, OG i danych strukturalnych.
-function clampOfferTitle(t: string, max = 47): string {
-  const cleanTitle = cleanOfferTitle(t)
-  if (cleanTitle.length <= max) return cleanTitle
-  const cut = cleanTitle.slice(0, max + 1)
-  const i = cut.lastIndexOf(' ')
-  return (i > 20 ? cut.slice(0, i) : cleanTitle.slice(0, max)).replace(/[\s,;:–—+&/|-]+$/, '').replace(/(\s+(ul\.|przy|w|z|i|na|do|od|blisko|oraz|dla|nad|pod|ze))+$/i, '')
 }
 
 export async function buildOfferMetadata(params: { id: string }, previewToken?: string): Promise<Metadata> {
@@ -118,30 +108,20 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
   // z definicji - to samo zdjęcie co pierwszy slajd w galerii poniżej
   // (OfferDetailClient.tsx -> Gallery), zamiast osobno liczonego is_main.
   const mainPhoto = offer.offer_photos?.[0]?.url
-  // Tytul: wlasny tytul oferty (jesli agent go nadal), a gdy pusty - generowany
-  // z typu, metrazu i miejscowosci (wczesniej samo "Mieszkanie" - nieunikalne).
-  const title = offer.title
-    ?? [
-      `${propertyTypeLabel(offer.property_type)} na ${transactionLabel(offer.transaction_type)}`,
-      offer.address_city,
-      offer.area && `${offer.area} m²`,
-      offer.rooms_count && `${offer.rooms_count} pok.`,
-    ].filter(Boolean).join(', ')
-  // OG/Twitter NIE sa objete szablonem layout.tsx (osobne pola, nie
-  // dziedzicza title.template), wiec tu marka zostaje doklejona jawnie -
-  // inaczej niz <title> ponizej, gdzie robi to sam szablon.
-  const socialTitle = `${title} | InvestRent Kołobrzeg`
+  // Tytul strony, OG i Twitter wedlug jednego wzoru z danych oferty (lib/offerTitle.ts, zatwierdzony 22.12.2026);
+  // tytul z ogloszenia zostaje w H1 i danych strukturalnych. Marka jest juz w tytule, wiec omijamy szablon layoutu.
+  const pageTitle = offerPageTitle(offer)
   return {
-    title: { absolute: `${clampOfferTitle(title)} | InvestRent` },
+    title: { absolute: pageTitle },
     description,
     // NAPRAWA (audyt SEO, punkt 6): udostepnienie linku do KONKRETNEJ oferty
     // na Facebooku/WhatsApp pokazywalo ogolne zdjecie strony glownej
     // (dziedziczone z layout.tsx) zamiast zdjecia TEJ nieruchomosci - realnie
     // obniza klikalnosc gdy agent wysyla link klientowi.
     openGraph: mainPhoto ? {
-      title: socialTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }],
+      title: pageTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }],
     } : undefined,
-    twitter: mainPhoto ? { card: 'summary_large_image', title: socialTitle, description, images: [mainPhoto] } : undefined,
+    twitter: mainPhoto ? { card: 'summary_large_image', title: pageTitle, description, images: [mainPhoto] } : undefined,
     // NAPRAWA (audyt SEO, punkt 3): brak kanonicznych URL na calej stronie -
     // tutaj szczegolnie wazne, bo w przyszlosci mozliwe filtrowanie/parametry
     // przy tym samym ID oferty.
