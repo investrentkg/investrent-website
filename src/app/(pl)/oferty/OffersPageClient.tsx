@@ -331,7 +331,8 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
           </div>
         ) : (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22, marginBottom: 36 }}>
+            {/* auto-fill (nie auto-fit): przy 1-2 wynikach puste kolumny zostaja, karta ma normalna szerokosc zamiast rozciagac sie na caly wiersz. */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 22, marginBottom: 36 }}>
               {offers.map((o, i) => <OfferCard key={o.id} offer={o} first={priorityFirst && i === 0} />)}
             </div>
             {totalPages > 1 && (

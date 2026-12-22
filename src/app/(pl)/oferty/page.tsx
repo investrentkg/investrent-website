@@ -13,6 +13,7 @@ import type { Metadata } from 'next'
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from '@/lib/seoSchemas'
 import { offersFilterFromUrl } from '@/lib/offersFilterFromUrl'
+import { normalizeTransactionType, offersHeading, offersAllLinksHeading } from '@/lib/offersHeading'
 
 // ZMIANA (16.08, Daniel: "chce miec mozliwosc APLIKACJI sugestii SEO z
 // poziomu CRM - inni administratorzy tez musza to moc zrobic samodzielnie").
@@ -47,7 +48,9 @@ export async function generateMetadata({ searchParams }: { searchParams: { [k: s
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 
 export default async function OffersPage({ searchParams }: { searchParams: { [k: string]: string } }) {
-  const transaction_type = searchParams?.transaction_type ?? ''
+  // Znane warianty (sprzedaz/sprzedaż/wynajem) -> wartosc kanoniczna API; nieznane bez zmian (jak dotad).
+  const rawTransaction = searchParams?.transaction_type ?? ''
+  const transaction_type = normalizeTransactionType(rawTransaction) ?? rawTransaction
   const property_type = searchParams?.property_type ?? ''
   const agent_id = searchParams?.agent_id ?? ''
   // Pozostale filtry z adresu (np. ?city= z wyszukiwarki na stronie glownej) - lista stosuje je od pierwszego renderu.
@@ -57,7 +60,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
     getOffice(),
   ])
   const office = officeData ?? FALLBACK_OFFICE
-  const title = transaction_type === 'wynajem' ? 'Nieruchomości do wynajecia' : transaction_type === 'sprzedaz' ? 'Nieruchomości na sprzedaz' : 'Wszystkie oferty'
+  const title = offersHeading(transaction_type)
   const offers = data?.data ?? []
 
   return (
@@ -80,7 +83,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
           </div>
         </div>
         <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} initialFilters={urlFilters} priorityFirst />
-        {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={transaction_type === 'wynajem' ? 'Wszystkie oferty wynajmu' : transaction_type === 'sprzedaz' ? 'Wszystkie oferty sprzedaży' : 'Wszystkie oferty'} />}
+        {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={offersAllLinksHeading(transaction_type)} />}
         {!agent_id && <PathChoice id="sciezki-oferty" />}
       </main>
       <Footer office={office} />
