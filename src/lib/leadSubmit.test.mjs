@@ -56,6 +56,13 @@ test('formularz oferty: payload zawiera offer_ref i zachowuje notatke', () => {
   assert.equal(p.notes, 'Zapytanie o ofertę IR/123: Dzien dobry')
   assert.equal(buildOfferInquiryPayload('X1', { name: '', phone: '1', email: '', notes: '' }).notes, 'Zapytanie o ofertę X1')
 })
+test('formularz oferty: telefon i e-mail przyciete, same spacje to puste pole', () => {
+  const p = buildOfferInquiryPayload('X1', { name: 'Jan', phone: '   ', email: ' jan@example.com ', notes: '' })
+  assert.equal(p.phone, '')
+  assert.equal(p.email, 'jan@example.com')
+  assert.equal(buildOfferInquiryPayload('X1', { name: '', phone: ' +49 151 12345678 ', email: '  ', notes: '' }).phone, '+49 151 12345678')
+})
+
 test('offer_ref wysylaja tylko formularze karty oferty (inne, np. wycena_modal, nie)', async () => {
   const { readFileSync, readdirSync, statSync } = await import('node:fs')
   const { join } = await import('node:path')

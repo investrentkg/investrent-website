@@ -740,6 +740,10 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   .offer-price { font-size: 32px; }
   .offer-aside { position: sticky; }
 }
+/* 'Podobne oferty' na karcie oferty: 4 karty w ukladzie 1, 2x2 albo 4 obok siebie, bez samotnej karty w drugim wierszu. */
+.related-offers-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 16px; }
+@media (min-width: 600px) { .related-offers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .related-offers-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Pasek kontaktu oferty na telefonie (OfferStickyBar), tylko <= 768 px.
    Baner zgod: pasek ma z-index 9990, ponizej banera (2147483000), wiec nigdy go nie przykryje, niezaleznie od kolejnosci ladowania.
    Gdy baner jest widoczny, ConsentManager wpisuje --consent-h w style <html>; wtedy pasek (i jego odstep) znika samym CSS,

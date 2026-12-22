@@ -93,14 +93,15 @@ export function trackLeadSuccess(source: string | undefined, eventId: string = n
 // Payload formularza "Zapytaj o oferte" z karty oferty. offer_ref = numer oferty (pole
 // niewidoczne dla klienta); notatka "Zapytanie o oferte <nr>" zostaje (kompatybilnosc ze
 // starym backendem). Poza karta oferty formularze NIE wysylaja offer_ref (na karcie takze kalkulator raty i czat).
+// Telefon i e-mail przyciete: same spacje to puste pole, inaczej serwer odrzuca numer mimo poprawnego e-maila.
 export function buildOfferInquiryPayload(
   refNumber: string,
   form: { name: string; phone: string; email: string; notes: string }
 ) {
   return {
     full_name: form.name,
-    phone: form.phone,
-    email: form.email,
+    phone: form.phone.trim(),
+    email: form.email.trim(),
     notes: `Zapytanie o ofertę ${refNumber}${form.notes ? ': ' + form.notes : ''}`,
     source: 'offer_detail',
     client_type: 'buyer',

@@ -100,9 +100,10 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
       </div>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
-        <input type="tel" required placeholder="Twój numer telefonu" aria-label="Numer telefonu" value={phone}
+        {/* 16 px: przy mniejszej czcionce iPhone przybliża stronę po dotknięciu pola. */}
+        <input type="tel" required autoComplete="tel" placeholder="Numer telefonu" aria-label="Numer telefonu" value={phone}
           onChange={e => setPhone(e.target.value)}
-          style={{ flex: 1, minWidth: 0, padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13 }} />
+          style={{ flex: 1, minWidth: 0, padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 16 }} />
         <button type="submit" disabled={sending}
           style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#1a4fa0', color: 'white', border: 'none', borderRadius: 8, padding: '10px 14px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, opacity: sending ? 0.6 : 1 }}>
           <Phone size={13} /> Oddzwonimy
