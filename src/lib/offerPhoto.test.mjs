@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { offerPhotoSrcSet, OFFER_PHOTO_SIZES, OFFER_PHOTO_WIDTH } from './offerPhoto.ts'
+import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES, OFFER_PHOTO_WIDTH } from './offerPhoto.ts'
 
 const BASE = 'https://sqpepaiqwxginqnglspl.supabase.co/storage/v1/object/public/offer-photos/'
 const PHOTO = `${BASE}backfill/a-opt.webp`
@@ -18,6 +18,11 @@ test('srcset: obcy host, ścieżka lokalna, pusty adres i adres ze spacją lub p
   for (const url of ['https://example.com/a.webp', '/hero.jpg', '', null, undefined, `${BASE}a b.webp`, `${BASE}a,b.webp`]) {
     assert.equal(offerPhotoSrcSet(url), undefined)
   }
+})
+
+test('miniatura: wariant 256 px, obcy adres bez zmian', () => {
+  assert.equal(offerThumbSrc(PHOTO), `/_next/image?url=${encodeURIComponent(PHOTO)}&w=256&q=60`)
+  assert.equal(offerThumbSrc('https://example.com/a.webp'), 'https://example.com/a.webp')
 })
 
 test('telefon z ekranem 3x mieści się w wariancie 828 px', () => {

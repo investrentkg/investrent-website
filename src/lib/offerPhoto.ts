@@ -2,7 +2,7 @@
 // Pomiar 22.12.2026 (telefon, 1,6 Mb/s): pełny plik 130-680 KB dawał LCP 4,3-8,8 s, mniejszy ok. 2,5 s.
 //
 // Rozmiar robi optymalizator obrazów Next.js (/_next/image), którego strona już używa (np. zdjęcia zespołu).
-// Każde zdjęcie ma JEDEN wariant (jedna szerokość i jakość), żeby nie mnożyć przetworzeń; wynik jest trzymany 31 dni
+// Każdy plik ma JEDEN wariant (duży 828 px, miniatura 256 px), żeby nie mnożyć przetworzeń; wynik jest trzymany 31 dni
 // (minimumCacheTTL w next.config.js). Gęste ekrany komputerów i podgląd na cały ekran dalej biorą pełny plik.
 // Gdy optymalizator odmówi (limit, błąd), galeria wraca do pełnego pliku (onError w OfferDetailClient).
 
@@ -17,9 +17,19 @@ export const OFFER_PHOTO_SIZES = '(max-width: 768px) 276px, 600px'
 // Host i ścieżka dopuszczone w images.remotePatterns; inne adresy zostają bez wariantu.
 const STORAGE_PREFIX = 'https://sqpepaiqwxginqnglspl.supabase.co/storage/v1/object/public/'
 
-export function offerPhotoSrcSet(url: string | null | undefined): string | undefined {
-  // Spacja i przecinek rozdzielają pozycje srcset, więc adres z nimi pomijamy.
+// Spacja i przecinek rozdzielają pozycje srcset, więc adres z nimi pomijamy.
+function resized(url: string | null | undefined, width: number): string | undefined {
   if (!url || !url.startsWith(STORAGE_PREFIX) || /[\s,]/.test(url)) return undefined
-  const small = `/_next/image?url=${encodeURIComponent(url)}&w=${OFFER_PHOTO_WIDTH}&q=${OFFER_PHOTO_QUALITY}`
-  return `${small} ${OFFER_PHOTO_WIDTH}w, ${url} 1600w`
+  return `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=${OFFER_PHOTO_QUALITY}`
+}
+
+export function offerPhotoSrcSet(url: string | null | undefined): string | undefined {
+  const small = resized(url, OFFER_PHOTO_WIDTH)
+  return small && `${small} ${OFFER_PHOTO_WIDTH}w, ${url} 1600w`
+}
+
+// Miniatury w galerii mają 76 px (228 px na ekranie 3x). Pliki 480 px ważą do 75 KB i zajmowały łącze zdjęciu głównemu.
+// 256 musi być na liście imageSizes Next.js (domyślna lista ją zawiera). Adres spoza magazynu zostaje bez zmian.
+export function offerThumbSrc(url: string): string {
+  return resized(url, 256) ?? url
 }

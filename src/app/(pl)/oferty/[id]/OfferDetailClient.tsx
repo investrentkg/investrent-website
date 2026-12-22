@@ -12,7 +12,7 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
-import { offerPhotoSrcSet, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
+import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
 interface OfferDetail {
   id: string
@@ -287,7 +287,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
         {photos.length > 1 && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
             {photos.map((p, i) => (
-              <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} unoptimized
+              <Image key={i} src={smallFailed ? (p.thumb_url || p.url) : offerThumbSrc(p.thumb_url || p.url)} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} onError={() => setSmallFailed(true)} unoptimized
                 width={76} height={56} sizes="76px" loading="lazy" fetchPriority="low"
                 style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: i === active ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: i === active ? 1 : .6, transition: 'all .15s' }} />
             ))}
