@@ -33,8 +33,8 @@ test('telefon z ekranem 3x mieści się w wariancie 828 px, tablet i komputer ma
 
 test('galeria: zdjęcie główne z wysokim priorytetem, powrót do pełnego pliku osobno dla każdego zdjęcia, miniatury leniwie', () => {
   const src = readFileSync(new URL('../app/(pl)/oferty/[id]/OfferDetailClient.tsx', import.meta.url), 'utf8')
-  assert.match(src, /srcSet=\{failedUrl === photos\[active\]\.url \? undefined : offerPhotoSrcSet\(photos\[active\]\.url\)\}/)
-  assert.match(src, /onError=\{\(\) => setFailedUrl\(photos\[active\]\.url\)\}/)
+  assert.match(src, /srcSet=\{failedUrls\.has\(photos\[active\]\.url\) \? undefined : offerPhotoSrcSet\(photos\[active\]\.url\)\}/)
+  assert.match(src, /onError=\{\(\) => markFailed\(photos\[active\]\.url\)\}/)
   assert.match(src, /src=\{failed \? url : offerThumbSrc\(url\)\}/)
   assert.match(src, /fetchPriority="high"/)
   assert.match(src, /sizes="76px" loading="lazy" fetchPriority="low"/)
