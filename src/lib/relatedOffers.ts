@@ -51,14 +51,17 @@ function byPriceDistance(price: number | null | undefined) {
 
 export function pickRelated<T extends RelatedCandidate>(current: RelatedCandidate, candidates: readonly T[], limit = RELATED_OFFERS_LIMIT): T[] {
   const city = (current.address_city ?? '').trim().toLowerCase()
-  const others = candidates.filter(c => c.id && c.id !== current.id && (c.slug || c.id) && (c.slug ?? c.id) !== (current.slug ?? current.id))
+  // Po id bez powtórek: lista w API może się przesunąć między stronami i ta sama oferta trafia na dwie z nich.
+  const unique = Array.from(new Map(candidates.filter(c => c.id).map(c => [c.id, c] as const)).values())
+  const others = unique.filter(c => c.id !== current.id && (c.slug ?? c.id) !== (current.slug ?? current.id))
   const sameCity = city ? others.filter(c => (c.address_city ?? '').trim().toLowerCase() === city) : []
-  const rest = others.filter(c => !sameCity.includes(c))
+  const cityIds = new Set(sameCity.map(c => c.id))
+  const rest = others.filter(c => !cityIds.has(c.id))
   const closest = byPriceDistance(current.price)
   const byPrice = [...sameCity.sort(closest), ...rest.sort(closest)]
   if (byPrice.length <= limit) return byPrice
   const picked = byPrice.slice(0, Math.max(0, limit - 1))
-  const ring = [...others].sort((a, b) => (a.id < b.id ? -1 : 1))
-  const next = [...ring.filter(o => o.id > current.id), ...ring.filter(o => o.id < current.id)].find(o => !picked.includes(o))
+  const ring = [...others].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const next = [...ring.filter(o => o.id > current.id), ...ring.filter(o => o.id < current.id)].find(o => !picked.some(p => p.id === o.id))
   return next ? [...picked, next].slice(0, limit) : picked
 }

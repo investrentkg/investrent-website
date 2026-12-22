@@ -12,7 +12,7 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
-import { validateOfferInquiry, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
+import { OFFER_INQUIRY_FIELDS, validateOfferInquiry, clearFieldError, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
 import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
 interface OfferDetail {
@@ -325,8 +325,9 @@ function ContactForm({ refNumber }: { refNumber: string }) {
   const emailRef = useRef<HTMLInputElement>(null)
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm(f => ({ ...f, [k]: e.target.value }))
-    // Zmiana telefonu lub e-maila gasi błędy; ponowne sprawdzenie dopiero przy wysyłaniu.
-    if (k === 'phone' || k === 'email') setErrors({})
+    // Zmiana pola gasi jego błąd; ponowne sprawdzenie dopiero przy wysyłaniu.
+    const field = OFFER_INQUIRY_FIELDS.find(f => f === k)
+    if (field) setErrors(er => clearFieldError(er, field))
   }
 
   async function submit(e: React.FormEvent) {

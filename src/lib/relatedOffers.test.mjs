@@ -58,6 +58,17 @@ test('podobne: w każdej grupie od 5 ofert każda oferta ma link wchodzący, tak
   }
 })
 
+test('podobne: ta sama oferta na dwóch stronach listy pojawia się raz', () => {
+  const group = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, address_city: 'Kołobrzeg', price: 300000 + i * 1000 }))
+  const shifted = [...group, ...group.map(o => ({ ...o }))]
+  for (const o of group) {
+    const ids = pickRelated(o, shifted).map(p => p.id)
+    assert.equal(new Set(ids).size, 4)
+    assert.ok(!ids.includes(o.id))
+    assert.deepEqual(ids, pickRelated(o, group).map(p => p.id))
+  }
+})
+
 test('lista: pobiera wszystkie strony, pomija nieudaną, brak pierwszej daje pustą listę', async () => {
   const asked = []
   const pages = { 1: ['a', 'b'], 2: null, 3: ['c'] }
