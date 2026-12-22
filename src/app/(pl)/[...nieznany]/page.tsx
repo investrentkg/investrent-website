@@ -10,13 +10,13 @@
 // public/, sitemap.xml i robots.txt wygrywaja z nia), a jedyne co robi, to
 // notFound() - dzieki temu nieznany adres renderuje (pl)/not-found.tsx w
 // layoucie (pl) z kodem HTTP 404. Next.js przy notFound() sam dodaje
-// <meta name="robots" content="noindex">; ponizej dodatkowo jawnie.
+// <meta name="robots" content="noindex"> (bez wlasnego robots tutaj, zeby
+// nie bylo dwoch tagow robots - patrz komentarz w (pl)/layout.tsx z 08.10).
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Nie znaleziono strony',
-  robots: { index: false, follow: true },
 }
 
 export default function NieznanyAdres() {

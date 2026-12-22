@@ -8,7 +8,7 @@ test('unknown URLs fall through to a catch-all route that only calls notFound()'
   const page = await read('../app/(pl)/[...nieznany]/page.tsx')
   assert.match(page, /import \{ notFound \} from 'next\/navigation'/)
   assert.match(page, /notFound\(\)/)
-  assert.match(page, /index: false/)
+  assert.doesNotMatch(page, /robots:/)
   assert.doesNotMatch(page, /generateStaticParams|redirect\(/)
 })
 
