@@ -1,4 +1,4 @@
-// Linkowanie kontekstowe ze strony oferty: link do kategorii + do 3 podobnych ofert.
+// Linkowanie kontekstowe ze strony oferty: link do kategorii + do 4 podobnych ofert.
 // Cel SEO: oferty dostają dodatkowe ścieżki wejścia (Google w GSC pokazuje "strona odsyłająca: nie wykryto"
 // dla ofert niezindeksowanych), a kupujący ma gdzie pójść dalej. Funkcje czyste, bez efektów ubocznych.
 
@@ -11,7 +11,7 @@ export type RelatedCandidate = {
   price?: number | null
 }
 
-export const RELATED_OFFERS_LIMIT = 3
+export const RELATED_OFFERS_LIMIT = 4
 
 const SALE_CATEGORY: Record<string, { href: string; label: string }> = {
   mieszkanie: { href: '/mieszkania-na-sprzedaz-kolobrzeg', label: 'Zobacz więcej mieszkań na sprzedaż w Kołobrzegu' },
@@ -27,9 +27,23 @@ export function categoryLink(offer: Pick<RelatedCandidate, 'property_type' | 'tr
   return { href: '/oferty', label: 'Zobacz wszystkie oferty' }
 }
 
+// Wszystkie strony listy z API (najwyżej maxPages). Strona, której nie udało się pobrać, jest pomijana.
+export async function collectAllPages<T>(
+  fetchPage: (page: number) => Promise<{ data: T[]; pagination: { pages: number } } | null>,
+  maxPages = 20,
+): Promise<T[]> {
+  const first = await fetchPage(1)
+  if (!first) return []
+  const count = Math.min(first.pagination?.pages ?? 1, maxPages)
+  const rest = await Promise.all(Array.from({ length: Math.max(0, count - 1) }, (_, i) => fetchPage(i + 2)))
+  return [first, ...rest].flatMap(p => p?.data ?? [])
+}
+
 // Podobne: ten sam typ i rodzaj transakcji (filtrowane po stronie API), bez bieżącej oferty; najpierw ta sama miejscowość,
 // potem pozostałe. W obu grupach od najbliższej ceny; brak ceny na końcu, przy remisie kolejność z API (sort jest stabilny).
 // Oferty bez adresu URL (brak slug i id) pomijane.
+// Ostatnie miejsce jest rotacyjne: następna oferta w pętli po id z całej grupy. Każda oferta ma w tej pętli poprzednika, który do niej
+// linkuje (z miejsca rotacyjnego albo już z miejsc po cenie), więc żadna nie zostaje bez linku. Warunek: kandydaci to pełna lista grupy.
 function byPriceDistance(price: number | null | undefined) {
   const distance = (c: RelatedCandidate) => (price && c.price ? Math.abs(Number(c.price) - Number(price)) : Number.MAX_VALUE)
   return (a: RelatedCandidate, b: RelatedCandidate) => distance(a) - distance(b)
@@ -41,5 +55,10 @@ export function pickRelated<T extends RelatedCandidate>(current: RelatedCandidat
   const sameCity = city ? others.filter(c => (c.address_city ?? '').trim().toLowerCase() === city) : []
   const rest = others.filter(c => !sameCity.includes(c))
   const closest = byPriceDistance(current.price)
-  return [...sameCity.sort(closest), ...rest.sort(closest)].slice(0, limit)
+  const byPrice = [...sameCity.sort(closest), ...rest.sort(closest)]
+  if (byPrice.length <= limit) return byPrice
+  const picked = byPrice.slice(0, Math.max(0, limit - 1))
+  const ring = [...others].sort((a, b) => (a.id < b.id ? -1 : 1))
+  const next = [...ring.filter(o => o.id > current.id), ...ring.filter(o => o.id < current.id)].find(o => !picked.includes(o))
+  return next ? [...picked, next].slice(0, limit) : picked
 }

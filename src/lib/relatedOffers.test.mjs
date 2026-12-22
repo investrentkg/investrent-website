@@ -1,7 +1,7 @@
 // Uruchom: node --test src/lib/relatedOffers.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { categoryLink, pickRelated } from './relatedOffers.ts'
+import { categoryLink, collectAllPages, pickRelated } from './relatedOffers.ts'
 
 test('kategoria: sprzedaż mieszkań/domów/działek na dedykowane strony, reszta na /oferty', () => {
   assert.equal(categoryLink({ property_type: 'mieszkanie', transaction_type: 'sprzedaz' }).href, '/mieszkania-na-sprzedaz-kolobrzeg')
@@ -12,7 +12,7 @@ test('kategoria: sprzedaż mieszkań/domów/działek na dedykowane strony, reszt
   assert.equal(categoryLink({}).href, '/oferty')
 })
 
-test('podobne: bez bieżącej oferty, najpierw ta sama miejscowość, limit 3', () => {
+test('podobne: bez bieżącej oferty, najpierw ta sama miejscowość, czwarte miejsce rotacyjne', () => {
   const cur = { id: 'a', slug: 'a-slug', address_city: 'Kołobrzeg' }
   const list = [
     { id: 'a', slug: 'a-slug', address_city: 'Kołobrzeg' },
@@ -22,7 +22,7 @@ test('podobne: bez bieżącej oferty, najpierw ta sama miejscowość, limit 3', 
     { id: 'e', slug: 'e', address_city: 'Sianożęty' },
     { id: 'f', slug: 'f', address_city: 'Kołobrzeg' },
   ]
-  assert.deepEqual(pickRelated(cur, list).map(o => o.id), ['c', 'd', 'f'])
+  assert.deepEqual(pickRelated(cur, list).map(o => o.id), ['c', 'd', 'f', 'b'])
   assert.deepEqual(pickRelated(cur, list, 5).map(o => o.id), ['c', 'd', 'f', 'b', 'e'])
 })
 
@@ -35,8 +35,36 @@ test('podobne: w miejscowości od najbliższej ceny, bez ceny na końcu, potem i
     { id: 'inne-daleko', address_city: 'Mielno', price: 700000 },
     { id: 'inne-blisko', address_city: 'Mielno', price: 500000 },
   ]
-  assert.deepEqual(pickRelated(cur, list).map(o => o.id), ['blisko', 'daleko', 'bez-ceny'])
+  assert.deepEqual(pickRelated(cur, list).map(o => o.id), ['blisko', 'daleko', 'bez-ceny', 'inne-blisko'])
   assert.deepEqual(pickRelated(cur, list, 5).map(o => o.id), ['blisko', 'daleko', 'bez-ceny', 'inne-blisko', 'inne-daleko'])
+})
+
+test('podobne: w każdej grupie od 5 ofert każda oferta ma link wchodzący, także przy odstającej cenie i miejscowości', () => {
+  for (const n of [5, 6, 12, 45, 130]) {
+    const group = Array.from({ length: n }, (_, i) => ({
+      id: `${(i * 7919) % 1000}-${i}`, // kolejność id niezależna od ceny
+      address_city: i % 9 === 0 ? `Inna ${i}` : 'Kołobrzeg',
+      price: i === 0 ? 25000000 : i % 11 === 0 ? null : 300000 + i * 10000,
+    }))
+    const incoming = new Map(group.map(o => [o.id, 0]))
+    for (const o of group) {
+      const picked = pickRelated(o, group)
+      assert.equal(picked.length, 4)
+      assert.equal(new Set(picked.map(p => p.id)).size, 4)
+      for (const p of picked) incoming.set(p.id, incoming.get(p.id) + 1)
+      assert.deepEqual(picked, pickRelated(o, [...group]), 'wybór jest powtarzalny')
+    }
+    assert.ok([...incoming.values()].every(c => c >= 1), `n=${n}`)
+  }
+})
+
+test('lista: pobiera wszystkie strony, pomija nieudaną, brak pierwszej daje pustą listę', async () => {
+  const asked = []
+  const pages = { 1: ['a', 'b'], 2: null, 3: ['c'] }
+  const got = await collectAllPages(async p => { asked.push(p); return pages[p] && { data: pages[p], pagination: { pages: 3 } } })
+  assert.deepEqual(asked, [1, 2, 3])
+  assert.deepEqual(got, ['a', 'b', 'c'])
+  assert.deepEqual(await collectAllPages(async () => null), [])
 })
 
 test('podobne: bez miejscowości zachowuje kolejność z API; puste wejście daje pustą listę', () => {

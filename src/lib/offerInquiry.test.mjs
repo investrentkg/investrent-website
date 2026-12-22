@@ -9,6 +9,10 @@ test('wystarczy sam telefon albo sam e-mail', () => {
   assert.deepEqual(validateOfferInquiry({ phone: '', email: ' jan@example.com ' }), {})
 })
 
+test('same spacje w telefonie to puste pole, wystarczy e-mail', () => {
+  assert.deepEqual(validateOfferInquiry({ phone: '   ', email: 'jan@example.com' }), {})
+})
+
 test('puste pola: jeden błąd przy telefonie, tam trafia fokus', () => {
   const errors = validateOfferInquiry({ phone: ' ', email: '' })
   assert.deepEqual(errors, { phone: 'Podaj telefon lub e-mail.' })

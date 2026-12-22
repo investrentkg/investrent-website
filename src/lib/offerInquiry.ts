@@ -14,7 +14,7 @@ export function validateOfferInquiry(form: { phone: string; email: string }): Of
   const errors: OfferInquiryErrors = {}
   // 9 cyfr to polski numer, 15 to najdłuższy numer międzynarodowy.
   if (phone && (digits(phone) < 9 || digits(phone) > 15)) errors.phone = 'Sprawdź numer telefonu (co najmniej 9 cyfr).'
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Sprawdź adres e-mail.'
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'Sprawdź adres e-mail.'
   return errors
 }
 
