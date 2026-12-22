@@ -15,6 +15,7 @@ export async function generateStaticParams() {
 
 import { serializeJsonLd } from '@/lib/jsonLd'
 import Nav from '@/components/Nav'
+import BlogCta from '@/components/BlogCta'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
@@ -118,6 +119,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
           <div style={{ fontSize: 16, color: '#374151', lineHeight: 1.75 }} className="blog-content">
             <ReactMarkdown components={{ h1: ({ children }) => <h2>{children}</h2> }}>{post.content}</ReactMarkdown>
           </div>
+          <BlogCta />
         </article>
         <CurrentOffersLinks />
       </main>
