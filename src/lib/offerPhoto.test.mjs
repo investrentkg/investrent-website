@@ -25,15 +25,17 @@ test('miniatura: wariant 256 px, obcy adres bez zmian', () => {
   assert.equal(offerThumbSrc('https://example.com/a.webp'), 'https://example.com/a.webp')
 })
 
-test('telefon z ekranem 3x mieści się w wariancie 828 px', () => {
-  const px = Number(OFFER_PHOTO_SIZES.match(/\(max-width: 768px\) (\d+)px/)[1])
+test('telefon z ekranem 3x mieści się w wariancie 828 px, tablet i komputer mają prawdziwą szerokość', () => {
+  const px = Number(OFFER_PHOTO_SIZES.match(/^\(max-width: 640px\) (\d+)px/)[1])
+  assert.match(OFFER_PHOTO_SIZES, /\(max-width: 1023px\) 100vw, 860px$/)
   assert.ok(px * 3 <= OFFER_PHOTO_WIDTH)
 })
 
-test('galeria: zdjęcie główne z wysokim priorytetem i powrotem do pełnego pliku, miniatury leniwie', () => {
+test('galeria: zdjęcie główne z wysokim priorytetem, powrót do pełnego pliku osobno dla każdego zdjęcia, miniatury leniwie', () => {
   const src = readFileSync(new URL('../app/(pl)/oferty/[id]/OfferDetailClient.tsx', import.meta.url), 'utf8')
-  assert.match(src, /srcSet=\{smallFailed \? undefined : offerPhotoSrcSet\(photos\[active\]\.url\)\}/)
-  assert.match(src, /onError=\{\(\) => setSmallFailed\(true\)\}/)
+  assert.match(src, /srcSet=\{failedUrl === photos\[active\]\.url \? undefined : offerPhotoSrcSet\(photos\[active\]\.url\)\}/)
+  assert.match(src, /onError=\{\(\) => setFailedUrl\(photos\[active\]\.url\)\}/)
+  assert.match(src, /src=\{failed \? url : offerThumbSrc\(url\)\}/)
   assert.match(src, /fetchPriority="high"/)
   assert.match(src, /sizes="76px" loading="lazy" fetchPriority="low"/)
 })

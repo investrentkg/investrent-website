@@ -230,17 +230,34 @@ function Lightbox({ photos, start, onClose, label }: { photos: OfferDetail['offe
 }
 
 // ── Galeria ───────────────────────────────────────────────────
+// Miniatura z własnym powrotem do pierwotnego pliku: jeden zepsuty wariant nie zmienia pozostałych zdjęć.
+function GalleryThumb({ url, alt, selected, onSelect }: { url: string, alt: string, selected: boolean, onSelect: () => void }) {
+  const [failed, setFailed] = useState(false)
+  const ref = useRef<HTMLImageElement>(null)
+  // Błąd sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
+  useEffect(() => {
+    const el = ref.current
+    if (el && el.currentSrc && el.complete && el.naturalWidth === 0) setFailed(true)
+  }, [])
+  return (
+    <Image ref={ref} src={failed ? url : offerThumbSrc(url)} alt={alt} onClick={onSelect} onError={() => setFailed(true)} unoptimized
+      width={76} height={56} sizes="76px" loading="lazy" fetchPriority="low"
+      style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: selected ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: selected ? 1 : .6, transition: 'all .15s' }} />
+  )
+}
+
 function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label: string }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
-  const [smallFailed, setSmallFailed] = useState(false)
+  const [failedUrl, setFailedUrl] = useState<string | null>(null) // zdjęcie główne, którego mniejszy wariant się nie wczytał
   const mainRef = useRef<HTMLImageElement>(null)
 
   // Błąd mniejszego wariantu sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
   useEffect(() => {
     const el = mainRef.current
-    if (el && el.complete && el.naturalWidth === 0) setSmallFailed(true)
+    if (el && el.complete && el.naturalWidth === 0) setFailedUrl(photos[0]?.url ?? null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!photos.length) return (
@@ -258,8 +275,8 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
           {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
               fetchPriority="high" bez loading="lazy": React przy renderowaniu na serwerze dodaje preload z tym samym srcset. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={mainRef} src={photos[active].url} srcSet={smallFailed ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
-            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => setSmallFailed(true)}
+          <img ref={mainRef} src={photos[active].url} srcSet={failedUrl === photos[active].url ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
+            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => setFailedUrl(photos[active].url)}
             fetchPriority="high" decoding="async"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} />
           {/* Overlay przycisk fullscreen */}
@@ -287,9 +304,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
         {photos.length > 1 && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
             {photos.map((p, i) => (
-              <Image key={i} src={smallFailed ? (p.thumb_url || p.url) : offerThumbSrc(p.thumb_url || p.url)} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} onError={() => setSmallFailed(true)} unoptimized
-                width={76} height={56} sizes="76px" loading="lazy" fetchPriority="low"
-                style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: i === active ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: i === active ? 1 : .6, transition: 'all .15s' }} />
+              <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i === active} onSelect={() => setActive(i)} />
             ))}
           </div>
         )}

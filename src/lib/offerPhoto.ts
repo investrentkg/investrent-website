@@ -3,16 +3,17 @@
 //
 // Rozmiar robi optymalizator obrazów Next.js (/_next/image), którego strona już używa (np. zdjęcia zespołu).
 // Każdy plik ma JEDEN wariant (duży 828 px, miniatura 256 px), żeby nie mnożyć przetworzeń; wynik jest trzymany 31 dni
-// (minimumCacheTTL w next.config.js). Gęste ekrany komputerów i podgląd na cały ekran dalej biorą pełny plik.
-// Gdy optymalizator odmówi (limit, błąd), galeria wraca do pełnego pliku (onError w OfferDetailClient).
+// (minimumCacheTTL w next.config.js). Tablety, komputery i podgląd na cały ekran dalej biorą pełny plik.
+// Gdy optymalizator odmówi (limit, błąd), dane zdjęcie wraca do pierwotnego pliku (onError w OfferDetailClient).
 
 // Szerokość musi być na liście deviceSizes Next.js (domyślna lista zawiera 828), inaczej /_next/image zwraca 400.
 export const OFFER_PHOTO_WIDTH = 828
 export const OFFER_PHOTO_QUALITY = 60
 
 // Galeria na telefonie ma ok. 330-400 px, więc przy ekranie 3x przeglądarka chciałaby ponad 1000 px i brałaby pełny plik.
-// 276 px x 3 = 828: celowo zaniżona wartość, żeby telefon wybrał wariant 828 px.
-export const OFFER_PHOTO_SIZES = '(max-width: 768px) 276px, 600px'
+// 276 px x 3 = 828: celowo zaniżona wartość, żeby telefon wybrał wariant 828 px. Z '100vw' Chrome bierze na ekranie 3x pełny plik.
+// Tablet i komputer (galeria do ok. 870 px) mają prawdziwą szerokość i dostają pełny, ostry plik, także przy zwykłym ekranie 1x.
+export const OFFER_PHOTO_SIZES = '(max-width: 640px) 276px, (max-width: 1023px) 100vw, 860px'
 
 // Host i ścieżka dopuszczone w images.remotePatterns; inne adresy zostają bez wariantu.
 const STORAGE_PREFIX = 'https://sqpepaiqwxginqnglspl.supabase.co/storage/v1/object/public/'
