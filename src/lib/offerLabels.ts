@@ -36,7 +36,7 @@ const normalizeKey = (raw: string): string => raw.trim().toLowerCase().replace(/
 
 // Nieznana wartosc: '_' -> spacja, pierwsza litera wielka. Nigdy surowy klucz z podkresleniem.
 export function humanizeDictValue(raw: string): string {
-  const text = raw.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim()
+  const text = raw.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase('pl-PL')
   return text ? text.charAt(0).toLocaleUpperCase('pl-PL') + text.slice(1) : ''
 }
 
@@ -44,5 +44,7 @@ export function humanizeDictValue(raw: string): string {
 export function offerConditionLabel(raw: string | null | undefined, locale: OfferLabelLocale = 'pl'): string {
   if (typeof raw !== 'string' || raw.trim() === '') return ''
   const key = normalizeKey(raw)
-  return OFFER_CONDITION_LABELS[locale][key] ?? OFFER_CONDITION_LABELS.pl[key] ?? humanizeDictValue(raw)
+  const own = (map: Readonly<Record<string, string>>): string | undefined =>
+    Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined
+  return own(OFFER_CONDITION_LABELS[locale]) ?? own(OFFER_CONDITION_LABELS.pl) ?? humanizeDictValue(raw)
 }

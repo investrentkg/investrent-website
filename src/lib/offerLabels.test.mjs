@@ -39,6 +39,9 @@ test('unknown values are humanized, never shown raw', () => {
   assert.equal(offerConditionLabel('do__odswiezenia_'), 'Do odswiezenia')
   assert.equal(offerConditionLabel('stan_surowy', 'de'), 'Stan surowy')
   assert.equal(humanizeDictValue('abc'), 'Abc')
+  assert.equal(offerConditionLabel('DO_COS'), 'Do cos')
+  assert.equal(offerConditionLabel('constructor'), 'Constructor')
+  assert.equal(offerConditionLabel('__proto__'), 'Proto')
 })
 
 test('empty values return empty string', () => {
