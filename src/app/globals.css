@@ -1047,6 +1047,10 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   .ir-nav-logo div { min-width:0; }
   .ir-nav-mphone, .ir-nav-burger { flex-shrink:0; }
 }
+/* Ponizej 360 px (np. 320 px) podpis pod logo z letter-spacing 2px wychodzil 13 px poza zwezone logo, pod przycisk telefonu. */
+@media (max-width:359px) {
+  .ir-nav-sub { letter-spacing:1px; }
+}
 
 /* ===== Stopka wg makiet M1/M2 (09.11.2026) - Footer.tsx, FooterGroup.tsx ===== */
 .ft { background: #0d2a5c; color: rgba(255,255,255,.9); border-top: 4px solid #f5a623; padding: 48px 0 0; font-size: 14px; }
