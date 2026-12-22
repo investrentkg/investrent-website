@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { Search, MapPin, LayoutGrid, Ruler, Layers, ChevronLeft, ChevronRight, SlidersHorizontal, X } from 'lucide-react'
 import type { Offer } from '@/types'
 import Link from 'next/link'
+import { EMPTY_OFFERS_FILTERS, hasClientFilters, cityMatches, type OffersFilters } from '@/lib/offersFilterFromUrl'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 
@@ -37,22 +38,8 @@ const ROOMS_OPTS = [
   { value: '5', label: '5+ pokoi' },
 ]
 
-interface Filters {
-  market_type: string
-  transaction_type: string
-  property_type: string
-  city: string
-  rooms: string
-  price_min: string
-  price_max: string
-  area_min: string
-  area_max: string
-}
-
-const EMPTY_FILTERS: Filters = {
-  market_type: '', transaction_type: '', property_type: '',
-  city: '', rooms: '', price_min: '', price_max: '', area_min: '', area_max: ''
-}
+type Filters = OffersFilters
+const EMPTY_FILTERS: Filters = EMPTY_OFFERS_FILTERS
 
 function priceLabel(p: number | null, t: string) {
   if (!p) return 'Cena na zapytanie'
@@ -109,20 +96,30 @@ const INP = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} style={{ padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e5e7eb', fontSize: 13, color: '#374151', background: 'white', outline: 'none', width: '100%', ...props.style }} />
 )
 
-export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '', priorityFirst = false }: {
-  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string; priorityFirst?: boolean
+export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '', initialFilters, priorityFirst = false }: {
+  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string; initialFilters?: Filters; priorityFirst?: boolean
 }) {
-  const initF: Filters = { ...EMPTY_FILTERS, property_type: defaultType, transaction_type: defaultTransaction }
-  const hasReal = true // zawsze używaj danych z CRM
+  // Filtry z adresu (np. ?city=Szczecin z wyszukiwarki na stronie głównej) są stanem początkowym.
+  // Typ i transakcja jak dotąd z defaultType/defaultTransaction (te same, którymi serwer zawęził initialOffers).
+  const initF: Filters = { ...EMPTY_FILTERS, ...initialFilters, property_type: defaultType, transaction_type: defaultTransaction }
+  // initialOffers z serwera nie uwzględniają filtrów klienckich (miasto, pokoje, cena, powierzchnia) ani rynku -
+  // wtedy nie pokazujemy ich wcale, tylko od razu wyszukujemy z pełnymi filtrami.
+  const needsInitialSearch = hasClientFilters(initF) || !!initF.market_type
   const [filters, setFilters] = useState<Filters>(initF)
-  const [offers, setOffers] = useState<Offer[]>(initialOffers)
-  const [total, setTotal] = useState(initialTotal)
-  const [loading, setLoading] = useState(false)
+  const [offers, setOffers] = useState<Offer[]>(needsInitialSearch ? [] : initialOffers)
+  const [total, setTotal] = useState(needsInitialSearch ? 0 : initialTotal)
+  const [loading, setLoading] = useState(needsInitialSearch)
+  // Miejscowość, dla której pokazano bieżący wynik (do komunikatu przy 0 wynikach).
+  const [appliedCity, setAppliedCity] = useState(initF.rooms || initF.price_min || initF.price_max || initF.area_min || initF.area_max ? '' : initF.city)
 
   // Pobierz oferty przy załadowaniu strony (fallback gdy SSR nie zadziałał) —
   // MUSI zachować te same filtry co initialOffers, inaczej pusty wynik
   // (np. brak ofert wynajmu) zamienia się w niefiltrowaną listę wszystkiego.
   useEffect(() => {
+    if (needsInitialSearch) {
+      doSearch(initF, 1)
+      return
+    }
     if (offers.length === 0) {
       setLoading(true)
       const q = new URLSearchParams({ limit: '9', page: '1' })
@@ -155,12 +152,11 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
   // serwer zwraca niefiltrowaną stronę, a total/pages liczy z niefiltrowanej
   // liczby ofert (strony puste / błędna liczba stron). Pobieramy więc komplet
   // ofert (zawężony filtrami serwerowymi), filtrujemy lokalnie i stronicujemy lokalnie.
-  const hasClientFilters = (fil: Filters) => !!(fil.city || fil.rooms || fil.price_min || fil.price_max || fil.area_min || fil.area_max)
   const reqId = useRef(0)
 
   const applyClientFilters = (list: Offer[], fil: Filters) => {
     let results = list
-    if (fil.city)      results = results.filter(o => (o.address_city ?? '').toLowerCase().includes(fil.city.trim().toLowerCase()))
+    if (fil.city)      results = results.filter(o => cityMatches(o.address_city, fil.city))
     if (fil.rooms)     results = results.filter(o => { const r = parseInt(fil.rooms); return r === 5 ? (o.rooms_count ?? 0) >= 5 : o.rooms_count === r })
     if (fil.price_min) results = results.filter(o => (o.price ?? 0) >= parseInt(fil.price_min))
     if (fil.price_max) results = results.filter(o => (o.price ?? Infinity) <= parseInt(fil.price_max))
@@ -172,6 +168,8 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
   const doSearch = useCallback(async (fil: Filters, p: number) => {
     const myReq = ++reqId.current
     setLoading(true)
+    // Komunikat "brak ofert w miejscowości" tylko, gdy miasto jest jedynym filtrem klienckim (inaczej 0 wyników może wynikać z pokoi/ceny).
+    setAppliedCity(fil.rooms || fil.price_min || fil.price_max || fil.area_min || fil.area_max ? '' : fil.city.trim())
     try {
       const base = new URLSearchParams()
       if (fil.transaction_type) base.set('transaction_type', fil.transaction_type)
@@ -320,10 +318,12 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
             ) : (
               <>
                 <div style={{ fontSize: 56, marginBottom: 16 }}>🔍</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#111827', marginBottom: 8 }}>Brak ofert spełniających kryteria</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#111827', marginBottom: 8 }}>{appliedCity ? `Brak ofert w miejscowości ${appliedCity}` : 'Brak ofert spełniających kryteria'}</div>
                 <p style={{ color: '#6b7280', fontSize: 14, marginBottom: 24 }}>Zmień filtry lub skontaktuj się z nami — pomożemy znaleźć coś dla Ciebie</p>
-                <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-                  <button onClick={reset} style={{ background: 'white', color: '#1a4fa0', border: '1.5px solid #1a4fa0', borderRadius: 10, padding: '11px 24px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Wyczyść filtry</button>
+                <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' as const }}>
+                  {appliedCity
+                    ? <a href={agentId ? `/oferty?agent_id=${encodeURIComponent(agentId)}` : '/oferty'} style={{ display: 'inline-flex', alignItems: 'center', background: 'white', color: '#1a4fa0', border: '1.5px solid #1a4fa0', borderRadius: 10, padding: '11px 24px', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>Zobacz wszystkie oferty</a>
+                    : <button onClick={reset} style={{ background: 'white', color: '#1a4fa0', border: '1.5px solid #1a4fa0', borderRadius: 10, padding: '11px 24px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Wyczyść filtry</button>}
                   <a href="/kontakt" style={{ display: 'inline-flex', alignItems: 'center', background: '#1a4fa0', color: 'white', fontWeight: 700, padding: '11px 24px', borderRadius: 10, textDecoration: 'none', fontSize: 14 }}>Skontaktuj się</a>
                 </div>
               </>
