@@ -27,3 +27,14 @@ export function formatPhoneHref(raw: string | null | undefined): string {
   const digits = raw.replace(/[^\d]/g, '')
   return digits.startsWith('48') ? `+${digits}` : `+48${digits}`
 }
+
+// Numer do przycisku "Zadzwoń" na stronie oferty: telefon opiekuna oferty (offer.agent.phone z publicznego API),
+// a gdy oferta go nie ma - telefon biura (office.phone z getOffice). Zwraca null, gdy brak obu (wtedy bez przycisku).
+export function pickOfferContactPhone(
+  agentPhone: string | null | undefined,
+  officePhone: string | null | undefined,
+): { href: string; display: string } | null {
+  const raw = [agentPhone, officePhone].find(p => typeof p === 'string' && p.replace(/[^\d]/g, '').length >= 9)
+  if (!raw) return null
+  return { href: `tel:${formatPhoneHref(raw)}`, display: formatPhoneDisplay(raw) }
+}

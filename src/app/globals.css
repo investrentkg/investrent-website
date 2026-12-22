@@ -738,6 +738,36 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   .offer-price { font-size: 32px; }
   .offer-aside { position: sticky; }
 }
+/* Pasek kontaktu oferty na telefonie (OfferStickyBar), tylko <= 768 px.
+   Baner zgod: pasek ma z-index 9990, ponizej banera (2147483000), wiec nigdy go nie przykryje, niezaleznie od kolejnosci ladowania.
+   Gdy baner jest widoczny, ConsentManager wpisuje --consent-h w style <html>; wtedy pasek (i jego odstep) znika samym CSS,
+   bez wlasnego JS. Wraca po decyzji o cookies. Czat: launcher (.lnch-root, z-index 9998) czyta --fab-bottom, wiec przy
+   widocznym pasku podnosimy go nad pasek (88 px, jak na /wycena). safe-area-inset-bottom dla iPhone'a z paskiem gestow. */
+.offer-sticky, .offer-sticky-spacer { display: none; }
+@media (max-width: 768px) {
+  .offer-sticky {
+    display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9990;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #fff; border-top: 1px solid #e2e8f0; box-shadow: 0 -6px 24px rgba(13,42,92,.12);
+  }
+  .offer-sticky-spacer { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  html[style*="--consent-h"] .offer-sticky, html[style*="--consent-h"] .offer-sticky-spacer { display: none; }
+  html:has(.offer-sticky):not([style*="--consent-h"]):not(:has(.offer-inquiry :focus)) { --fab-bottom: 88px; }
+  /* Podczas wpisywania w formularz oferty (klawiatura na ekranie) pasek znika, zeby nie zaslanial pol. */
+  html:has(.offer-inquiry :focus) .offer-sticky { display: none; }
+  html:has(.offer-sticky) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .offer-inquiry { scroll-margin-top: 16px; }
+}
+.offer-sticky-btn {
+  flex: 1 1 0; min-width: 0; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 12px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.offer-sticky-call { border: 1.5px solid #0d2a5c; color: #0d2a5c; background: #fff; }
+/* 'Zapytaj o ofertę' ma dluzszy napis niz 'Zadzwoń', wiec dostaje 1.4 czesci szerokosci (Zadzwoń 1): przy 320-360 px
+   napis z ikona miesci sie bez ucinania (nowrap). Bez numeru telefonu przycisk i tak zajmuje cala szerokosc. */
+.offer-sticky-ask { flex: 1.4 1 0; border: 1.5px solid #0d2a5c; color: #fff; background: linear-gradient(135deg,#1a4fa0,#0d2a5c); }
+.offer-sticky-btn:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 /* ============================================================
    STRONA GŁÓWNA wg makiety M3 (09.11.2026): jeden pasek zaufania,
    jedna rodzina usług, zakładki + wyszukiwarka w hero, pas oddzwonienia,
