@@ -12,7 +12,8 @@ export const OFFER_PHOTO_QUALITY = 60
 
 // Galeria na telefonie ma ok. 330-400 px, więc przy ekranie 3x przeglądarka chciałaby ponad 1000 px i brałaby pełny plik.
 // 276 px x 3 = 828: celowo zaniżona wartość, żeby telefon wybrał wariant 828 px. Z '100vw' Chrome bierze na ekranie 3x pełny plik.
-// Tablet i komputer (galeria do ok. 870 px) mają prawdziwą szerokość i dostają pełny, ostry plik, także przy zwykłym ekranie 1x.
+// Tablet i komputer (galeria do ok. 870 px) mają prawdziwą szerokość: komputer dostaje pełny plik także na ekranie 1x,
+// a mały tablet 1x wariant 828 px, gdy ten wystarcza na całą szerokość.
 export const OFFER_PHOTO_SIZES = '(max-width: 640px) 276px, (max-width: 1023px) 100vw, 860px'
 
 // Host i ścieżka dopuszczone w images.remotePatterns; inne adresy zostają bez wariantu.

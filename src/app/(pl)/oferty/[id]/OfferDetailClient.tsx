@@ -251,13 +251,14 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
-  const [failedUrl, setFailedUrl] = useState<string | null>(null) // zdjęcie główne, którego mniejszy wariant się nie wczytał
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set()) // zdjęcia, których mniejszy wariant się nie wczytał
   const mainRef = useRef<HTMLImageElement>(null)
+  const markFailed = (url: string) => setFailedUrls(s => (s.has(url) ? s : new Set(s).add(url)))
 
   // Błąd mniejszego wariantu sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
   useEffect(() => {
     const el = mainRef.current
-    if (el && el.complete && el.naturalWidth === 0) setFailedUrl(photos[0]?.url ?? null)
+    if (el && el.complete && el.naturalWidth === 0 && photos[0]) markFailed(photos[0].url)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -274,10 +275,11 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
           onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
           {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
-              fetchPriority="high" bez loading="lazy": React przy renderowaniu na serwerze dodaje preload z tym samym srcset. */}
+              fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
+              (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={mainRef} src={photos[active].url} srcSet={failedUrl === photos[active].url ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
-            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => setFailedUrl(photos[active].url)}
+          <img ref={mainRef} src={photos[active].url} srcSet={failedUrls.has(photos[active].url) ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
+            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photos[active].url)}
             fetchPriority="high" decoding="async"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} />
           {/* Overlay przycisk fullscreen */}
