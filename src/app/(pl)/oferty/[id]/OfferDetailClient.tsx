@@ -10,6 +10,7 @@ import MortgageMiniCalculator from '@/components/MortgageMiniCalculator'
 import Link from 'next/link'
 import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
+import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 
 interface OfferDetail {
   id: string
@@ -462,7 +463,10 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
               </div>
             )}
 
-            <ContactForm refNumber={offer.ref_number} />
+            {/* Cel przycisku "Zapytaj o ofertę" z paska na telefonie (OfferStickyBar). */}
+            <div id={OFFER_INQUIRY_ANCHOR} className="offer-inquiry">
+              <ContactForm refNumber={offer.ref_number} />
+            </div>
 
             {/* NOWA FUNKCJA (Daniel 30.07.2026): mini kalkulator raty, tylko
                 dla ofert sprzedaży (kredyt hipoteczny nie dotyczy najmu) i
