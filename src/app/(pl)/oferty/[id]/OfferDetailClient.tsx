@@ -12,6 +12,7 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
+import { validateOfferInquiry, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
 
 interface OfferDetail {
   id: string
@@ -289,10 +290,22 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
 function ContactForm({ refNumber }: { refNumber: string }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '', notes: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const [errors, setErrors] = useState<OfferInquiryErrors>({})
+  const phoneRef = useRef<HTMLInputElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setForm(f => ({ ...f, [k]: e.target.value }))
+    // Zmiana telefonu lub e-maila gasi błędy; ponowne sprawdzenie dopiero przy wysyłaniu.
+    if (k === 'phone' || k === 'email') setErrors({})
+  }
 
-  async function submit() {
-    if (!form.phone && !form.email) { alert('Podaj telefon lub email'); return }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (status === 'loading') return
+    const found = validateOfferInquiry(form)
+    setErrors(found)
+    const first = firstInvalidField(found)
+    if (first) { (first === 'phone' ? phoneRef : emailRef).current?.focus(); return }
     setStatus('loading')
     const res = await submitLead(buildOfferInquiryPayload(refNumber, form))
     setStatus(res?.ok ? 'ok' : 'error')
@@ -305,25 +318,36 @@ function ContactForm({ refNumber }: { refNumber: string }) {
       <div style={{ color: '#047857', fontSize: 13, marginTop: 5 }}>Skontaktujemy się jak najszybciej, nie później niż w ciągu 24 godzin</div>
     </div>
   )
+  // 16 px: przy mniejszej czcionce iPhone przybliża stronę po dotknięciu pola. Bez outline: 'none', żeby działał globalny wskaźnik fokusu.
+  const field = { width: '100%', border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 16, fontFamily: 'inherit' }
+  const invalid = (k: OfferInquiryField) => errors[k]
+    ? { 'aria-invalid': true, 'aria-describedby': `oferta-${k}-blad`, style: { ...field, border: '1px solid #dc2626' } }
+    : { 'aria-describedby': 'oferta-kontakt-info', style: field }
+  const errorText = (k: OfferInquiryField) => errors[k] &&
+    <p id={`oferta-${k}-blad`} role="alert" style={{ color: '#dc2626', fontSize: 13, margin: '4px 0 0' }}>{errors[k]}</p>
   return (
     <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 14, padding: '24px' }}>
-      <h3 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#0d2a5c', marginBottom: 16 }}>Zapytaj o ofertę</h3>
-      <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
-        <input type="text" placeholder="Imię i nazwisko" value={form.name} onChange={set('name')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <input type="tel" placeholder="+48 telefon *" value={form.phone} onChange={set('phone')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <input type="email" placeholder="Email" value={form.email} onChange={set('email')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <textarea placeholder="Dodatkowe pytania (opcjonalnie)" value={form.notes} onChange={set('notes')} rows={3}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', resize: 'none' as const, fontFamily: 'inherit' }} />
-        <button onClick={submit} disabled={status === 'loading'}
+      <h3 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#0d2a5c', marginBottom: 6 }}>Zapytaj o ofertę</h3>
+      <p id="oferta-kontakt-info" style={{ fontSize: 13, color: '#4b5563', margin: '0 0 14px' }}>Podaj telefon lub e-mail.</p>
+      <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
+        <input type="text" name="name" autoComplete="name" aria-label="Imię i nazwisko" placeholder="Imię i nazwisko" value={form.name} onChange={set('name')} style={field} />
+        <div>
+          <input ref={phoneRef} type="tel" name="phone" autoComplete="tel" aria-label="Telefon" placeholder="Telefon" value={form.phone} onChange={set('phone')} {...invalid('phone')} />
+          {errorText('phone')}
+        </div>
+        <div>
+          <input ref={emailRef} type="email" name="email" autoComplete="email" aria-label="E-mail" placeholder="E-mail" value={form.email} onChange={set('email')} {...invalid('email')} />
+          {errorText('email')}
+        </div>
+        <textarea name="notes" aria-label="Dodatkowe pytania (opcjonalnie)" placeholder="Dodatkowe pytania (opcjonalnie)" value={form.notes} onChange={set('notes')} rows={3}
+          style={{ ...field, resize: 'none' as const }} />
+        <button type="submit" disabled={status === 'loading'}
           style={{ background: 'linear-gradient(135deg,#1a4fa0,#0d2a5c)', color: 'white', border: 'none', borderRadius: 10, padding: '13px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
           {status === 'loading' ? 'Wysyłanie…' : '📩 Wyślij zapytanie — odpiszemy najpóźniej w ciągu 24 godzin'}
         </button>
         {status === 'error' && <p role="alert" style={{ color: '#dc2626', fontSize: 12, textAlign: 'center' as const }}>{LEAD_ERROR_MESSAGE}</p>}
         <PrivacyNote />
-      </div>
+      </form>
     </div>
   )
 }

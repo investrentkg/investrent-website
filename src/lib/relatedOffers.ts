@@ -8,6 +8,7 @@ export type RelatedCandidate = {
   property_type?: string | null
   transaction_type?: string | null
   address_city?: string | null
+  price?: number | null
 }
 
 export const RELATED_OFFERS_LIMIT = 3
@@ -27,11 +28,18 @@ export function categoryLink(offer: Pick<RelatedCandidate, 'property_type' | 'tr
 }
 
 // Podobne: ten sam typ i rodzaj transakcji (filtrowane po stronie API), bez bieżącej oferty; najpierw ta sama miejscowość,
-// potem pozostałe w kolejności z API. Oferty bez adresu URL (brak slug i id) pomijane.
+// potem pozostałe. W obu grupach od najbliższej ceny; brak ceny na końcu, przy remisie kolejność z API (sort jest stabilny).
+// Oferty bez adresu URL (brak slug i id) pomijane.
+function byPriceDistance(price: number | null | undefined) {
+  const distance = (c: RelatedCandidate) => (price && c.price ? Math.abs(Number(c.price) - Number(price)) : Number.MAX_VALUE)
+  return (a: RelatedCandidate, b: RelatedCandidate) => distance(a) - distance(b)
+}
+
 export function pickRelated<T extends RelatedCandidate>(current: RelatedCandidate, candidates: readonly T[], limit = RELATED_OFFERS_LIMIT): T[] {
   const city = (current.address_city ?? '').trim().toLowerCase()
   const others = candidates.filter(c => c.id && c.id !== current.id && (c.slug || c.id) && (c.slug ?? c.id) !== (current.slug ?? current.id))
   const sameCity = city ? others.filter(c => (c.address_city ?? '').trim().toLowerCase() === city) : []
   const rest = others.filter(c => !sameCity.includes(c))
-  return [...sameCity, ...rest].slice(0, limit)
+  const closest = byPriceDistance(current.price)
+  return [...sameCity.sort(closest), ...rest.sort(closest)].slice(0, limit)
 }

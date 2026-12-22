@@ -26,6 +26,19 @@ test('podobne: bez bieżącej oferty, najpierw ta sama miejscowość, limit 3', 
   assert.deepEqual(pickRelated(cur, list, 5).map(o => o.id), ['c', 'd', 'f', 'b', 'e'])
 })
 
+test('podobne: w miejscowości od najbliższej ceny, bez ceny na końcu, potem inne miejscowości też po cenie', () => {
+  const cur = { id: 'a', address_city: 'Kołobrzeg', price: 500000 }
+  const list = [
+    { id: 'daleko', address_city: 'Kołobrzeg', price: 900000 },
+    { id: 'bez-ceny', address_city: 'Kołobrzeg', price: null },
+    { id: 'blisko', address_city: 'Kołobrzeg', price: 480000 },
+    { id: 'inne-daleko', address_city: 'Mielno', price: 700000 },
+    { id: 'inne-blisko', address_city: 'Mielno', price: 500000 },
+  ]
+  assert.deepEqual(pickRelated(cur, list).map(o => o.id), ['blisko', 'daleko', 'bez-ceny'])
+  assert.deepEqual(pickRelated(cur, list, 5).map(o => o.id), ['blisko', 'daleko', 'bez-ceny', 'inne-blisko', 'inne-daleko'])
+})
+
 test('podobne: bez miejscowości zachowuje kolejność z API; puste wejście daje pustą listę', () => {
   assert.deepEqual(pickRelated({ id: 'a' }, [{ id: 'a' }, { id: 'b' }, { id: 'c' }]).map(o => o.id), ['b', 'c'])
   assert.deepEqual(pickRelated({ id: 'a' }, []), [])
