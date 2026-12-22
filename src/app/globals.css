@@ -764,7 +764,9 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .offer-sticky-call { border: 1.5px solid #0d2a5c; color: #0d2a5c; background: #fff; }
-.offer-sticky-ask { border: 1.5px solid #0d2a5c; color: #fff; background: linear-gradient(135deg,#1a4fa0,#0d2a5c); }
+/* 'Zapytaj o ofertę' ma dluzszy napis niz 'Zadzwoń', wiec dostaje 1.4 czesci szerokosci (Zadzwoń 1): przy 320-360 px
+   napis z ikona miesci sie bez ucinania (nowrap). Bez numeru telefonu przycisk i tak zajmuje cala szerokosc. */
+.offer-sticky-ask { flex: 1.4 1 0; border: 1.5px solid #0d2a5c; color: #fff; background: linear-gradient(135deg,#1a4fa0,#0d2a5c); }
 .offer-sticky-btn:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 /* ============================================================
    STRONA GŁÓWNA wg makiety M3 (09.11.2026): jeden pasek zaufania,
