@@ -728,12 +728,14 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 @media (max-width: 639px) { .wy-v4-ai { padding: 14px; } }
 
 /* Uklad strony oferty (OfferDetailClient): progi w CSS zamiast stanu JS, zeby nie bylo przeskoku po hydracji (CLS). Prog 1024 px jak dotad. */
-.offer-layout { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+/* minmax(0,1fr) + min-width:0 na .offer-aside: bez tego kolumna rosla do min-content panelu bocznego
+   (formularz telefonu w MortgageMiniCalculator) i przy 360 px miala 368 px, wiec galeria i tytul byly uciete z prawej. */
+.offer-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 .offer-title { font-size: 22px; }
 .offer-price { font-size: 26px; }
-.offer-aside { position: static; top: 100px; }
+.offer-aside { position: static; top: 100px; min-width: 0; }
 @media (min-width: 1024px) {
-  .offer-layout { grid-template-columns: 1fr 360px; }
+  .offer-layout { grid-template-columns: minmax(0, 1fr) 360px; }
   .offer-title { font-size: 28px; }
   .offer-price { font-size: 32px; }
   .offer-aside { position: sticky; }
@@ -1036,6 +1038,14 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   .ir-nav-mphone { width:44px; padding:0; justify-content:center; }
   .ir-nav-mphone-t { display:none; }
   .ir-nav-logo img { height:44px; }
+}
+/* Waskie telefony (np. 360 px): logo + telefon + menu mialy 329 px przy 328 px miejsca, wiec ikona menu spadala do drugiego wiersza.
+   Ponizej 401 px jeden wiersz bez zawijania; logo moze sie zwezic, przyciski zostaja 44 px. Panel menu jest position:absolute, wiec nowrap go nie dotyczy. */
+@media (max-width:400px) {
+  .ir-nav-inner { flex-wrap:nowrap; gap:8px; }
+  .ir-nav-logo { gap:8px; flex-shrink:1; min-width:0; }
+  .ir-nav-logo div { min-width:0; }
+  .ir-nav-mphone, .ir-nav-burger { flex-shrink:0; }
 }
 
 /* ===== Stopka wg makiet M1/M2 (09.11.2026) - Footer.tsx, FooterGroup.tsx ===== */
