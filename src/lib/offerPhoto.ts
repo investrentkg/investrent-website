@@ -1,0 +1,25 @@
+// Zdjęcie główne w galerii oferty: na telefonie wersja 828 px zamiast pełnej (do 1600 px).
+// Pomiar 22.12.2026 (telefon, 1,6 Mb/s): pełny plik 130-680 KB dawał LCP 4,3-8,8 s, mniejszy ok. 2,5 s.
+//
+// Rozmiar robi optymalizator obrazów Next.js (/_next/image), którego strona już używa (np. zdjęcia zespołu).
+// Każde zdjęcie ma JEDEN wariant (jedna szerokość i jakość), żeby nie mnożyć przetworzeń; wynik jest trzymany 31 dni
+// (minimumCacheTTL w next.config.js). Gęste ekrany komputerów i podgląd na cały ekran dalej biorą pełny plik.
+// Gdy optymalizator odmówi (limit, błąd), galeria wraca do pełnego pliku (onError w OfferDetailClient).
+
+// Szerokość musi być na liście deviceSizes Next.js (domyślna lista zawiera 828), inaczej /_next/image zwraca 400.
+export const OFFER_PHOTO_WIDTH = 828
+export const OFFER_PHOTO_QUALITY = 60
+
+// Galeria na telefonie ma ok. 330-400 px, więc przy ekranie 3x przeglądarka chciałaby ponad 1000 px i brałaby pełny plik.
+// 276 px x 3 = 828: celowo zaniżona wartość, żeby telefon wybrał wariant 828 px.
+export const OFFER_PHOTO_SIZES = '(max-width: 768px) 276px, 600px'
+
+// Host i ścieżka dopuszczone w images.remotePatterns; inne adresy zostają bez wariantu.
+const STORAGE_PREFIX = 'https://sqpepaiqwxginqnglspl.supabase.co/storage/v1/object/public/'
+
+export function offerPhotoSrcSet(url: string | null | undefined): string | undefined {
+  // Spacja i przecinek rozdzielają pozycje srcset, więc adres z nimi pomijamy.
+  if (!url || !url.startsWith(STORAGE_PREFIX) || /[\s,]/.test(url)) return undefined
+  const small = `/_next/image?url=${encodeURIComponent(url)}&w=${OFFER_PHOTO_WIDTH}&q=${OFFER_PHOTO_QUALITY}`
+  return `${small} ${OFFER_PHOTO_WIDTH}w, ${url} 1600w`
+}
