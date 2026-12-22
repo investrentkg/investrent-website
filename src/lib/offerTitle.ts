@@ -29,28 +29,40 @@ export function roomsLabel(n: number): string {
   return `${n} ${few ? 'pokoje' : 'pokoi'}`
 }
 
-/** Metraż po polsku: przecinek, najwyżej 2 miejsca, odstęp co trzy cyfry. */
+/** Metraż po polsku: przecinek, najwyżej 2 miejsca, odstęp co trzy cyfry. Przyjmuje też zapis „1 234,56"; po zaokrągleniu 0 = brak. */
 export function areaLabel(area: number | string | null | undefined): string {
-  const n = Number(area)
+  const n = Math.round(Number(String(area ?? '').replace(/\s/g, '').replace(',', '.')) * 100) / 100
   if (!Number.isFinite(n) || n <= 0) return ''
-  const [int, dec] = String(Math.round(n * 100) / 100).split('.')
+  const [int, dec] = String(n).split('.')
   return `${int.replace(/\B(?=(\d{3})+$)/g, ' ')}${dec ? ',' + dec : ''} m²`
 }
 
-// Pensjonat jest w systemie domem albo lokalem, a kupujący szuka go po nazwie, więc zostaje pensjonatem.
+/** Miejscowość w jednym wierszu, bez podwójnych odstępów i bez interpunkcji na brzegach („Kołobrzeg, " -> „Kołobrzeg"). */
+export function cityLabel(city: string | null | undefined): string {
+  return (city ?? '').replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/^[\s,;:.|/-]+|[\s,;:.|/-]+$/g, '')
+}
+
+// Pensjonat jest w systemie domem albo lokalem, a kupujący szuka go po nazwie. Rozstrzyga pierwsze słowo w tytule ogłoszenia, które
+// nazywa typ: „Kup pensjonat nad morzem" to pensjonat, a „Dom obok pensjonatu", „Lokal przy pensjonacie" i „Dom, dawniej pensjonat" nie.
+const TYPE_WORDS = 'pensjonat|dom|domek|domki|will[aę]|kamienic[aę]|budynek|lokal|apartament|mieszkanie|działk[aęi]|hal[aęi]'
+const FIRST_TYPE_WORD = new RegExp(`(?<!\\p{L})(${TYPE_WORDS})(?!\\p{L})`, 'iu')
+
 function typeLabel(offer: TitleOffer): string {
   const type = offer.property_type ?? ''
-  if ((type === 'dom' || type === 'lokal') && /\bpensjonat/i.test(offer.title ?? '')) return 'Pensjonat'
+  if ((type === 'dom' || type === 'lokal') && FIRST_TYPE_WORD.exec(offer.title ?? '')?.[1].toLowerCase() === 'pensjonat') return 'Pensjonat'
   return TYPE_LABEL[type] ?? 'Nieruchomość'
 }
 
 export function offerPageTitle(offer: TitleOffer): string {
   const head = [typeLabel(offer), TRANSACTION_LABEL[offer.transaction_type ?? '']].filter(Boolean).join(' ')
-  const city = (offer.address_city ?? '').trim()
+  const city = cityLabel(offer.address_city)
   const rooms = Number(offer.rooms_count)
   const roomsPart = TYPES_WITH_ROOMS.has(offer.property_type ?? '') && Number.isInteger(rooms) && rooms > 0 ? roomsLabel(rooms) : ''
   const join = (...parts: string[]) => parts.filter(Boolean).join(', ')
-  const full = join(head, city, roomsPart, areaLabel(offer.area))
+  const area = areaLabel(offer.area)
+  const full = join(head, city, roomsPart, area)
   if (full.length + BRAND.length <= OFFER_TITLE_MAX) return full + BRAND
-  return full.length <= OFFER_TITLE_MAX ? full : join(head, city, areaLabel(offer.area))
+  // Za długi: najpierw bez pokoi, potem bez metrażu, na końcu ucięta nazwa miejscowości (granica słowa).
+  const fitting = [full, join(head, city, area), join(head, city)].find(t => t.length <= OFFER_TITLE_MAX)
+  return fitting ?? join(head, city).slice(0, OFFER_TITLE_MAX + 1).replace(/[\s,-]+[^\s,-]*$/, '')
 }

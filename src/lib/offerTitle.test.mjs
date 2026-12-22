@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { areaLabel, offerPageTitle, roomsLabel, OFFER_TITLE_MAX } from './offerTitle.ts'
+import { areaLabel, cityLabel, offerPageTitle, roomsLabel, OFFER_TITLE_MAX } from './offerTitle.ts'
 
 const flat = { title: 'Przykład', property_type: 'mieszkanie', transaction_type: 'sprzedaz', address_city: 'Kołobrzeg', rooms_count: 2, area: 43.69 }
 
@@ -15,9 +15,14 @@ test('zatwierdzony wzór: sprzedaż, wynajem, dom, działka, lokal, inna miejsco
   assert.equal(offerPageTitle({ ...flat, address_city: 'Tymień', rooms_count: 3, area: 61 }), 'Mieszkanie na sprzedaż, Tymień, 3 pokoje, 61 m² | InvestRent')
 })
 
-test('pensjonat zostaje pensjonatem, także zapisany wielkimi literami; mieszkanie w pobliżu pensjonatu bez zmian', () => {
+test('pensjonat zostaje pensjonatem, a dom lub lokal obok pensjonatu nie', () => {
   assert.equal(offerPageTitle({ ...flat, title: 'KUP PENSJONAT NAD MORZEM', property_type: 'dom', address_city: 'Gostyń', rooms_count: 6, area: 370 }), 'Pensjonat na sprzedaż, Gostyń, 6 pokoi, 370 m² | InvestRent')
-  assert.match(offerPageTitle({ ...flat, title: 'Mieszkanie obok pensjonatu' }), /^Mieszkanie/)
+  for (const title of ['Pensjonat w Mielnie', 'Ładny i zadbany pensjonat butikowy', 'Dochodowy Pensjonat 55 Miejsc', 'Ładny zadbany pensjonat, na dużej działce'])
+    for (const property_type of ['dom', 'lokal']) assert.match(offerPageTitle({ ...flat, title, property_type }), /^Pensjonat na sprzedaż/, title)
+  for (const title of ['Dom obok pensjonatu', 'Dom, dawniej pensjonat', 'Blisko pensjonatu', 'Domek i pensjonat', null])
+    assert.match(offerPageTitle({ ...flat, title, property_type: 'dom' }), /^Dom na sprzedaż/, String(title))
+  assert.match(offerPageTitle({ ...flat, title: 'Lokal przy pensjonacie', property_type: 'lokal' }), /^Lokal użytkowy/)
+  assert.match(offerPageTitle({ ...flat, title: 'Pensjonat', property_type: 'mieszkanie' }), /^Mieszkanie/)
 })
 
 test('odmiana pokoi', () => {
@@ -28,7 +33,32 @@ test('odmiana pokoi', () => {
 test('metraż: przecinek, odstęp co trzy cyfry, bez zera i braków', () => {
   assert.equal(areaLabel(35.8), '35,8 m²')
   assert.equal(areaLabel('29800.00'), '29 800 m²')
-  for (const v of [0, null, undefined, '', 'abc', -5]) assert.equal(areaLabel(v), '')
+  assert.equal(areaLabel('43,69'), '43,69 m²')
+  assert.equal(areaLabel('1 234,56'), '1 234,56 m²')
+  for (const v of [0, 0.004, null, undefined, '', 'abc', -5]) assert.equal(areaLabel(v), '')
+})
+
+test('miejscowość: białe znaki, nowe linie i końcowa interpunkcja', () => {
+  for (const v of ['Kołobrzeg', ' Kołobrzeg ', 'Kołobrzeg,', 'Kołobrzeg , ', '\tKołobrzeg\n']) assert.equal(cityLabel(v), 'Kołobrzeg')
+  assert.equal(cityLabel('Ustronie \n  Morskie.'), 'Ustronie Morskie')
+  assert.equal(cityLabel('Bielsko-Biała'), 'Bielsko-Biała')
+  for (const v of [null, undefined, '', ' , ']) assert.equal(cityLabel(v), '')
+  assert.equal(offerPageTitle({ ...flat, address_city: 'Kołobrzeg, ' }), offerPageTitle(flat))
+})
+
+test('brak liczby pokoi: 0, null, undefined, ułamek i liczba ujemna', () => {
+  for (const rooms_count of [0, null, undefined, 2.5, -1]) assert.equal(offerPageTitle({ ...flat, rooms_count }), 'Mieszkanie na sprzedaż, Kołobrzeg, 43,69 m² | InvestRent')
+})
+
+test('limit 60 znaków także bez pokoi: najpierw znika metraż, potem koniec nazwy miejscowości', () => {
+  const lokal = { ...flat, property_type: 'lokal', area: 1234.56 }
+  assert.equal(offerPageTitle({ ...lokal, address_city: 'Aleksandrów Kujawski' }), 'Lokal użytkowy na sprzedaż, Aleksandrów Kujawski')
+  for (const property_type of ['lokal', 'dzialka', 'magazyn', 'garaz', 'mieszkanie', 'dom', 'inny'])
+    for (const address_city of ['Aleksandrów Kujawski', 'Kalwaria Zebrzydowska Górna przy Lesie Państwowym', 'Bardzodlugajednowyrazowanazwamiejscowosci'])
+      for (const area of [1234.56, null]) {
+        const t = offerPageTitle({ ...flat, property_type, address_city, area })
+        assert.ok(t.length <= OFFER_TITLE_MAX && /na sprzedaż/.test(t) && !/[\s,-]$/.test(t), `${t.length}: ${t}`)
+      }
 })
 
 test('długość do 60 znaków, a braki w danych nie zostawiają pustych przecinków', () => {
@@ -38,11 +68,14 @@ test('długość do 60 znaków, a braki w danych nie zostawiają pustych przecin
   assert.equal(offerPageTitle({}), 'Nieruchomość | InvestRent')
 })
 
+// Sprawdzenie źródła zamiast wywołania buildOfferMetadata: test (node --test) nie importuje .tsx ani aliasów '@/'.
 test('strona oferty: ten sam tytuł w title, og i twitter, H1 bez zmian', () => {
   const page = readFileSync(new URL('../app/(pl)/oferty/[id]/offerPageImpl.tsx', import.meta.url), 'utf8')
   assert.match(page, /const pageTitle = offerPageTitle\(offer\)/)
   assert.match(page, /title: \{ absolute: pageTitle \}/)
   assert.equal(page.match(/title: pageTitle, description/g)?.length, 2)
+  // Oferta bez zdjęcia: og i twitter też dostają tytuł oferty (domyślne zdjęcie biura), a nie tytuł strony głównej.
+  assert.match(page, /: buildPageMeta\(\{ title: \{ absolute: pageTitle \}, description, path: `\/oferty\//)
   const client = readFileSync(new URL('../app/(pl)/oferty/[id]/OfferDetailClient.tsx', import.meta.url), 'utf8')
   assert.match(client, /<h1 className="offer-title"[\s\S]{0,200}\{offer\.title \?\?/)
 })

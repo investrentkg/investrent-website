@@ -10,6 +10,7 @@ import { serializeJsonLd } from '@/lib/jsonLd'
 import { OFFER_SELLER, offerImages, offerDateModified } from '@/lib/offerJsonLd'
 import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
 import { offerPageTitle } from '@/lib/offerTitle'
+import { buildPageMeta } from '@/lib/buildPageMeta'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -118,10 +119,11 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
     // na Facebooku/WhatsApp pokazywalo ogolne zdjecie strony glownej
     // (dziedziczone z layout.tsx) zamiast zdjecia TEJ nieruchomosci - realnie
     // obniza klikalnosc gdy agent wysyla link klientowi.
-    openGraph: mainPhoto ? {
-      title: pageTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }],
-    } : undefined,
-    twitter: mainPhoto ? { card: 'summary_large_image', title: pageTitle, description, images: [mainPhoto] } : undefined,
+    // Bez zdjecia: tytul i opis oferty ze zdjeciem domyslnym biura (wczesniej dziedziczyl sie tytul strony glownej).
+    ...(mainPhoto ? {
+      openGraph: { title: pageTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }] },
+      twitter: { card: 'summary_large_image' as const, title: pageTitle, description, images: [mainPhoto] },
+    } : buildPageMeta({ title: { absolute: pageTitle }, description, path: `/oferty/${offer.slug || params.id}` })),
     // NAPRAWA (audyt SEO, punkt 3): brak kanonicznych URL na calej stronie -
     // tutaj szczegolnie wazne, bo w przyszlosci mozliwe filtrowanie/parametry
     // przy tym samym ID oferty.
