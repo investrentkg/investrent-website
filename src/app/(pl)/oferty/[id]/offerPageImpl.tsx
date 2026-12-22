@@ -9,8 +9,9 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { OFFER_SELLER, offerImages, offerDateModified } from '@/lib/offerJsonLd'
 import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
-import { offerPageTitle } from '@/lib/offerTitle'
+import { areaLabel, offerPageTitle } from '@/lib/offerTitle'
 import { buildPageMeta } from '@/lib/buildPageMeta'
+import { placeLabel } from '@/lib/offerFormat'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -91,12 +92,12 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
   // metraz, pokoje i cena => unikalny opis per oferta. ZASADA: bez ulicy/numeru w meta
   // (brak dokladnego adresu w publicznym tekscie ogloszenia).
   const locationLabel = offer.address_city
-    ? `${offer.address_city}${offer.address_district ? ` (${offer.address_district})` : ''}`
+    ? `${offer.address_city}${placeLabel(offer.address_city, offer.address_district) !== placeLabel(offer.address_city) ? ` (${offer.address_district})` : ''}`
     : ''
   const descParts = [
     `${propertyTypeLabel(offer.property_type)} na ${transactionLabel(offer.transaction_type)}`,
     locationLabel && `lokalizacja: ${locationLabel}`,
-    offer.area && `${offer.area} m²`,
+    areaLabel(offer.area),
     offer.rooms_count && `${offer.rooms_count} pok.`,
     offer.price ? `${Number(offer.price).toLocaleString('pl-PL')} zł` : 'cena na zapytanie',
   ].filter(Boolean)

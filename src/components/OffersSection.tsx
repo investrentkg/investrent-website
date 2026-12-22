@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, LayoutGrid, Ruler, Layers, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Offer, PaginatedOffers } from '@/types'
+import { areaLabel, offerCardTitle } from '@/lib/offerTitle'
+import { placeLabel, pricePerM2Label } from '@/lib/offerFormat'
 
 
 const TABS = [
@@ -24,6 +26,8 @@ function getBadge(offer: Offer, tab: string) {
   return null
 }
 
+// Karta na stronie oferty („Podobne oferty" i strona wygasłej oferty). Strona główna ma własną kartę: HomeOfferCard.
+// Zdjęcie 4/3 przyklejone do prawej: znak wodny jest w prawym dolnym rogu, więc przy zdjęciach poziomych nie jest ucinany.
 export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
   const badge = getBadge(offer, tab)
   return (
@@ -31,7 +35,7 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
       <div style={{ background: 'white', borderRadius: 14, border: '1px solid #e5e7eb', overflow: 'hidden', cursor: 'pointer', transition: 'transform .2s, box-shadow .2s', height: '100%' }}
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform='translateY(-4px)'; (e.currentTarget as HTMLElement).style.boxShadow='0 14px 32px rgba(0,0,0,.1)' }}
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform=''; (e.currentTarget as HTMLElement).style.boxShadow='' }}>
-        <div style={{ height: 200, overflow: 'hidden', position: 'relative', background: '#f8fafc' }}>
+        <div style={{ aspectRatio: '4 / 3', overflow: 'hidden', position: 'relative', background: '#f8fafc' }}>
           {offer.main_photo ? (
             // NAPRAWA (22.08, audyt PageSpeed): zwykly <img> omijal calkowicie
             // wbudowana optymalizacje Next.js/Vercel (kompresja, WebP,
@@ -49,7 +53,7 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
             <Image src={offer.main_photo_thumb || offer.main_photo} alt={offer.title ?? 'Oferta'}
               fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
               loading="lazy" unoptimized
-              style={{ objectFit: 'cover', transition: 'transform .4s' }}
+              style={{ objectFit: 'cover', objectPosition: 'right center', transition: 'transform .4s' }}
               onMouseEnter={e => (e.currentTarget.style.transform='scale(1.05)')}
               onMouseLeave={e => (e.currentTarget.style.transform='')} />
           ) : (
@@ -66,17 +70,17 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
         </div>
         <div style={{ padding: 16 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {offer.address_city}{offer.area ? ` · ${offer.area} m²` : ''}
+            {offerCardTitle(offer)}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#6b7280', fontSize: 12, marginBottom: 10 }}>
-            <MapPin size={12} /> {offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}
+            <MapPin size={12} /> {placeLabel(offer.address_city, offer.address_district)}
           </div>
           <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' as const }}>
             {offer.rooms_count && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><LayoutGrid size={12} /> {offer.rooms_count} pok.</span>}
-            {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><Ruler size={12} /> {offer.area} m²</span>}
+            {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><Ruler size={12} /> {areaLabel(offer.area)}</span>}
           </div>
           <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{priceLabel(offer.price)}</span>
-          {offer.price_per_m2 && <div style={{ fontSize: 11, color: '#5a6680', whiteSpace: 'nowrap' }}>{offer.price_per_m2.toLocaleString('pl-PL')} zł/m²</div>}
+          {offer.price_per_m2 && <div style={{ fontSize: 11, color: '#5a6680', whiteSpace: 'nowrap' }}>{pricePerM2Label(offer.price_per_m2)}</div>}
         </div>
       </div>
     </a>
@@ -104,7 +108,7 @@ function HomeOfferCard({ offer, tab }: { offer: Offer; tab: string }) {
       </div>
       <div className="ob">
         <div className="pr">{priceLabel(offer.price)}</div>
-        <div className="pm">{offer.price_per_m2 ? `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²` : ''}{offer.price_per_m2 && fmtArea ? ' · ' : ''}{fmtArea ? `${fmtArea} m²` : ''}</div>
+        <div className="pm">{offer.price_per_m2 ? pricePerM2Label(offer.price_per_m2) : ''}{offer.price_per_m2 && fmtArea ? ' · ' : ''}{fmtArea ? `${fmtArea} m²` : ''}</div>
         <div className="lc"><MapPin size={16} aria-hidden="true" />{offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}</div>
         <div className="tt">{type}{offer.rooms_count ? `, ${offer.rooms_count} pok.` : ''}{offer.ref_number ? ` · ${offer.ref_number}` : ''}</div>
       </div>

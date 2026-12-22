@@ -45,7 +45,8 @@ export function cityLabel(city: string | null | undefined): string {
 // Pensjonat jest w systemie domem albo lokalem, a kupujący szuka go po nazwie. Rozstrzyga pierwsze słowo w tytule ogłoszenia, które
 // nazywa typ: „Kup pensjonat nad morzem" to pensjonat, a „Dom obok pensjonatu", „Lokal przy pensjonacie" i „Dom, dawniej pensjonat" nie.
 const TYPE_WORDS = 'pensjonat|dom|domek|domki|will[aę]|kamienic[aę]|budynek|lokal|apartament|mieszkanie|działk[aęi]|hal[aęi]'
-const FIRST_TYPE_WORD = new RegExp(`(?<!\\p{L})(${TYPE_WORDS})(?!\\p{L})`, 'iu')
+// Bez lookbehind: ten plik trafia też do przeglądarki (karty ofert), a Safari starsze niż 16.4 go nie zna.
+const FIRST_TYPE_WORD = new RegExp(`(?:^|[^\\p{L}])(${TYPE_WORDS})(?!\\p{L})`, 'iu')
 
 function typeLabel(offer: TitleOffer): string {
   const type = offer.property_type ?? ''
@@ -53,11 +54,20 @@ function typeLabel(offer: TitleOffer): string {
   return TYPE_LABEL[type] ?? 'Nieruchomość'
 }
 
+function roomsPartOf(offer: TitleOffer): string {
+  const rooms = Number(offer.rooms_count)
+  return TYPES_WITH_ROOMS.has(offer.property_type ?? '') && Number.isInteger(rooms) && rooms > 0 ? roomsLabel(rooms) : ''
+}
+
+/** Tytuł karty na liście: „Mieszkanie 2 pokoje, 30,18 m²"; miejscowość jest na karcie osobno. */
+export function offerCardTitle(offer: TitleOffer): string {
+  return [[typeLabel(offer), roomsPartOf(offer)].filter(Boolean).join(' '), areaLabel(offer.area)].filter(Boolean).join(', ')
+}
+
 export function offerPageTitle(offer: TitleOffer): string {
   const head = [typeLabel(offer), TRANSACTION_LABEL[offer.transaction_type ?? '']].filter(Boolean).join(' ')
   const city = cityLabel(offer.address_city)
-  const rooms = Number(offer.rooms_count)
-  const roomsPart = TYPES_WITH_ROOMS.has(offer.property_type ?? '') && Number.isInteger(rooms) && rooms > 0 ? roomsLabel(rooms) : ''
+  const roomsPart = roomsPartOf(offer)
   const join = (...parts: string[]) => parts.filter(Boolean).join(', ')
   const area = areaLabel(offer.area)
   const full = join(head, city, roomsPart, area)

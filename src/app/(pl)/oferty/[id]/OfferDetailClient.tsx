@@ -12,6 +12,8 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
+import { areaLabel } from '@/lib/offerTitle'
+import { floorOfTotalLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
 import { OFFER_INQUIRY_FIELDS, validateOfferInquiry, clearFieldError, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
 import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
@@ -275,13 +277,14 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
           onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
           {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
+              Znak wodny jest w prawym dolnym rogu zdjęcia, więc kadrujemy od lewej (objectPosition), a licznik stoi po lewej.
               fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
               (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={mainRef} src={photos[active].url} srcSet={failedUrls.has(photos[active].url) ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
             alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photos[active].url)}
             fetchPriority="high" decoding="async"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} />
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
           {/* Overlay przycisk fullscreen */}
           <button onClick={() => setLightbox(true)}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
@@ -297,7 +300,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
                 style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === photos.length-1 ? 'default' : 'pointer', color: 'white', opacity: active === photos.length-1 ? .3 : 1 }}>
                 <ChevronRight size={18} />
               </button>
-              <span style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
+              <span style={{ position: 'absolute', bottom: 10, left: 10, background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
                 {active + 1} / {photos.length}
               </span>
             </>
@@ -408,9 +411,9 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   // Stan: API zwraca surowy klucz slownika CRM (np. 'do_zamieszkania') - pokazujemy etykiete.
   const conditionLabel = offerConditionLabel(offer.condition)
   const details = [
-    offer.area        && { label: 'Powierzchnia',   val: `${offer.area} m²` },
+    offer.area        && { label: 'Powierzchnia',   val: areaLabel(offer.area) },
     !isLand && offer.rooms_count && { label: 'Liczba pokoi',   val: `${offer.rooms_count}` },
-    !isLand && offer.floor !== null && offer.floor !== undefined && { label: 'Piętro', val: `${offer.floor}${offer.floors_total ? ' / ' + offer.floors_total : ''}` },
+    !isLand && offer.floor !== null && offer.floor !== undefined && { label: 'Piętro', val: floorOfTotalLabel(offer.floor, offer.floors_total) },
     !isLand && offer.bathrooms_count && { label: 'Łazienki',   val: `${offer.bathrooms_count}` },
     !isLand && offer.build_year  && { label: 'Rok budowy',     val: `${offer.build_year}` },
     !isLand && conditionLabel    && { label: 'Stan',           val: conditionLabel },
@@ -459,11 +462,11 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 14, marginBottom: 10 }}>
               <MapPin size={14} />
-              {offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}{offer.address_street ? `, ${offer.address_street}` : ''}
+              {placeLabel(offer.address_city, offer.address_district, offer.address_street)}
             </div>
             <div className="offer-price" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, color: '#1a4fa0', marginBottom: 20 }}>
               {priceLabel}
-              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{offer.price_per_m2.toLocaleString('pl-PL')} zł/m²</span>}
+              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
             </div>
 
             <Gallery photos={offer.offer_photos ?? []} label={photoLabel} />
