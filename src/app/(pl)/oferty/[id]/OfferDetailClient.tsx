@@ -14,6 +14,10 @@ import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
 import { areaLabel } from '@/lib/offerTitle'
 import { floorOfTotalLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
+import { priceDigits } from '@/lib/rolki'
+import type { Rolka } from '@/content/rolki'
+import RolkaPlayer from '@/components/RolkaPlayer'
+import { RolkaNapis, ZnakPlay } from '@/components/RolkaOkladka'
 import { OFFER_INQUIRY_FIELDS, validateOfferInquiry, clearFieldError, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
 import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
@@ -249,68 +253,95 @@ function GalleryThumb({ url, alt, selected, onSelect }: { url: string, alt: stri
   )
 }
 
-function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label: string }) {
+// Rolka (opcjonalna) jest pierwszym elementem galerii: okładka od razu, film dopiero po kliknięciu. `active` liczy razem z rolką,
+// a podgląd na cały ekran (Lightbox) pokazuje same zdjęcia, stąd przesunięcie `extra`.
+function Gallery({ photos, label, rolka, price }: { photos: OfferDetail['offer_photos'], label: string, rolka?: Rolka, price: number | null }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
   const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set()) // zdjęcia, których mniejszy wariant się nie wczytał
+  const [playing, setPlaying] = useState(false)
+  const extra = rolka ? 1 : 0
+  const count = photos.length + extra
+  const onRolka = !!rolka && active === 0
+  const photo = photos[active - extra]
   const mainRef = useRef<HTMLImageElement>(null)
   const markFailed = (url: string) => setFailedUrls(s => (s.has(url) ? s : new Set(s).add(url)))
 
   // Błąd mniejszego wariantu sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
   useEffect(() => {
     const el = mainRef.current
-    if (el && el.complete && el.naturalWidth === 0 && photos[0]) markFailed(photos[0].url)
+    const first = rolka ? rolka.okladkaPozioma : photos[0]?.url
+    if (el && el.complete && el.naturalWidth === 0 && first) markFailed(first)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!photos.length) return (
+  if (!count) return (
     <div style={{ width: '100%', aspectRatio: '4/3', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, fontSize: 56 }}>🏠</div>
   )
 
   return (
     <>
-      {lightbox && <Lightbox photos={photos} start={active} onClose={() => setLightbox(false)} label={label} />}
+      {playing && rolka && <RolkaPlayer film={rolka.film} okladka={rolka.okladka} tytul={`Film: ${label}`} onClose={() => setPlaying(false)} />}
+      {lightbox && <Lightbox photos={photos} start={active - extra} onClose={() => setLightbox(false)} label={label} />}
       <div style={{ width: '100%', maxWidth: '100%' }}>
         {/* Główne zdjęcie */}
         <div style={{ position: 'relative', aspectRatio: '4/3', borderRadius: 14, overflow: 'hidden', marginBottom: 8, background: '#111', cursor: 'pointer' }}
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
-          onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
+          onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(count-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
           {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
               Znak wodny jest w prawym dolnym rogu zdjęcia, więc kadrujemy od lewej (objectPosition), a licznik stoi po lewej.
               fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
               (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={mainRef} src={photos[active].url} srcSet={failedUrls.has(photos[active].url) ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
-            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photos[active].url)}
-            fetchPriority="high" decoding="async"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
+          {onRolka ? (
+            <button type="button" className="rk-okladka rk-galeria" onClick={() => setPlaying(true)} aria-label={`Odtwórz film: ${label}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img ref={mainRef} src={rolka.okladkaPozioma} srcSet={failedUrls.has(rolka.okladkaPozioma) ? undefined : offerPhotoSrcSet(rolka.okladkaPozioma)} sizes={OFFER_PHOTO_SIZES}
+                alt="" onError={() => markFailed(rolka.okladkaPozioma)} fetchPriority="high" decoding="async" />
+              <RolkaNapis cena={priceDigits(price)} />
+              <ZnakPlay size={32} />
+            </button>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img ref={mainRef} src={photo.url} srcSet={failedUrls.has(photo.url) ? undefined : offerPhotoSrcSet(photo.url)} sizes={OFFER_PHOTO_SIZES}
+              alt={`${label} — zdjęcie ${active - extra + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photo.url)}
+              fetchPriority="high" decoding="async"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
+          )}
           {/* Overlay przycisk fullscreen */}
-          <button onClick={() => setLightbox(true)}
+          <button onClick={() => (onRolka ? setPlaying(true) : setLightbox(true))}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
             <Expand size={14} /> Powiększ
           </button>
-          {photos.length > 1 && (
+          {count > 1 && (
             <>
               <button onClick={e => { e.stopPropagation(); setActive(a => Math.max(0, a-1)) }} disabled={active === 0} aria-label="Poprzednie zdjęcie"
                 style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === 0 ? 'default' : 'pointer', color: 'white', opacity: active === 0 ? .3 : 1 }}>
                 <ChevronLeft size={18} />
               </button>
-              <button onClick={e => { e.stopPropagation(); setActive(a => Math.min(photos.length-1, a+1)) }} disabled={active === photos.length-1} aria-label="Następne zdjęcie"
-                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === photos.length-1 ? 'default' : 'pointer', color: 'white', opacity: active === photos.length-1 ? .3 : 1 }}>
+              <button onClick={e => { e.stopPropagation(); setActive(a => Math.min(count-1, a+1)) }} disabled={active === count-1} aria-label="Następne zdjęcie"
+                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === count-1 ? 'default' : 'pointer', color: 'white', opacity: active === count-1 ? .3 : 1 }}>
                 <ChevronRight size={18} />
               </button>
-              <span style={{ position: 'absolute', bottom: 10, left: 10, background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
-                {active + 1} / {photos.length}
+              {/* Na okładce rolki po lewej jest cena, więc licznik stoi po prawej; na zdjęciach po prawej jest znak wodny, więc po lewej. */}
+              <span style={{ position: 'absolute', bottom: 10, ...(onRolka ? { right: 10 } : { left: 10 }), background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
+                {active + 1} / {count}
               </span>
             </>
           )}
         </div>
         {/* Miniatury */}
-        {photos.length > 1 && (
+        {count > 1 && (
           <div className="offer-thumbs" style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
+            {rolka && (
+              <button type="button" className="rk-mini" onClick={() => setActive(0)} aria-label="Film" aria-current={onRolka ? 'true' : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={offerThumbSrc(rolka.okladkaPozioma)} alt="" width={76} height={56} loading="lazy" fetchPriority="low" />
+                <ZnakPlay size={11} />
+              </button>
+            )}
             {photos.map((p, i) => (
-              <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i === active} onSelect={() => setActive(i)} />
+              <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i + extra === active} onSelect={() => setActive(i + extra)} />
             ))}
           </div>
         )}
@@ -387,7 +418,7 @@ function ContactForm({ refNumber }: { refNumber: string }) {
 }
 
 // ── Główny komponent ──────────────────────────────────────────
-export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
+export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail; rolka?: Rolka }) {
   // ZMIANA (CLS ofert, plan SEO v4 krok 11): uklad desktop/mobile byl wybierany stanem isDesktop ustawianym
   // dopiero po hydracji (start false), wiec na desktopie pierwszy render mial jedna kolumne, a po ~1,5 s
   // przeskakiwal do dwoch (galeria 833 -> 739 px, naglowek 22 -> 28, cena 26 -> 32): CLS ok. 0,28.
@@ -469,7 +500,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
               {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
             </div>
 
-            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} />
+            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} rolka={rolka} price={offer.price} />
 
             {offer.video_url && <VideoEmbed url={offer.video_url} />}
 
