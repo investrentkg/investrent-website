@@ -760,7 +760,7 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 }
 .rk-play svg { margin-left: 12%; }
 .rk-galeria { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; text-align: left; }
-.rk-galeria .rk-napis { left: 3.6%; bottom: 5.2%; font-size: 92px; }
+.rk-galeria .rk-napis { left: 3.6%; bottom: 4.6%; font-size: 92px; }
 .rk-galeria .rk-play { left: 50%; top: 50%; width: 80px; height: 80px; transform: translate(-50%, -50%); }
 .rk-galeria:focus-visible, .rk-karta:focus-visible, .rk-mini:focus-visible { outline: 3px solid #f5a623; outline-offset: -3px; }
 .rk-mini { position: relative; flex: none; width: 76px; height: 56px; padding: 0; overflow: hidden; border: 2.5px solid transparent; border-radius: 7px; background: #0b1526; cursor: pointer; opacity: .6; transition: all .15s; }
@@ -770,23 +770,25 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 .rk-pasek { border-bottom: 1px solid #e5e7eb; }
 .rk-tor { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 .rk-karta { width: 100%; padding: 0; border: 0; font: inherit; text-align: left; cursor: pointer; }
-.rk-karta .rk-okladka { height: auto; aspect-ratio: 3 / 4; }
+/* Podwojna klasa: reguly .m3-oc stoja nizej w pliku i przy rownej wadze by wygraly. */
+.m3-oc.rk-karta .rk-okladka { height: auto; aspect-ratio: 3 / 4; }
 .rk-karta .rk-play { right: 20px; bottom: 20px; width: 60px; height: 60px; }
-.rk-karta .ob, .rk-karta .tt { display: block; }
-.rk-karta .lc { margin-top: 0; font-size: 15px; color: #0d2a5c; font-weight: 700; }
-.rk-karta .tt { font-size: 14px; }
+.m3-oc.rk-karta .ob, .m3-oc.rk-karta .tt { display: block; }
+.m3-oc.rk-karta .lc { margin-top: 0; font-size: 15px; color: #0d2a5c; font-weight: 700; }
+.m3-oc.rk-karta .tt { font-size: 14px; }
 .rk-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(0,0,0,.95); }
 .rk-dialog[open] { display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 2147483001; }
 .rk-dialog video { max-width: 100%; max-height: 100%; height: 100%; width: auto; aspect-ratio: 9 / 16; background: #000; object-fit: contain; }
 .rk-zamknij { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
 .rk-zamknij:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
-@media (max-width: 900px) { .rk-karta .rk-napis { font-size: 6.6vw; } .rk-karta .rk-play { width: 48px; height: 48px; right: 16px; bottom: 16px; } .rk-play svg { max-width: 60%; } }
+@media (max-width: 900px) { .rk-karta .rk-napis { font-size: 6.6vw; } .rk-karta .rk-play { width: 48px; height: 48px; right: 16px; bottom: 16px; } }
 @media (max-width: 700px) {
   .rk-tor { display: flex; gap: 14px; margin-right: -16px; padding: 0 16px 14px 0; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
   .rk-karta { flex: 0 0 268px; scroll-snap-align: start; }
   .rk-karta .rk-napis { font-size: 47px; }
   .rk-galeria .rk-napis { font-size: 39px; }
   .rk-galeria .rk-play { width: 58px; height: 58px; }
+  .rk-galeria .rk-play svg { width: 24px; height: 24px; }
 }
 /* Miniatury oferty zawsze w jednym przewijanym rzedzie. Regula [style*="display: flex"] wyzej lamala je na telefonie po wejsciu z listy ofert
    (przegladarka zapisuje wtedy styl ze spacja), np. 25 zdjec w 7 rzedach. */
