@@ -221,7 +221,7 @@ function Lightbox({ photos, start, onClose, label }: { photos: OfferDetail['offe
         )}
       </div>
       {/* Miniatury */}
-      <div style={{ display: 'flex', gap: 6, padding: '12px 16px', overflowX: 'auto' as const, flexShrink: 0 }}>
+      <div className="offer-thumbs" style={{ display: 'flex', gap: 6, padding: '12px 16px', overflowX: 'auto' as const, flexShrink: 0 }}>
         {photos.map((p, i) => (
           <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setCur(i)} unoptimized
             width={64} height={46} sizes="64px"
@@ -308,7 +308,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
         </div>
         {/* Miniatury */}
         {photos.length > 1 && (
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
+          <div className="offer-thumbs" style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
             {photos.map((p, i) => (
               <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i === active} onSelect={() => setActive(i)} />
             ))}

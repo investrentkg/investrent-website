@@ -744,6 +744,9 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 .related-offers-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 16px; }
 @media (min-width: 600px) { .related-offers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .related-offers-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Miniatury oferty zawsze w jednym przewijanym rzedzie. Regula [style*="display: flex"] wyzej lamala je na telefonie po wejsciu z listy ofert
+   (przegladarka zapisuje wtedy styl ze spacja), np. 25 zdjec w 7 rzedach. */
+.offer-thumbs { flex-wrap: nowrap !important; }
 /* Lista /oferty na telefonie (OffersPageClient z offersPage): w pasku tylko lokalizacja i przycisk Filtry, reszta w panelu.
    Klasy dzialaja wylacznie wewnatrz .of-bar / .of-list, wiec /kolobrzeg i inne strony z ta lista zostaja bez zmian. */
 .of-bar .of-toggle, .of-bar .of-go, .of-list .of-count { display: none; }
