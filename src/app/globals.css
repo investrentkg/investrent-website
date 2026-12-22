@@ -751,7 +751,8 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   .of-bar { top: 64px !important; padding: 10px 0 !important; max-height: calc(100dvh - 64px); overflow-y: auto; }
   .of-bar .of-row { gap: 8px !important; margin-bottom: 0 !important; }
   .of-bar .of-more, .of-bar:not([data-open="true"]) .of-extra { display: none !important; }
-  .of-bar .of-city { order: -2; flex: 1 1 0 !important; min-width: 0; }
+  /* Baza prawie na caly wiersz (bez przycisku Filtry): po otwarciu panelu pierwsza lista wyboru schodzi do nastepnego wiersza. */
+  .of-bar .of-city { order: -2; flex: 1 1 calc(100% - 140px) !important; min-width: 0; }
   .of-bar input, .of-bar select { min-height: 44px; font-size: 16px !important; text-overflow: ellipsis; }
   .of-bar .of-city input { padding-right: 46px !important; }
   .of-bar .of-go {
