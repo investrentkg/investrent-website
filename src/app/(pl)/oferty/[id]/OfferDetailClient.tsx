@@ -11,6 +11,7 @@ import Link from 'next/link'
 import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
+import { offerConditionLabel } from '@/lib/offerLabels'
 
 interface OfferDetail {
   id: string
@@ -349,13 +350,15 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   // (np. jesli w bazie zostala domyslna/pozostawiona wartosc z szablonu).
   const isLand = offer.property_type === 'dzialka'
   const energyFilled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== ''
+  // Stan: API zwraca surowy klucz slownika CRM (np. 'do_zamieszkania') - pokazujemy etykiete.
+  const conditionLabel = offerConditionLabel(offer.condition)
   const details = [
     offer.area        && { label: 'Powierzchnia',   val: `${offer.area} m²` },
     !isLand && offer.rooms_count && { label: 'Liczba pokoi',   val: `${offer.rooms_count}` },
     !isLand && offer.floor !== null && offer.floor !== undefined && { label: 'Piętro', val: `${offer.floor}${offer.floors_total ? ' / ' + offer.floors_total : ''}` },
     !isLand && offer.bathrooms_count && { label: 'Łazienki',   val: `${offer.bathrooms_count}` },
     !isLand && offer.build_year  && { label: 'Rok budowy',     val: `${offer.build_year}` },
-    !isLand && offer.condition   && { label: 'Stan',           val: offer.condition },
+    !isLand && conditionLabel    && { label: 'Stan',           val: conditionLabel },
     offer.market_type && { label: 'Rynek',          val: offer.market_type === 'pierwotny' ? 'Pierwotny' : 'Wtórny' },
     // NAPRAWA (05.08, Daniel: "czynsz ma się wyeksportować wszędzie gdzie
     // trzeba, ma być widoczne w ofertach na stronie") - admin_fee bylo w
