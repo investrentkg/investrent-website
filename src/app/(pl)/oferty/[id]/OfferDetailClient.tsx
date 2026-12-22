@@ -12,6 +12,7 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
+import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
 interface OfferDetail {
   id: string
@@ -229,10 +230,36 @@ function Lightbox({ photos, start, onClose, label }: { photos: OfferDetail['offe
 }
 
 // ── Galeria ───────────────────────────────────────────────────
+// Miniatura z własnym powrotem do pierwotnego pliku: jeden zepsuty wariant nie zmienia pozostałych zdjęć.
+function GalleryThumb({ url, alt, selected, onSelect }: { url: string, alt: string, selected: boolean, onSelect: () => void }) {
+  const [failed, setFailed] = useState(false)
+  const ref = useRef<HTMLImageElement>(null)
+  // Błąd sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
+  useEffect(() => {
+    const el = ref.current
+    if (el && el.currentSrc && el.complete && el.naturalWidth === 0) setFailed(true)
+  }, [])
+  return (
+    <Image ref={ref} src={failed ? url : offerThumbSrc(url)} alt={alt} onClick={onSelect} onError={() => setFailed(true)} unoptimized
+      width={76} height={56} sizes="76px" loading="lazy" fetchPriority="low"
+      style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: selected ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: selected ? 1 : .6, transition: 'all .15s' }} />
+  )
+}
+
 function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label: string }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set()) // zdjęcia, których mniejszy wariant się nie wczytał
+  const mainRef = useRef<HTMLImageElement>(null)
+  const markFailed = (url: string) => setFailedUrls(s => (s.has(url) ? s : new Set(s).add(url)))
+
+  // Błąd mniejszego wariantu sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
+  useEffect(() => {
+    const el = mainRef.current
+    if (el && el.complete && el.naturalWidth === 0 && photos[0]) markFailed(photos[0].url)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!photos.length) return (
     <div style={{ width: '100%', aspectRatio: '4/3', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, fontSize: 56 }}>🏠</div>
@@ -246,9 +273,14 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
         <div style={{ position: 'relative', aspectRatio: '4/3', borderRadius: 14, overflow: 'hidden', marginBottom: 8, background: '#111', cursor: 'pointer' }}
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
           onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
-          <Image src={photos[active].url} alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} unoptimized
-            fill sizes="(max-width: 768px) 100vw, 600px" priority
-            style={{ objectFit: 'cover', cursor: 'pointer' }} />
+          {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
+              fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
+              (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img ref={mainRef} src={photos[active].url} srcSet={failedUrls.has(photos[active].url) ? undefined : offerPhotoSrcSet(photos[active].url)} sizes={OFFER_PHOTO_SIZES}
+            alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photos[active].url)}
+            fetchPriority="high" decoding="async"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }} />
           {/* Overlay przycisk fullscreen */}
           <button onClick={() => setLightbox(true)}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
@@ -274,9 +306,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
         {photos.length > 1 && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
             {photos.map((p, i) => (
-              <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} unoptimized
-                width={76} height={56} sizes="76px"
-                style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: i === active ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: i === active ? 1 : .6, transition: 'all .15s' }} />
+              <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i === active} onSelect={() => setActive(i)} />
             ))}
           </div>
         )}
