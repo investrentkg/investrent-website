@@ -53,6 +53,6 @@ test('kwota i dane strukturalne', () => {
 test('film pobiera się dopiero po kliknięciu, a pasek jest tylko na /sprzedaz', () => {
   assert.match(read('../components/RolkaPlayer.tsx'), /preload="none"/)
   assert.doesNotMatch(read('../components/RolkiPasek.tsx'), /<video/)
-  assert.doesNotMatch(read('../app/(pl)/oferty/[id]/OfferDetailClient.tsx'), /content\/rolki/)
+  assert.doesNotMatch(read('../app/(pl)/oferty/[id]/OfferDetailClient.tsx'), /import \{[^}]*\} from '@\/content\/rolki'/) // sam typ wolno, lista ma zostać na serwerze
   for (const f of ['page.tsx', 'kolobrzeg/page.tsx']) assert.doesNotMatch(read(`../app/(pl)/${f}`), /[Rr]olk/)
 })
