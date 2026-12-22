@@ -752,7 +752,7 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   }
   .offer-sticky-spacer { display: block; height: calc(68px + env(safe-area-inset-bottom, 0px)); }
   html[style*="--consent-h"] .offer-sticky, html[style*="--consent-h"] .offer-sticky-spacer { display: none; }
-  html:has(.offer-sticky):not([style*="--consent-h"]) { --fab-bottom: 88px; }
+  html:has(.offer-sticky):not([style*="--consent-h"]):not(:has(.offer-inquiry :focus)) { --fab-bottom: 88px; }
   /* Podczas wpisywania w formularz oferty (klawiatura na ekranie) pasek znika, zeby nie zaslanial pol. */
   html:has(.offer-inquiry :focus) .offer-sticky { display: none; }
   html:has(.offer-sticky) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
