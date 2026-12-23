@@ -13,7 +13,7 @@ export default function Breadcrumb({ crumbs, light = true }: Props) {
         <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {i > 0 && <span style={{ color: sepColor, fontSize: 15 }}>›</span>}
           {c.href && i < crumbs.length - 1 ? (
-            <a href={c.href} style={{ color: linkColor, textDecoration: 'none', fontWeight: 500, transition: 'color .2s' }}
+            <a href={c.href} style={{ color: linkColor, textDecoration: 'none', fontWeight: 500, transition: 'color .2s', display: 'inline-block', padding: '12px 0', margin: '-12px 0' }}
               onMouseEnter={e => (e.currentTarget.style.color = light ? 'white' : '#0d2a5c')}
               onMouseLeave={e => (e.currentTarget.style.color = linkColor)}>
               {c.label}

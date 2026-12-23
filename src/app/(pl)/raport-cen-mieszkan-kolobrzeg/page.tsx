@@ -18,6 +18,8 @@ const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.pn
 const link = { color: '#1a4fa0', fontWeight: 600 }
 const h2 = { fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 22, color: '#0d2a5c', marginBottom: 12 } as const
 const p = { fontSize: 15, color: '#374151', lineHeight: 1.8, marginBottom: 12 } as const
+// Cienie na krawedziach pokazuja, ze tabele mozna przewinac w bok (telefon).
+const scrollBox = { overflowX: 'auto', background: 'linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) 0 0 / 40px 100% no-repeat local, linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) 100% 0 / 40px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgba(13,42,92,.22), rgba(13,42,92,0)) 0 0 / 14px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgba(13,42,92,.22), rgba(13,42,92,0)) 100% 0 / 14px 100% no-repeat scroll' } as const
 const th = { padding: '8px 10px', textAlign: 'right', background: '#eef3fb', color: '#0d2a5c', border: '1px solid #e5e7eb', fontSize: 13 } as const
 const td = { padding: '7px 10px', textAlign: 'right', border: '1px solid #e5e7eb', fontSize: 13.5, color: '#374151' } as const
 
@@ -81,14 +83,14 @@ export default async function Page() {
               <h2 style={h2}>Mediana ceny za m², 2017–2026</h2>
               <Chart />
               <p style={{ fontSize: 12.5, color: '#6b7280', marginTop: 6 }}>Rok 2026: dane do {STAN_DO_KROTKO}.</p>
-              <div style={{ overflowX: 'auto', marginTop: 12 }}>
+              <div style={{ ...scrollBox, marginTop: 12 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 520 }}>
                   <caption style={{ position: 'absolute', left: -9999 }}>Mediana ceny za m² mieszkań w Kołobrzegu, lata 2017–2026</caption>
                   <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Rok</th><th scope="col" style={th}>Rynek wtórny (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th><th scope="col" style={th}>Rynek pierwotny (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th></tr></thead>
                   <tbody>
                     {YEARLY.map(r => (
                       <tr key={r.year}>
-                        <td style={{ ...td, textAlign: 'left' }}>{r.year === 2026 ? `2026 (do ${STAN_DO_KROTKO})` : r.year}</td>
+                        <td style={{ ...td, textAlign: 'left', whiteSpace: 'nowrap' }}>{r.year === 2026 ? `2026 (do ${STAN_DO_KROTKO})` : r.year}</td>
                         <td style={td}>{nf(r.wtorny)}</td><td style={td}>{r.wtornyN}</td><td style={td}>{nf(r.pierwotny)}</td><td style={td}>{r.pierwotnyN}</td>
                       </tr>
                     ))}
@@ -100,7 +102,7 @@ export default async function Page() {
 
             <section style={{ margin: '28px 0' }}>
               <h2 style={h2}>Ostatnie 12 miesięcy i rok wcześniej (rynek wtórny)</h2>
-              <div style={{ overflowX: 'auto' }}>
+              <div style={scrollBox}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 480 }}>
                   <caption style={{ position: 'absolute', left: -9999 }}>Ostatnie 12 miesięcy i rok wcześniej, rynek wtórny</caption>
                   <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Okres</th><th scope="col" style={th}>Mediana (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th><th scope="col" style={th}>Odnotowane transakcje</th></tr></thead>

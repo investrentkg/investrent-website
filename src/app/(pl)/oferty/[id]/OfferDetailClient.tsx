@@ -476,7 +476,7 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
   return (
     <div data-offer-ref={offer.ref_number} style={{ background: '#f8fafc', minHeight: '70vh', padding: '24px 0 64px' }}>
       <div className="container" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
-        <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1a4fa0', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginBottom: 20 }}>
+        <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1a4fa0', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginBottom: 8, padding: '12px 0' }}>
           <ArrowLeft size={15} /> Wróć do ofert
         </Link>
 
