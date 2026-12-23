@@ -2,7 +2,10 @@
 // Zasady: bez liczb cen z pamięci, bez obietnic i twierdzeń prawnych, Kołobrzeg opisany neutralnie-pozytywnie, bez nazw inwestycji deweloperskich.
 
 export type SaleSection = { heading: string; paragraphs: string[]; bullets?: string[] }
+import { FAQ_KUPUJACY } from '../rynekCen'
+
 export type SaleListingContent = {
+  priceBlock?: 'kupujacy'
   propertyType: 'mieszkanie' | 'dom' | 'dzialka'
   path: string
   title: string
@@ -15,6 +18,7 @@ export type SaleListingContent = {
 }
 
 export const MIESZKANIA: SaleListingContent = {
+  priceBlock: 'kupujacy',
   propertyType: 'mieszkanie',
   path: '/mieszkania-na-sprzedaz-kolobrzeg',
   title: 'Mieszkania na sprzedaż Kołobrzeg – oferty',
@@ -27,7 +31,7 @@ export const MIESZKANIA: SaleListingContent = {
       heading: 'Jak wygląda rynek mieszkań w Kołobrzegu',
       paragraphs: [
         'Kołobrzeg to miasto o dwóch rytmach: sezonowym i całorocznym. Część mieszkań kupowana jest z myślą o wypoczynku i wynajmie krótkoterminowym, część przez osoby, które chcą tu mieszkać na stałe. To wpływa na ofertę: w centrum i blisko morza przeważają niewielkie apartamenty, a w dzielnicach oddalonych od plaży częściej znajdziesz większe lokale rodzinne.',
-        'Ceny zależą od lokalizacji, piętra, standardu i stanu technicznego, dlatego nie podajemy jednej „średniej”. Aktualne ceny ofertowe zobaczysz przy każdym ogłoszeniu, a rzetelne zestawienie cen ofertowych i transakcyjnych znajdziesz w naszym wpisie o tym, ile kosztuje mieszkanie w Kołobrzegu.',
+        'Ceny zależą od lokalizacji, piętra, standardu i stanu technicznego. Aktualne ceny ofertowe zobaczysz przy każdym ogłoszeniu, a ceny transakcyjne z miasta Kołobrzeg znajdziesz poniżej.',
       ],
     },
     {
@@ -49,6 +53,7 @@ export const MIESZKANIA: SaleListingContent = {
     },
   ],
   faq: [
+    ...FAQ_KUPUJACY,
     { q: 'Czy w ofertach są tylko mieszkania z samego Kołobrzegu?', a: 'Pokazujemy mieszkania z Kołobrzegu i okolicznych miejscowości nadmorskich. Lokalizację widać przy każdej ofercie, a listę można zawęzić filtrem.' },
     { q: 'Czy mogę obejrzeć mieszkanie, jeśli mieszkam daleko?', a: 'Tak. Umawiamy termin oglądania z wyprzedzeniem i dopasowujemy go do Twojego przyjazdu. Przed spotkaniem możemy przesłać dodatkowe informacje i zdjęcia.' },
     { q: 'Czy pomagacie w sprawach formalnych przy zakupie?', a: 'Towarzyszymy w kolejnych krokach transakcji i wskazujemy, jakie dokumenty warto sprawdzić. W kwestiach prawnych zalecamy konsultację z notariuszem lub prawnikiem.' },

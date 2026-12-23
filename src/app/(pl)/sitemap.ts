@@ -36,6 +36,7 @@ const STATIC_PAGES = [
   { path: '/wycena', priority: 0.8, changeFrequency: 'monthly' as const },
   { path: '/kalkulator', priority: 0.6, changeFrequency: 'monthly' as const },
   { path: '/trudne-nieruchomosci', priority: 0.6, changeFrequency: 'monthly' as const },
+  { path: '/raport-cen-mieszkan-kolobrzeg', priority: 0.7, changeFrequency: 'monthly' as const },
   { path: '/blog', priority: 0.7, changeFrequency: 'weekly' as const },
   { path: '/o-nas', priority: 0.7, changeFrequency: 'monthly' as const },
   { path: '/kontakt', priority: 0.7, changeFrequency: 'monthly' as const },
