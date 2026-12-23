@@ -309,11 +309,11 @@ function Gallery({ photos, label, rolka, price, rent }: { photos: OfferDetail['o
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
           )}
           {/* Overlay przycisk fullscreen */}
-          {/* Na okładce rolki cały kadr jest przyciskiem odtwarzania, więc osobnego „Powiększ" tam nie ma (nazwa nie wprowadzałaby w błąd czytników ekranu). */}
-          {!onRolka && <button onClick={() => setLightbox(true)}
+          {/* Makieta V2 zostawia „Powiększ" także na okładce rolki; tam przycisk odtwarza film, więc czytnik ekranu dostaje nazwę z filmem (bez nowego tekstu na stronie). */}
+          <button onClick={() => (onRolka ? setPlaying(true) : setLightbox(true))} aria-label={onRolka ? `Odtwórz film: ${label}` : undefined}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
             <Expand size={14} /> Powiększ
-          </button>}
+          </button>
           {count > 1 && (
             <>
               <button onClick={e => { e.stopPropagation(); setActive(a => Math.max(0, a-1)) }} disabled={active === 0} aria-label="Poprzednie zdjęcie"
