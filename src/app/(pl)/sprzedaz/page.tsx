@@ -7,7 +7,11 @@ import SocialSidebar from '@/components/SocialSidebar'
 import Contact from '@/components/Contact'
 import Breadcrumb from '@/components/Breadcrumb'
 import Link from 'next/link'
-import { getOffice, getPageContent } from '@/lib/api'
+import { getOffice, getPageContent, getPublicOffers } from '@/lib/api'
+import { ROLKI } from '@/content/rolki'
+import { MIN_ROLEK_W_PASKU, rolkiDoPaska } from '@/lib/rolki'
+import { collectAllPages } from '@/lib/relatedOffers'
+import RolkiPasek from '@/components/RolkiPasek'
 import { getVerifiedRating } from '@/lib/schemaRating'
 import { DollarSign, Camera, Globe, FileCheck, Key, CheckCircle, ArrowRight, FileText, Building, Users, Shield } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -68,6 +72,12 @@ export default async function SprzedazPage() {
   // gdy brak wiarygodnych, swiezych danych, kafelki z ocena sa pomijane.
   const rating = getVerifiedRating(reviewsData)
   const cms: Record<string, string> = contentData?.blocks || {}
+  // Lista ofert (ceny na okładkach) jest potrzebna dopiero, gdy rolek starcza na pasek.
+  // Błąd pobrania ofert = brak paska, a nie błąd całej strony.
+  let rolki: ReturnType<typeof rolkiDoPaska> = []
+  if (ROLKI.length >= MIN_ROLEK_W_PASKU) {
+    try { rolki = rolkiDoPaska(ROLKI, await collectAllPages(page => getPublicOffers({ limit: 100, page }))) } catch { rolki = [] }
+  }
 
   return (
     <>
@@ -118,6 +128,8 @@ export default async function SprzedazPage() {
             </div>
           </div>
         </div>
+
+        {rolki.length > 0 && <RolkiPasek karty={rolki} />}
 
         {/* SEO krok 2 (18.10.2026): promocja za granica - tekst B zaakceptowany przez Daniela dosłownie + przycisk do /wycena */}
         <div style={{ background: 'white', padding: '48px 0', borderBottom: '1px solid #e5e7eb' }}>

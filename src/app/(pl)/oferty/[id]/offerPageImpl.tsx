@@ -12,6 +12,8 @@ import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
 import { areaLabel, offerPageTitle } from '@/lib/offerTitle'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import { placeLabel } from '@/lib/offerFormat'
+import { ROLKI } from '@/content/rolki'
+import { buildRolkaJsonLd, rolkaForOffer } from '@/lib/rolki'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -297,6 +299,8 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
     permanentRedirect(`/oferty/${offer.canonical_slug}`)
   }
 
+  const rolka = rolkaForOffer(offer.ref_number, ROLKI)
+
   return (
     <>
       {/* Dane strukturalne (JSON-LD) i tag kanoniczny to sygnaly DLA
@@ -306,6 +310,11 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
       {!previewToken && <OfferJsonLd offer={offer} />}
       {!previewToken && <BreadcrumbJsonLd offer={offer} />}
       {!previewToken && offer.video_url && <VideoJsonLd offer={offer} />}
+      {!previewToken && rolka && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildRolkaJsonLd(rolka, {
+          title: offer.title ?? propertyTypeLabel(offer.property_type), description: offer.description, city: offer.address_city,
+        })) }} />
+      )}
       {previewToken && (
         <div style={{ background: '#7c2d12', color: '#fff', textAlign: 'center', padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>
           🔒 PODGLĄD ROBOCZY — ta oferta nie jest jeszcze opublikowana ani widoczna dla odwiedzających stronę
@@ -318,7 +327,7 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
             <Breadcrumb crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Oferty', href: '/oferty' }, { label: offer.title || offer.ref_number }]} />
           </div>
         </div>
-        <OfferDetailClient offer={offer} />
+        <OfferDetailClient offer={offer} rolka={rolka} />
         <OfferAreaBlock city={offer.address_city} />
         {!previewToken && <RelatedOffers offer={offer} />}
       </main>
