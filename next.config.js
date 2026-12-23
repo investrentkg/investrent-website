@@ -113,6 +113,11 @@ const nextConfig = {
       // BEZ tej reguly zwracalby 404 zamiast przekierowania. Wildcard lapie
       // kazdy taki wariant (dowolne miasto/filtr), niezaleznie od tego czy go
       // znalazlem w wyszukiwarce czy nie.
+      // Stare adresy wynajmu (np. /oferty/mieszkania/wynajem/ustronie-morskie) kierujemy na strone wynajmu, nie sprzedazy.
+      { source: '/oferty/mieszkania/wynajem', destination: '/wynajem', permanent: true },
+      { source: '/oferty/mieszkania/wynajem/:path*', destination: '/wynajem', permanent: true },
+      { source: '/oferty/domy/wynajem', destination: '/wynajem', permanent: true },
+      { source: '/oferty/domy/wynajem/:path*', destination: '/wynajem', permanent: true },
       { source: '/oferty/mieszkania/:path*', destination: '/mieszkania-na-sprzedaz-kolobrzeg', permanent: true },
       { source: '/oferty/domy/:path*',       destination: '/domy-na-sprzedaz-kolobrzeg',      permanent: true },
       { source: '/oferty/dzialki/:path*',    destination: '/dzialki-na-sprzedaz-kolobrzeg',   permanent: true },
