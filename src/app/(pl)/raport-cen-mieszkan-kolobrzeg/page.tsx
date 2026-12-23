@@ -7,8 +7,8 @@ import { serializeJsonLd } from '@/lib/jsonLd'
 import { getOffice } from '@/lib/api'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import {
-  REPORT, REPORT_PATH, YEARLY, LAST12, PREV12, LAST12_PIERWOTNY, STAN_DO, nf, growthPct,
-  SOURCE_LINE1, SOURCE_LINE2, SCOPE_NOTE, REPORT_DATE_PUBLISHED, REPORT_DATE_MODIFIED,
+  REPORT, REPORT_PATH, YEARLY, LAST12, PREV12, LAST12_PIERWOTNY, nf, growthPct,
+  SOURCE_LINE1, SOURCE_LINE2, SCOPE_NOTE, STAN_DO_KROTKO, REPORT_DATE_PUBLISHED, REPORT_DATE_MODIFIED,
 } from '@/content/rynekCen'
 
 export const revalidate = 86400
@@ -29,24 +29,23 @@ export const metadata: Metadata = {
 }
 
 function Chart() {
-  const W = 640, H = 330, L = 82, R = 18, T = 44, B = 42, mn = 4000, mx = 12000
+  // Czcionka 24 w viewBox 640: przy kontenerze 326 px (telefon 390) to ok. 12,2 px.
+  const W = 640, H = 370, L = 104, R = 40, T = 60, B = 48, mn = 4000, mx = 12000
   const X = (i: number) => L + (i * (W - L - R)) / (YEARLY.length - 1)
   const Y = (v: number) => T + ((mx - v) * (H - T - B)) / (mx - mn)
   const line = (key: 'wtorny' | 'pierwotny') => YEARLY.map((r, i) => `${X(i).toFixed(0)},${Y(r[key]).toFixed(0)}`).join(' ')
+  const labelIdx = YEARLY.map((_, i) => i).filter(i => i % 3 === 0 || i === YEARLY.length - 1)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Mediana ceny za metr kwadratowy mieszkań w Kołobrzegu w latach 2017–2026, rynek wtórny i pierwotny" style={{ maxWidth: 640 }} fontFamily="inherit" fontSize={18}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Mediana ceny za metr kwadratowy mieszkań w Kołobrzegu w latach 2017–2026, rynek wtórny i pierwotny" style={{ maxWidth: 640 }} fontFamily="inherit" fontSize={24}>
       {[4000, 6000, 8000, 10000, 12000].map(v => (
-        <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" /><text x={L - 8} y={Y(v) + 6} textAnchor="end" fill="#4b5563">{v / 1000} tys.</text></g>
+        <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" /><text x={L - 10} y={Y(v) + 8} textAnchor="end" fill="#4b5563">{v / 1000} tys.</text></g>
       ))}
-      {YEARLY.filter((_, i) => i % 3 === 0 || i === YEARLY.length - 1).map(r => {
-        const i = YEARLY.indexOf(r)
-        return <text key={r.year} x={X(i)} y={H - 12} textAnchor="middle" fill="#4b5563">{r.year}</text>
-      })}
+      {labelIdx.map(i => <text key={YEARLY[i].year} x={X(i)} y={H - 12} textAnchor={i === YEARLY.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'} fill="#4b5563">{YEARLY[i].year}</text>)}
       <polyline fill="none" stroke="#5b6f99" strokeWidth={3} strokeDasharray="7 5" points={line('pierwotny')} />
       <polyline fill="none" stroke="#0d2a5c" strokeWidth={3.5} points={line('wtorny')} />
-      {YEARLY.map((r, i) => <g key={r.year}><circle cx={X(i)} cy={Y(r.pierwotny)} r={3.5} fill="#5b6f99" /><circle cx={X(i)} cy={Y(r.wtorny)} r={4} fill="#0d2a5c" /></g>)}
-      <line x1={L} x2={L + 28} y1={20} y2={20} stroke="#0d2a5c" strokeWidth={3.5} /><text x={L + 36} y={26} fill="#0d2a5c" fontWeight={700}>rynek wtórny</text>
-      <line x1={L + 220} x2={L + 248} y1={20} y2={20} stroke="#5b6f99" strokeWidth={3} strokeDasharray="7 5" /><text x={L + 256} y={26} fill="#3f4f73" fontWeight={700}>rynek pierwotny</text>
+      {YEARLY.map((r, i) => <g key={r.year}><circle cx={X(i)} cy={Y(r.pierwotny)} r={4} fill="#5b6f99" /><circle cx={X(i)} cy={Y(r.wtorny)} r={4.5} fill="#0d2a5c" /></g>)}
+      <line x1={L} x2={L + 28} y1={22} y2={22} stroke="#0d2a5c" strokeWidth={3.5} /><text x={L + 36} y={30} fill="#0d2a5c" fontWeight={700}>rynek wtórny</text>
+      <line x1={L + 230} x2={L + 258} y1={22} y2={22} stroke="#5b6f99" strokeWidth={3} strokeDasharray="7 5" /><text x={L + 266} y={30} fill="#3f4f73" fontWeight={700}>rynek pierwotny</text>
     </svg>
   )
 }
@@ -81,7 +80,7 @@ export default async function Page() {
             <section style={{ margin: '28px 0' }}>
               <h2 style={h2}>Mediana ceny za m², 2017–2026</h2>
               <Chart />
-              <p style={{ fontSize: 12.5, color: '#6b7280', marginTop: 6 }}>Rok 2026: dane do {STAN_DO.slice(0, 5)}.</p>
+              <p style={{ fontSize: 12.5, color: '#6b7280', marginTop: 6 }}>Rok 2026: dane do {STAN_DO_KROTKO}.</p>
               <div style={{ overflowX: 'auto', marginTop: 12 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 520 }}>
                   <caption style={{ position: 'absolute', left: -9999 }}>Mediana ceny za m² mieszkań w Kołobrzegu, lata 2017–2026</caption>
@@ -89,7 +88,7 @@ export default async function Page() {
                   <tbody>
                     {YEARLY.map(r => (
                       <tr key={r.year}>
-                        <td style={{ ...td, textAlign: 'left' }}>{r.year === 2026 ? `2026 (do ${STAN_DO.slice(0, 5)})` : r.year}</td>
+                        <td style={{ ...td, textAlign: 'left' }}>{r.year === 2026 ? `2026 (do ${STAN_DO_KROTKO})` : r.year}</td>
                         <td style={td}>{nf(r.wtorny)}</td><td style={td}>{r.wtornyN}</td><td style={td}>{nf(r.pierwotny)}</td><td style={td}>{r.pierwotnyN}</td>
                       </tr>
                     ))}
