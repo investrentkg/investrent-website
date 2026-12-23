@@ -255,7 +255,7 @@ function GalleryThumb({ url, alt, selected, onSelect }: { url: string, alt: stri
 
 // Rolka (opcjonalna) jest pierwszym elementem galerii: okładka od razu, film dopiero po kliknięciu. `active` liczy razem z rolką,
 // a podgląd na cały ekran (Lightbox) pokazuje same zdjęcia, stąd przesunięcie `extra`.
-function Gallery({ photos, label, rolka, price }: { photos: OfferDetail['offer_photos'], label: string, rolka?: Rolka, price: number | null }) {
+function Gallery({ photos, label, rolka, price, rent }: { photos: OfferDetail['offer_photos'], label: string, rolka?: Rolka, price: number | null, rent: boolean }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
@@ -298,7 +298,7 @@ function Gallery({ photos, label, rolka, price }: { photos: OfferDetail['offer_p
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img ref={mainRef} src={rolka.okladkaPozioma} srcSet={failedUrls.has(rolka.okladkaPozioma) ? undefined : offerPhotoSrcSet(rolka.okladkaPozioma)} sizes={OFFER_PHOTO_SIZES}
                 alt="" onError={() => markFailed(rolka.okladkaPozioma)} fetchPriority="high" decoding="async" />
-              <RolkaNapis cena={priceDigits(price)} />
+              <RolkaNapis cena={priceDigits(price)} sprzedana={rolka.status === 'sprzedana'} wynajem={rent} />
               <ZnakPlay size={32} />
             </button>
           ) : (
@@ -309,10 +309,11 @@ function Gallery({ photos, label, rolka, price }: { photos: OfferDetail['offer_p
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
           )}
           {/* Overlay przycisk fullscreen */}
-          <button onClick={() => (onRolka ? setPlaying(true) : setLightbox(true))}
+          {/* Na okładce rolki cały kadr jest przyciskiem odtwarzania, więc osobnego „Powiększ" tam nie ma (nazwa nie wprowadzałaby w błąd czytników ekranu). */}
+          {!onRolka && <button onClick={() => setLightbox(true)}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
             <Expand size={14} /> Powiększ
-          </button>
+          </button>}
           {count > 1 && (
             <>
               <button onClick={e => { e.stopPropagation(); setActive(a => Math.max(0, a-1)) }} disabled={active === 0} aria-label="Poprzednie zdjęcie"
@@ -500,7 +501,7 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
               {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
             </div>
 
-            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} rolka={rolka} price={offer.price} />
+            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} rolka={rolka} price={offer.price} rent={offer.transaction_type === 'wynajem'} />
 
             {offer.video_url && <VideoEmbed url={offer.video_url} />}
 

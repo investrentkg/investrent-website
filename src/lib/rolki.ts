@@ -23,19 +23,20 @@ export function priceDigits(price: number | string | null | undefined): string {
   return Number.isFinite(n) && n > 0 ? String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : ''
 }
 
-export type KartaRolki = { oferta: string; opis: string; miejscowosc: string; okladka: string; film: string; cena: string; sprzedana: boolean }
+export type KartaRolki = { oferta: string; opis: string; miejscowosc: string; okladka: string; film: string; cena: string; sprzedana: boolean; wynajem: boolean }
 
 /**
  * Karty paska w kolejności z pliku danych. Aktywna rolka musi mieć ofertę na liście publicznej (stamtąd jest cena), sprzedana nie.
  * Pełne trójki, najwyżej 6; mniej niż MIN_ROLEK_W_PASKU = pusta lista, czyli brak paska.
  */
-export function rolkiDoPaska(rolki: readonly Rolka[], offers: readonly { ref_number?: string | null; price?: number | string | null }[]): KartaRolki[] {
+export function rolkiDoPaska(rolki: readonly Rolka[], offers: readonly { ref_number?: string | null; price?: number | string | null; transaction_type?: string | null }[]): KartaRolki[] {
   const cards: KartaRolki[] = []
   for (const r of rolki) {
     if (!isRolkaReady(r)) continue
     const sprzedana = r.status === 'sprzedana'
-    const cena = sprzedana ? '' : priceDigits(offers.find(o => o.ref_number === r.oferta)?.price)
-    if (sprzedana || cena) cards.push({ oferta: r.oferta, opis: r.opis, miejscowosc: r.miejscowosc, okladka: r.okladka, film: r.film, cena, sprzedana })
+    const oferta = offers.find(o => o.ref_number === r.oferta)
+    const cena = sprzedana ? '' : priceDigits(oferta?.price)
+    if (sprzedana || cena) cards.push({ oferta: r.oferta, opis: r.opis, miejscowosc: r.miejscowosc, okladka: r.okladka, film: r.film, cena, sprzedana, wynajem: oferta?.transaction_type === 'wynajem' })
   }
   const count = Math.min(Math.floor(cards.length / MIN_ROLEK_W_PASKU) * MIN_ROLEK_W_PASKU, MAX_ROLEK_W_PASKU)
   return cards.slice(0, count)

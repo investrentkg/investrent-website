@@ -4,7 +4,7 @@ import type { KartaRolki } from '@/lib/rolki'
 import RolkaPlayer from '@/components/RolkaPlayer'
 import { RolkaNapis, ZnakPlay } from '@/components/RolkaOkladka'
 
-// Pasek „Tak pokazujemy nieruchomości" na /sprzedaz (makieta V2 zatwierdzona 23.12.2026). Strona renderuje go tylko przy co najmniej
+// Pasek „Tak pokazujemy nieruchomości" na /sprzedaz (makieta V2 zatwierdzona 22.12.2026). Strona renderuje go tylko przy co najmniej
 // 3 gotowych rolkach (rolkiDoPaska). Karty mają wygląd kart ofert ze strony głównej (.m3-oc).
 export default function RolkiPasek({ karty }: { karty: KartaRolki[] }) {
   const [playing, setPlaying] = useState<KartaRolki | null>(null)
@@ -17,14 +17,14 @@ export default function RolkiPasek({ karty }: { karty: KartaRolki[] }) {
         </div>
         <div className="rk-tor">
           {karty.map(k => {
-            const podpis = [k.miejscowosc, k.cena && `${k.cena} zł`].filter(Boolean).join(' · ')
+            const podpis = [k.miejscowosc, k.cena && `${k.cena} zł${k.wynajem ? '/mies.' : ''}`].filter(Boolean).join(' · ')
             return (
               <button key={k.oferta} type="button" className="m3-oc rk-karta" onClick={() => setPlaying(k)}
                 aria-label={`Odtwórz film: ${k.opis}, ${podpis}${k.sprzedana ? ', sprzedane' : ''}`}>
                 <span className="ph rk-okladka">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={k.okladka} alt="" width={840} height={1120} loading="lazy" decoding="async" />
-                  <RolkaNapis cena={k.cena} sprzedana={k.sprzedana} />
+                  <RolkaNapis cena={k.cena} sprzedana={k.sprzedana} wynajem={k.wynajem} />
                   <ZnakPlay size={24} />
                 </span>
                 <span className="ob">

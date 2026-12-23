@@ -751,8 +751,9 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 .rk-okladka::after { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(to bottom, rgba(5,13,31,0), rgba(5,13,31,.55) 55%, rgba(5,13,31,.88)); }
 .rk-napis {
   position: absolute; left: 6%; bottom: 5%; z-index: 1; color: #fffbf0; font-family: 'Rolka Cena', 'Arial Narrow', Arial, sans-serif; font-weight: 800;
-  font-size: 62px; line-height: .78; white-space: nowrap; word-spacing: -.08em; text-shadow: 0 2px 22px rgba(5,13,31,.5);
+  font-size: 62px; line-height: .78; white-space: nowrap; text-shadow: 0 2px 22px rgba(5,13,31,.5);
 }
+.rk-sp { display: inline-block; width: .16em; }
 .rk-napis sup { font-size: .42em; line-height: 1; vertical-align: baseline; position: relative; top: -.98em; margin-left: .06em; }
 .rk-play {
   position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #f5a623; color: #0d2a5c;

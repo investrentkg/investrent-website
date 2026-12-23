@@ -56,3 +56,15 @@ test('film pobiera się dopiero po kliknięciu, a pasek jest tylko na /sprzedaz'
   assert.doesNotMatch(read('../app/(pl)/oferty/[id]/OfferDetailClient.tsx'), /import \{[^}]*\} from '@\/content\/rolki'/) // sam typ wolno, lista ma zostać na serwerze
   for (const f of ['page.tsx', 'kolobrzeg/page.tsx']) assert.doesNotMatch(read(`../app/(pl)/${f}`), /[Rr]olk/)
 })
+
+test('wynajem: pasek oznacza ofertę na wynajem, a okładka nie ma ujemnego odstępu między słowami (cena „699 000")', () => {
+  const cards = rolkiDoPaska([rolka(1), rolka(2)], [{ ...offer(1), transaction_type: 'wynajem' }, { ...offer(2), transaction_type: 'sprzedaz' }])
+  assert.deepEqual(cards.map(k => k.wynajem), [true, false])
+  assert.doesNotMatch(read('../app/globals.css').match(/\.rk-napis \{[^}]*\}/)[0], /word-spacing/)
+  assert.match(read('../components/RolkaOkladka.tsx'), /rk-sp/)
+})
+
+test('galeria: cena nie jest pokazywana na okładce oferty sprzedanej, a /sprzedaz nie pada przy błędzie pobrania ofert', () => {
+  assert.match(read('../app/(pl)/oferty/[id]/OfferDetailClient.tsx'), /sprzedana=\{rolka\.status === 'sprzedana'\}/)
+  assert.match(read('../app/(pl)/sprzedaz/page.tsx'), /try \{ rolki = rolkiDoPaska[^\n]*\} catch/)
+})

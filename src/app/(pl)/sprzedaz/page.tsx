@@ -73,9 +73,11 @@ export default async function SprzedazPage() {
   const rating = getVerifiedRating(reviewsData)
   const cms: Record<string, string> = contentData?.blocks || {}
   // Lista ofert (ceny na okładkach) jest potrzebna dopiero, gdy rolek starcza na pasek.
-  const rolki = ROLKI.length >= MIN_ROLEK_W_PASKU
-    ? rolkiDoPaska(ROLKI, await collectAllPages(page => getPublicOffers({ limit: 100, page })))
-    : []
+  // Błąd pobrania ofert = brak paska, a nie błąd całej strony.
+  let rolki: ReturnType<typeof rolkiDoPaska> = []
+  if (ROLKI.length >= MIN_ROLEK_W_PASKU) {
+    try { rolki = rolkiDoPaska(ROLKI, await collectAllPages(page => getPublicOffers({ limit: 100, page }))) } catch { rolki = [] }
+  }
 
   return (
     <>
