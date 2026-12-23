@@ -27,6 +27,7 @@ export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
   fetchImpl?: typeof fetch
+  callbackTimeoutMs?: number
   /** nowy token Turnstile po nieudanym callbacku (token jest jednorazowy); null = nie udalo sie go wydac */
   freshToken?: () => Promise<string | null>
   /** zapis awaryjny: dotychczasowy lead z wynikiem w notes (cialo budowane przez wolajacego) */
@@ -61,6 +62,7 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
           ...(input.metaTracking ? { meta_tracking: input.metaTracking } : {}),
           hp_field: input.honeypot ?? '',
         }),
+        signal: AbortSignal.timeout(deps.callbackTimeoutMs ?? 15000),
       })
       if (res.ok) {
         let data: { ok?: unknown; lead_recorded?: unknown; meta_capi?: unknown } | null = null
