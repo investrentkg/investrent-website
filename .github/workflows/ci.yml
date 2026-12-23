@@ -29,6 +29,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Node 24 do testów (testy importują .ts; Node 20 nie zdejmuje typów)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Testy jednostkowe
         shell: bash
         run: |
@@ -36,6 +41,11 @@ jobs:
           files=$(find src -name '*.test.mjs' | sort)
           echo "Pliki testowe: $(echo "$files" | wc -l)"
           node --test $files
+
+      - name: Node 20 z powrotem (tsc i build jak dotąd)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: TypeScript check
         run: npx tsc --noEmit
