@@ -10,6 +10,7 @@ import { summarizeMarketCardV4 } from '@/lib/marketCardV4'
 import { marketCardShowsPrices } from '@/lib/wycenaPricesShown'
 import { gateSales, gateShowsOffers, type GateSales } from '@/lib/wycenaPhoneGate'
 import { WYCENA_LAYOUT_V4_ACTIVE } from '@/lib/wycenaFlags'
+import { inCity } from '@/lib/localities'
 import { MARKET_CARD_TEXTS as M } from './marketCardTexts'
 import { PHONE_GATE_TEXTS as PG } from './phoneGateTexts'
 import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
@@ -134,7 +135,7 @@ function V2MarketCard({ view, areaM2, city, condition, setCondition, busy }: { v
           <h4 id="wy-v2-offers-title">{V2.offers.title}</h4>
           {summary.offers ? <>
             <p className="wy-v2-amount">{V2.offers.amount(summary.offers.low, summary.offers.high)}</p>
-            <p className="wy-v2-desc">{V2.offers.desc(area, city, condition !== null)}</p>
+            <p className="wy-v2-desc">{V2.offers.desc(area, inCity(city), condition !== null)}</p>
             <p className="wy-v2-meta">{V2.offers.meta(offerCount, asOfDate)}</p>
           </> : <p className="wy-v2-desc">{V2.offers.empty}</p>}
         </article>
@@ -142,7 +143,7 @@ function V2MarketCard({ view, areaM2, city, condition, setCondition, busy }: { v
           <h4 id="wy-v2-sold-title">{V2.sold.title}</h4>
           {summary.transactions && transactions ? <>
             <p className="wy-v2-amount">{V2.sold.amount(summary.transactions.low, summary.transactions.high)}</p>
-            <p className="wy-v2-desc">{V2.sold.desc(area, city)}</p>
+            <p className="wy-v2-desc">{V2.sold.desc(area, inCity(city))}</p>
             <p className="wy-v2-meta">{V2.sold.meta(transactions.count, transactions.asOf)}</p>
           </> : <>
             <p className="wy-v2-amount wy-v2-amount-empty">{V2.sold.emptyTitle}</p>
@@ -200,7 +201,7 @@ export default function MarketCard({ token, areaM2 = null, city = '', onKind, on
 
   if (v4f && v4Data && areaM2 && areaM2 > 0) {
     const bandLabel = view?.kind === 'card' ? view.band : null
-    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { clearFailure(); setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
+    return <>{failed && <div role="status" style={{ ...hintStyle, margin: '0 0 10px' }}><p style={{ margin: '0 0 6px' }}>{v4f.gate ? M.noOffers : M.noData}</p><button type="button" className="wy-linkbtn" onClick={() => { clearFailure(); setLocal({ rooms: filters?.rooms ?? null, floor: filters?.floor_group ?? null, district: filters?.district ?? null }); setCondition(initialCondition) }}>{PG.narrow.clearAll}</button></div>}<ResultV4f v4={v4Data} areaM2={areaM2} city={v4f.city} bandLabel={bandLabel} busy={busy}
       filters={{ rooms: local.rooms, floor: local.floor, condition, district: local.district }}
       setFilters={next => {
         if ('condition' in next) setCondition(next.condition ?? null)

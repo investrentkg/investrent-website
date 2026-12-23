@@ -2,27 +2,46 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { WYCENA_V2_TEXTS as V2 } from '../app/(pl)/wycena/wycenaV2Texts.ts'
+import { inCity, CITY_LOCATIVE, CITY_LIST } from './localities.ts'
 
 // wynik_v2: opinia Prawnika 09.11 i decyzje Daniela: bez nazwy dostawcy i skrotu RCN w UI, "bez uwzglednienia stanu", zastrzezenie na stale.
 const allText = JSON.stringify(V2) + ['title', 'desc', 'meta'].map(() => '').join('')
 
 test('teksty v2: zero nazwy dostawcy i skrotu RCN, zero slowa "Cenogram"', () => {
-  const sample = [V2.offers.desc(50, 'Kołobrzeg', false),V2.sold.desc(50, 'Kołobrzeg'), V2.sold.meta(66, '10.2026'), V2.offers.meta(212, '09.11.2026'), V2.diff.body, V2.diff.moreBody, V2.disclaimer, V2.sold.emptyBody, allText].join(' ')
+  const sample = [V2.offers.desc(50, inCity('Kołobrzeg'), false), V2.sold.desc(50, inCity('Kołobrzeg')), V2.sold.meta(66, '10.2026'), V2.offers.meta(212, '09.11.2026'), V2.diff.body, V2.diff.moreBody, V2.disclaimer, V2.sold.emptyBody, allText].join(' ')
   assert.doesNotMatch(sample, /cenogram|RCN/i)
 })
 
 test('"bez uwzględnienia stanu" jest w opisie sprzedanych oraz ofert bez filtra stanu', () => {
-  assert.match(V2.sold.desc(50, 'Kołobrzeg'), /bez uwzględnienia stanu/)
-  assert.match(V2.offers.desc(50, 'Kołobrzeg', false), /bez uwzględnienia stanu/)
-  assert.doesNotMatch(V2.offers.desc(50, 'Kołobrzeg', true), /bez uwzględnienia stanu/) // przy wybranym stanie oferty sa filtrowane
-  assert.match(V2.offers.desc(50, 'Kołobrzeg', false), /w miejscowości Kołobrzeg/)
-  assert.match(V2.offers.desc(50, 'Kołobrzeg', true), /w miejscowości Kołobrzeg/)
-  assert.match(V2.sold.desc(50, 'Kołobrzeg'), /w miejscowości Kołobrzeg/)
+  assert.match(V2.sold.desc(50, inCity('Kołobrzeg')), /bez uwzględnienia stanu/)
+  assert.match(V2.offers.desc(50, inCity('Kołobrzeg'), false), /bez uwzględnienia stanu/)
+  assert.doesNotMatch(V2.offers.desc(50, inCity('Kołobrzeg'), true), /bez uwzględnienia stanu/) // przy wybranym stanie oferty sa filtrowane
+  assert.match(V2.offers.desc(50, inCity('Kołobrzeg'), false), / w Kołobrzegu \(/)
+  assert.match(V2.offers.desc(50, inCity('Kołobrzeg'), true), / w Kołobrzegu \(/)
+  assert.match(V2.sold.desc(50, inCity('Kołobrzeg')), / w Kołobrzegu \(/)
+})
+
+test('miejscownik miejscowości: znane nazwy odmienione, nieznane "w miejscowości X", brak „w miejscowości Kołobrzeg”', () => {
+  assert.equal(inCity('Kołobrzeg'), 'w Kołobrzegu')
+  assert.equal(inCity(' kolobrzeg '), 'w Kołobrzegu', 'pisownia bez ogonków i spacje')
+  assert.equal(inCity('Ustronie Morskie'), 'w Ustroniu Morskim')
+  assert.equal(inCity('Gdynia'), 'w miejscowości Gdynia', 'spoza słownika: bez zgadywania odmiany')
+  assert.equal(inCity('Inna lokalizacja'), '')
+  assert.equal(inCity('  '), '')
+  for (const c of CITY_LIST) assert.ok(CITY_LOCATIVE[c], `brak miejscownika: ${c}`)
+  assert.doesNotMatch(V2.offers.desc(50, inCity('Kołobrzeg'), false) + V2.sold.desc(50, inCity('Kołobrzeg')), /w miejscowości Kołobrzeg/)
+  assert.match(V2.sold.desc(50, ''), /m² \(środkowe/, 'bez miejscowości zdanie nadal poprawne, bez podwójnej spacji')
+  assert.match(V2.sold.desc(50, 'w miejscowości Gdynia'), /m² w miejscowości Gdynia \(/)
+})
+
+test('zastrzeżenie v2: bez twierdzenia o AI przy cenach ofert (przedziały to percentyle cen z ogłoszeń i rejestru)', () => {
+  assert.doesNotMatch(V2.disclaimer, /sztuczn/i)
+  assert.match(V2.disclaimer, /na podstawie cen ofertowych z ogłoszeń oraz rejestru cen nieruchomości/)
 })
 
 test('oferta = prosza, sprzedane = faktycznie zaplacili; ramka mowi o starszych zasobach i slabszych stanach; nie uśredniamy', () => {
-  assert.match(V2.offers.desc(50, 'Kołobrzeg', false), /proszą/)
-  assert.match(V2.sold.desc(50, 'Kołobrzeg'), /faktycznie zapłacili/)
+  assert.match(V2.offers.desc(50, inCity('Kołobrzeg'), false), /proszą/)
+  assert.match(V2.sold.desc(50, inCity('Kołobrzeg')), /faktycznie zapłacili/)
   assert.match(V2.diff.body, /starsze mieszkania i słabsze stany/)
   assert.match(V2.diff.body, /nie uśredniamy/)
   assert.match(V2.diff.moreBody, /symbolicznej/)

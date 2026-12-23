@@ -75,6 +75,32 @@ function canonical(list: string[], extra: string, value: string, aliases?: Recor
 }
 /** Nazwa z diakrytykami ze slownika albo "Inna lokalizacja"; null = spoza slownika. */
 export const canonicalCity = (v: string): string | null => canonical(CALCULATOR_CONFIG.cities, CALCULATOR_CONFIG.otherCity, v, CALCULATOR_CONFIG.cityAliases)
+/** Miejscownik (po "w") miejscowosci ze slownika; klucz = nazwa kanoniczna. Brak wpisu = "w miejscowosci X" (nie zgadujemy odmiany). */
+export const CITY_LOCATIVE: Record<string, string> = {
+  'Kołobrzeg': 'Kołobrzegu', 'Szczecin': 'Szczecinie', 'Koszalin': 'Koszalinie', 'Świnoujście': 'Świnoujściu', 'Stargard': 'Stargardzie',
+  'Police': 'Policach', 'Goleniów': 'Goleniowie', 'Gryfice': 'Gryficach', 'Białogard': 'Białogardzie', 'Darłowo': 'Darłowie',
+  'Wałcz': 'Wałczu', 'Szczecinek': 'Szczecinku', 'Choszczno': 'Choszcznie', 'Myślibórz': 'Myśliborzu', 'Pyrzyce': 'Pyrzycach',
+  'Barlinek': 'Barlinku', 'Gryfino': 'Gryfinie', 'Nowogard': 'Nowogardzie', 'Trzebiatów': 'Trzebiatowie', 'Międzyzdroje': 'Międzyzdrojach',
+  'Wolin': 'Wolinie', 'Kamień Pomorski': 'Kamieniu Pomorskim', 'Dziwnów': 'Dziwnowie', 'Świdwin': 'Świdwinie', 'Połczyn-Zdrój': 'Połczynie-Zdroju',
+  'Drawsko Pomorskie': 'Drawsku Pomorskim', 'Złocieniec': 'Złocieńcu', 'Czaplinek': 'Czaplinku', 'Łobez': 'Łobzie', 'Resko': 'Resku',
+  'Chojna': 'Chojnie', 'Dębno': 'Dębnie', 'Sławno': 'Sławnie', 'Sianów': 'Sianowie', 'Mielno': 'Mielnie', 'Karlino': 'Karlinie',
+  'Ustronie Morskie': 'Ustroniu Morskim', 'Sarbinowo': 'Sarbinowie', 'Dźwirzyno': 'Dźwirzynie', 'Grzybowo': 'Grzybowie', 'Zieleniewo': 'Zieleniewie',
+  'Bogucino': 'Bogucinie', 'Budzistowo': 'Budzistowie', 'Rewal': 'Rewalu', 'Pobierowo': 'Pobierowie', 'Niechorze': 'Niechorzu',
+  'Pogorzelica': 'Pogorzelicy', 'Mrzeżyno': 'Mrzeżynie', 'Łukęcin': 'Łukęcinie', 'Międzywodzie': 'Międzywodziu', 'Unieście': 'Unieściu',
+  'Darłówko': 'Darłówku', 'Jarosławiec': 'Jarosławcu', 'Ustka': 'Ustce', 'Dąbki': 'Dąbkach', 'Kołczewo': 'Kołczewie', 'Rusinowo': 'Rusinowie',
+  'Mielenko': 'Mielenku', 'Kukinia': 'Kukini', 'Kobylanka': 'Kobylance', 'Bezrzecze': 'Bezrzeczu', 'Mierzyn': 'Mierzynie', 'Skolwin': 'Skolwinie',
+  'Dobra Szczecińska': 'Dobrej Szczecińskiej', 'Kołbaskowo': 'Kołbaskowie',
+}
+/** "w Kołobrzegu" dla znanej miejscowosci; dla nieznanej (np. wpis spoza slownika) "w miejscowości X". Pusta nazwa albo "Inna lokalizacja" = pusty tekst. */
+export function inCity(city: string): string {
+  const name = city.trim()
+  if (!name) return ''
+  const known = canonicalCity(name)
+  if (known === CALCULATOR_CONFIG.otherCity) return ''
+  const loc = known ? CITY_LOCATIVE[known] : undefined
+  return loc ? `w ${loc}` : `w miejscowości ${name}`
+}
+
 /** Nazwa dzielnicy ze slownika albo "Inna dzielnica"; null = spoza slownika. */
 export const canonicalDistrict = (v: string): string | null => canonical(CALCULATOR_CONFIG.districts, CALCULATOR_CONFIG.otherDistrict, v)
 /** Czy miejscowosc to miasto domowe biura (dla ktorego liczymy widelki online). */
