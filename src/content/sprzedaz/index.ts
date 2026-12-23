@@ -1,9 +1,9 @@
+import { FAQ_KUPUJACY } from '../rynekCen'
+
 // Treści stron listingu sprzedaży (SEO, plan TOP Kołobrzeg poz. 1; specyfikacja: _wspolne_pliki/SEO_specyfikacja_strony_sprzedazy_i_miejscowosci_dla_Codexa_2026_10_12.md).
 // Zasady: bez liczb cen z pamięci, bez obietnic i twierdzeń prawnych, Kołobrzeg opisany neutralnie-pozytywnie, bez nazw inwestycji deweloperskich.
 
 export type SaleSection = { heading: string; paragraphs: string[]; bullets?: string[] }
-import { FAQ_KUPUJACY } from '../rynekCen'
-
 export type SaleListingContent = {
   priceBlock?: 'kupujacy'
   propertyType: 'mieszkanie' | 'dom' | 'dzialka'

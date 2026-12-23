@@ -29,21 +29,24 @@ export const metadata: Metadata = {
 }
 
 function Chart() {
-  const W = 640, H = 300, L = 52, R = 16, T = 24, B = 34, mn = 4000, mx = 12000
+  const W = 640, H = 330, L = 82, R = 18, T = 44, B = 42, mn = 4000, mx = 12000
   const X = (i: number) => L + (i * (W - L - R)) / (YEARLY.length - 1)
   const Y = (v: number) => T + ((mx - v) * (H - T - B)) / (mx - mn)
   const line = (key: 'wtorny' | 'pierwotny') => YEARLY.map((r, i) => `${X(i).toFixed(0)},${Y(r[key]).toFixed(0)}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Mediana ceny za metr kwadratowy mieszkań w Kołobrzegu w latach 2017–2026, rynek wtórny i pierwotny" style={{ maxWidth: 640 }} fontFamily="inherit" fontSize={11}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Mediana ceny za metr kwadratowy mieszkań w Kołobrzegu w latach 2017–2026, rynek wtórny i pierwotny" style={{ maxWidth: 640 }} fontFamily="inherit" fontSize={18}>
       {[4000, 6000, 8000, 10000, 12000].map(v => (
-        <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" /><text x={L - 6} y={Y(v) + 4} textAnchor="end" fill="#6b7280">{v / 1000} tys.</text></g>
+        <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" /><text x={L - 8} y={Y(v) + 6} textAnchor="end" fill="#4b5563">{v / 1000} tys.</text></g>
       ))}
-      {YEARLY.map((r, i) => <text key={r.year} x={X(i)} y={H - 12} textAnchor="middle" fill="#6b7280">{r.year}</text>)}
-      <polyline fill="none" stroke="#9aa8c4" strokeWidth={3} points={line('pierwotny')} />
-      <polyline fill="none" stroke="#0d2a5c" strokeWidth={3} points={line('wtorny')} />
-      {YEARLY.map((r, i) => <g key={r.year}><circle cx={X(i)} cy={Y(r.pierwotny)} r={3.5} fill="#9aa8c4" /><circle cx={X(i)} cy={Y(r.wtorny)} r={3.5} fill="#0d2a5c" /></g>)}
-      <text x={L + 8} y={14} fill="#0d2a5c" fontWeight={700}>■ rynek wtórny</text>
-      <text x={L + 120} y={14} fill="#7e8fb3" fontWeight={700}>■ rynek pierwotny</text>
+      {YEARLY.filter((_, i) => i % 3 === 0 || i === YEARLY.length - 1).map(r => {
+        const i = YEARLY.indexOf(r)
+        return <text key={r.year} x={X(i)} y={H - 12} textAnchor="middle" fill="#4b5563">{r.year}</text>
+      })}
+      <polyline fill="none" stroke="#5b6f99" strokeWidth={3} strokeDasharray="7 5" points={line('pierwotny')} />
+      <polyline fill="none" stroke="#0d2a5c" strokeWidth={3.5} points={line('wtorny')} />
+      {YEARLY.map((r, i) => <g key={r.year}><circle cx={X(i)} cy={Y(r.pierwotny)} r={3.5} fill="#5b6f99" /><circle cx={X(i)} cy={Y(r.wtorny)} r={4} fill="#0d2a5c" /></g>)}
+      <line x1={L} x2={L + 28} y1={20} y2={20} stroke="#0d2a5c" strokeWidth={3.5} /><text x={L + 36} y={26} fill="#0d2a5c" fontWeight={700}>rynek wtórny</text>
+      <line x1={L + 220} x2={L + 248} y1={20} y2={20} stroke="#5b6f99" strokeWidth={3} strokeDasharray="7 5" /><text x={L + 256} y={26} fill="#3f4f73" fontWeight={700}>rynek pierwotny</text>
     </svg>
   )
 }
@@ -56,15 +59,9 @@ export default async function Page() {
       { '@type': 'ListItem', position: 1, name: 'Strona główna', item: BASE },
       { '@type': 'ListItem', position: 2, name: 'Raport cen mieszkań w Kołobrzegu', item: url },
     ] },
-    { '@context': 'https://schema.org', '@type': 'Article', headline: REPORT.h1, description: REPORT.description, url, mainEntityOfPage: url,
+    { '@context': 'https://schema.org', '@type': 'Article', headline: REPORT.h1, image: BASE + '/logo.png', description: REPORT.description, url, mainEntityOfPage: url,
       datePublished: REPORT_DATE_PUBLISHED, dateModified: REPORT_DATE_MODIFIED, inLanguage: 'pl-PL',
       author: { '@type': 'Organization', name: 'InvestRent Nieruchomości', url: BASE }, publisher: { '@type': 'Organization', name: 'InvestRent Nieruchomości', url: BASE } },
-    // Dataset: do usunięcia, jeśli Cenogram uzna, że to udostępnianie danych jako zbioru (regulamin § 6); zawiera tylko mediany roczne.
-    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Mediany cen mieszkań w Kołobrzegu 2017–2026 (zł/m², rynek wtórny i pierwotny)',
-      description: `Roczne mediany cen transakcyjnych za m² lokali mieszkalnych w mieście Kołobrzeg (gmina miejska), rynek wtórny i pierwotny. ${SCOPE_NOTE}`,
-      url, inLanguage: 'pl-PL', temporalCoverage: '2017-01-01/2026-12-10', spatialCoverage: { '@type': 'Place', name: 'Kołobrzeg' },
-      creator: { '@type': 'Organization', name: 'InvestRent Nieruchomości', url: BASE }, isBasedOn: 'https://cenogram.pl', dateModified: REPORT_DATE_MODIFIED,
-      variableMeasured: ['Mediana ceny za m² (rynek wtórny)', 'Mediana ceny za m² (rynek pierwotny)', 'Liczba transakcji w medianie'] },
   ]
   return (
     <>
@@ -86,7 +83,8 @@ export default async function Page() {
               <Chart />
               <div style={{ overflowX: 'auto', marginTop: 12 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 520 }}>
-                  <thead><tr><th style={{ ...th, textAlign: 'left' }}>Rok</th><th style={th}>Rynek wtórny (zł/m²)</th><th style={th}>Transakcji w medianie</th><th style={th}>Rynek pierwotny (zł/m²)</th><th style={th}>Transakcji w medianie</th></tr></thead>
+                  <caption style={{ position: 'absolute', left: -9999 }}>Mediana ceny za m² mieszkań w Kołobrzegu, lata 2017–2026</caption>
+                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Rok</th><th scope="col" style={th}>Rynek wtórny (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th><th scope="col" style={th}>Rynek pierwotny (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th></tr></thead>
                   <tbody>
                     {YEARLY.map(r => (
                       <tr key={r.year}>
@@ -104,7 +102,8 @@ export default async function Page() {
               <h2 style={h2}>Ostatnie 12 miesięcy i rok wcześniej (rynek wtórny)</h2>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 480 }}>
-                  <thead><tr><th style={{ ...th, textAlign: 'left' }}>Okres</th><th style={th}>Mediana (zł/m²)</th><th style={th}>Transakcji w medianie</th><th style={th}>Zarejestrowanych transakcji</th></tr></thead>
+                  <caption style={{ position: 'absolute', left: -9999 }}>Ostatnie 12 miesięcy i rok wcześniej, rynek wtórny</caption>
+                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Okres</th><th scope="col" style={th}>Mediana (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th><th scope="col" style={th}>Zarejestrowanych transakcji</th></tr></thead>
                   <tbody>
                     <tr><td style={{ ...td, textAlign: 'left' }}>{LAST12.period}</td><td style={td}>{nf(LAST12.median)}</td><td style={td}>{LAST12.nMedian}</td><td style={td}>{LAST12.registered}</td></tr>
                     <tr><td style={{ ...td, textAlign: 'left' }}>{PREV12.period}</td><td style={td}>{nf(PREV12.median)}</td><td style={td}>{PREV12.nMedian}</td><td style={td}>{PREV12.registered}</td></tr>
