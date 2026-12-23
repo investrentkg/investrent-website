@@ -81,10 +81,11 @@ export default async function Page() {
             <section style={{ margin: '28px 0' }}>
               <h2 style={h2}>Mediana ceny za m², 2017–2026</h2>
               <Chart />
+              <p style={{ fontSize: 12.5, color: '#6b7280', marginTop: 6 }}>Rok 2026: dane do {STAN_DO.slice(0, 5)}.</p>
               <div style={{ overflowX: 'auto', marginTop: 12 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 520 }}>
                   <caption style={{ position: 'absolute', left: -9999 }}>Mediana ceny za m² mieszkań w Kołobrzegu, lata 2017–2026</caption>
-                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Rok</th><th scope="col" style={th}>Rynek wtórny (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th><th scope="col" style={th}>Rynek pierwotny (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th></tr></thead>
+                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Rok</th><th scope="col" style={th}>Rynek wtórny (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th><th scope="col" style={th}>Rynek pierwotny (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th></tr></thead>
                   <tbody>
                     {YEARLY.map(r => (
                       <tr key={r.year}>
@@ -103,14 +104,14 @@ export default async function Page() {
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 480 }}>
                   <caption style={{ position: 'absolute', left: -9999 }}>Ostatnie 12 miesięcy i rok wcześniej, rynek wtórny</caption>
-                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Okres</th><th scope="col" style={th}>Mediana (zł/m²)</th><th scope="col" style={th}>Transakcji w medianie</th><th scope="col" style={th}>Zarejestrowanych transakcji</th></tr></thead>
+                  <thead><tr><th scope="col" style={{ ...th, textAlign: 'left' }}>Okres</th><th scope="col" style={th}>Mediana (zł/m²)</th><th scope="col" style={th}>Transakcje użyte do mediany</th><th scope="col" style={th}>Odnotowane transakcje</th></tr></thead>
                   <tbody>
                     <tr><td style={{ ...td, textAlign: 'left' }}>{LAST12.period}</td><td style={td}>{nf(LAST12.median)}</td><td style={td}>{LAST12.nMedian}</td><td style={td}>{LAST12.registered}</td></tr>
                     <tr><td style={{ ...td, textAlign: 'left' }}>{PREV12.period}</td><td style={td}>{nf(PREV12.median)}</td><td style={td}>{PREV12.nMedian}</td><td style={td}>{PREV12.registered}</td></tr>
                   </tbody>
                 </table>
               </div>
-              <p style={{ ...p, marginTop: 10 }}>Mediana jest na podobnym poziomie, a transakcji zarejestrowano ok. {growthPct()}% więcej. Średnia powierzchnia mieszkań na rynku wtórnym w ostatnich 12 miesiącach to {LAST12.avgArea} m². Na rynku pierwotnym w tym samym okresie mediana wyniosła {nf(LAST12_PIERWOTNY.median)} zł/m² ({LAST12_PIERWOTNY.registered} transakcji, {LAST12_PIERWOTNY.nMedian} w medianie).</p>
+              <p style={{ ...p, marginTop: 10 }}>Mediana jest na podobnym poziomie, a transakcji odnotowano ok. {growthPct()}% więcej. Średnia powierzchnia mieszkań na rynku wtórnym w ostatnich 12 miesiącach to {LAST12.avgArea} m². Na rynku pierwotnym w tym samym okresie mediana wyniosła {nf(LAST12_PIERWOTNY.median)} zł/m² ({LAST12_PIERWOTNY.registered} transakcji, {LAST12_PIERWOTNY.nMedian} w medianie).</p>
             </section>
 
             <section style={{ margin: '28px 0' }}>
