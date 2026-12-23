@@ -82,7 +82,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
             <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15 }}>Kołobrzeg, Mielno, Dźwirzyno i okolice Bałtyku</p>
           </div>
         </div>
-        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} initialFilters={urlFilters} priorityFirst />
+        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} initialFilters={urlFilters} priorityFirst offersPage />
         {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={offersAllLinksHeading(transaction_type)} />}
         {!agent_id && <PathChoice id="sciezki-oferty" />}
       </main>
