@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sendPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
+import { sendPhoneRequest, shouldCountPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
 import { sendFunnelStep, utmFromSearch, FUNNEL_URL } from './funnel.ts'
 import { interpretResponse, buildLeadRequest, EMPTY_FORM } from './valuation.ts'
 
@@ -193,4 +193,11 @@ test('callback bez odpowiedzi wygasa i przechodzi do awaryjnego leada', async ()
   })
   assert.deepEqual(result, { ok: true, via: 'lead' })
   assert.equal(fallbackCalls, 1)
+})
+
+test('konwersja: nie liczymy powtorki ani wypelnionej pulapki (honeypot)', () => {
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'callback' }), true)
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead', repeat: true }), false)
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead' }, true), false)
+  assert.equal(shouldCountPhoneRequest({ ok: false, reason: 'x' }), false)
 })

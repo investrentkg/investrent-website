@@ -23,6 +23,8 @@ export type PhoneRequestInput = {
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
 export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
+/** Konwersja liczy sie tylko dla zapisanego zgloszenia: nie dla powtorki tego samego numeru i nie dla wypelnionej pulapki (honeypot). */
+export const shouldCountPhoneRequest = (result: PhoneRequestResult, honeypotFilled = false): boolean => result.ok && !result.repeat && !honeypotFilled
 export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
