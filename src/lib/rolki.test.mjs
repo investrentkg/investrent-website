@@ -58,8 +58,8 @@ test('film pobiera się dopiero po kliknięciu, a pasek jest tylko na /sprzedaz'
 })
 
 test('wynajem: pasek oznacza ofertę na wynajem, a okładka nie ma ujemnego odstępu między słowami (cena „699 000")', () => {
-  const cards = rolkiDoPaska([rolka(1), rolka(2)], [{ ...offer(1), transaction_type: 'wynajem' }, { ...offer(2), transaction_type: 'sprzedaz' }])
-  assert.deepEqual(cards.map(k => k.wynajem), [true, false])
+  const cards = rolkiDoPaska([rolka(1), rolka(2), rolka(3)], [{ ...offer(1), transaction_type: 'wynajem' }, { ...offer(2), transaction_type: 'sprzedaz' }, { ...offer(3), transaction_type: 'sprzedaz' }])
+  assert.deepEqual(cards.map(k => k.wynajem), [true, false, false])
   assert.doesNotMatch(read('../app/globals.css').match(/\.rk-napis \{[^}]*\}/)[0], /word-spacing/)
   assert.match(read('../components/RolkaOkladka.tsx'), /rk-sp/)
 })
