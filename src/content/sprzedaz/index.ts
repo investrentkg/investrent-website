@@ -22,7 +22,7 @@ export const MIESZKANIA: SaleListingContent = {
   propertyType: 'mieszkanie',
   path: '/mieszkania-na-sprzedaz-kolobrzeg',
   title: 'Mieszkania na sprzedaż Kołobrzeg – oferty',
-  description: 'Mieszkania na sprzedaż w Kołobrzegu i okolicach: aktualne oferty biura InvestRent, wskazówki przed zakupem i bezpłatna pomoc w wyborze.',
+  description: 'Mieszkania na sprzedaż w Kołobrzegu: oferty InvestRent i ceny za m² z transakcji w mieście. Pierwsza rozmowa bezpłatna.',
   h1: 'Mieszkania na sprzedaż w Kołobrzegu',
   breadcrumb: 'Mieszkania na sprzedaż',
   lead: 'Aktualne oferty mieszkań w Kołobrzegu i okolicach. Pomagamy znaleźć lokal, który pasuje do Twojego budżetu i sposobu korzystania, od apartamentu blisko plaży po mieszkanie na stałe.',
