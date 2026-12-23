@@ -29,6 +29,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Testy jednostkowe
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(find src -name '*.test.mjs' | sort)
+          echo "Pliki testowe: $(echo "$files" | wc -l)"
+          node --test $files
+
       - name: TypeScript check
         run: npx tsc --noEmit
         # Next.js nie failuje na TS errors podczas build ale dobrze wiedzieć
