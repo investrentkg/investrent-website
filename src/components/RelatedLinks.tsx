@@ -8,12 +8,13 @@ const HUB = '/nadmorskie-miejscowosci-kolobrzeg'
 export type RelatedKey = 'wycena' | 'sprzedaz' | 'kupno' | 'kolobrzeg' | 'home' | 'hub' | 'blog'
 
 const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
-  wycena: [{ href: POST_A, title: 'Zobacz, ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne' }],
+  wycena: [{ href: '/sprzedaz', title: 'Sprzedaż mieszkania w Kołobrzegu: jak pracujemy i co robimy za Ciebie' }, { href: POST_A, title: 'Zobacz, ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne' }],
   sprzedaz: [
     { href: '/dzialki-na-sprzedaz-kolobrzeg', title: 'Działki na sprzedaż w Kołobrzegu i okolicy: oferty' },
     { href: '/mieszkania-na-sprzedaz-kolobrzeg', title: 'Mieszkania na sprzedaż w Kołobrzegu: aktualne oferty' },
     { href: '/domy-na-sprzedaz-kolobrzeg', title: 'Domy na sprzedaż w Kołobrzegu i okolicy: aktualne oferty' },
     { href: POST_A, title: 'Jakie ceny widzimy na rynku: ceny ofertowe i transakcyjne w Kołobrzegu' },
+    { href: '/raport-cen-mieszkan-kolobrzeg', title: 'Raport cen mieszkań w Kołobrzegu: mediany z lat 2017–2026' },
     { href: HUB, title: 'Nieruchomości w nadmorskich miejscowościach koło Kołobrzegu' },
   ],
   kupno: [
@@ -21,6 +22,8 @@ const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
     { href: '/mieszkania-na-sprzedaz-kolobrzeg', title: 'Mieszkania na sprzedaż w Kołobrzegu: aktualne oferty' },
     { href: '/domy-na-sprzedaz-kolobrzeg', title: 'Domy na sprzedaż w Kołobrzegu i okolicy: aktualne oferty' },
     { href: POST_B, title: 'Od czego zależy cena kupowanego mieszkania' },
+    { href: '/raport-cen-mieszkan-kolobrzeg', title: 'Raport cen mieszkań w Kołobrzegu: ile kosztuje metr kwadratowy' },
+    { href: '/sprzedaz', title: 'Sprzedaż mieszkania w Kołobrzegu: jak pracujemy' },
     { href: HUB, title: 'Nadmorskie miejscowości w okolicy Kołobrzegu' },
   ],
   kolobrzeg: [
@@ -42,7 +45,7 @@ const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
     { href: '/kupno', title: 'Pomoc przy zakupie nieruchomości' },
     { href: '/wynajem', title: 'Wynajem mieszkań w Kołobrzegu' },
   ],
-  hub: [{ href: POST_A, title: 'Ceny ofertowe i transakcyjne w Kołobrzegu' }],
+  hub: [{ href: POST_A, title: 'Ceny ofertowe i transakcyjne w Kołobrzegu' }, { href: '/raport-cen-mieszkan-kolobrzeg', title: 'Raport cen mieszkań w Kołobrzegu: mediany z lat 2017–2026' }],
 }
 
 export default function RelatedLinks({ page }: { page: RelatedKey }) {

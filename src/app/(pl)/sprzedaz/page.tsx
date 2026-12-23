@@ -1,6 +1,8 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import Nav from '@/components/Nav'
 import RelatedLinks from '@/components/RelatedLinks'
+import CenyRynkuBlock from '@/components/CenyRynkuBlock'
+import { FAQ_SPRZEDAJACY } from '@/content/rynekCen'
 import CurrentOffersLinks from '@/components/CurrentOffersLinks'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -58,7 +60,7 @@ const FAQ_BASE = [
   { q: 'Czy muszę być obecny przy prezentacjach nieruchomości?', a: 'Nie musisz — możemy prowadzić prezentacje samodzielnie, informując Cię na bieżąco o zainteresowaniu i feedbacku od oglądających. Wielu naszych klientów sprzedaje nieruchomość, mieszkając w innym mieście.' },
 ]
 
-const FAQ: { q: string; a: string; linkLabel?: string; linkHref?: string }[] = [...FAQ_BASE, ...NEW_FAQ]
+const FAQ: { q: string; a: string; linkLabel?: string; linkHref?: string }[] = [...FAQ_BASE, ...NEW_FAQ, ...FAQ_SPRZEDAJACY]
 
 export default async function SprzedazPage() {
   const [officeData, reviewsData, contentData] = await Promise.all([
@@ -200,6 +202,13 @@ export default async function SprzedazPage() {
                 )
               })}
             </div>
+          </div>
+        </div>
+
+        {/* Ceny transakcyjne w Kołobrzegu (SEO, fraza: sprzedaż mieszkania Kołobrzeg) */}
+        <div style={{ background: 'white', padding: '8px 0 40px' }}>
+          <div className="container" style={{ maxWidth: 760 }}>
+            <CenyRynkuBlock variant="sprzedajacy" />
           </div>
         </div>
 
