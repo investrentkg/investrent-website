@@ -7,7 +7,7 @@ import { serializeJsonLd } from '@/lib/jsonLd'
 import { getOffice } from '@/lib/api'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import {
-  REPORT, REPORT_PATH, YEARLY, LAST12, PREV12, LAST12_PIERWOTNY, STAN_DO, nf, growthPct,
+  REPORT, REPORT_PATH, YEARLY, LAST12, PREV12, LAST12_PIERWOTNY, nf, growthPct,
   SOURCE_LINE1, SOURCE_LINE2, SCOPE_NOTE, STAN_DO_KROTKO, REPORT_DATE_PUBLISHED, REPORT_DATE_MODIFIED,
 } from '@/content/rynekCen'
 
