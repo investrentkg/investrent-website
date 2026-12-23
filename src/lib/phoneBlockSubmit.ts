@@ -23,10 +23,13 @@ export type PhoneRequestInput = {
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
 export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
+/** Konwersja liczy sie tylko dla zapisanego zgloszenia: nie dla powtorki tego samego numeru i nie dla wypelnionej pulapki (honeypot). */
+export const shouldCountPhoneRequest = (result: PhoneRequestResult, honeypotFilled = false): boolean => result.ok && !result.repeat && !honeypotFilled
 export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
   fetchImpl?: typeof fetch
+  callbackTimeoutMs?: number
   /** nowy token Turnstile po nieudanym callbacku (token jest jednorazowy); null = nie udalo sie go wydac */
   freshToken?: () => Promise<string | null>
   /** zapis awaryjny: dotychczasowy lead z wynikiem w notes (cialo budowane przez wolajacego) */
@@ -61,11 +64,12 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
           ...(input.metaTracking ? { meta_tracking: input.metaTracking } : {}),
           hp_field: input.honeypot ?? '',
         }),
+        signal: AbortSignal.timeout(deps.callbackTimeoutMs ?? 15000),
       })
       if (res.ok) {
-        let data: { ok?: unknown; meta_capi?: unknown } | null = null
+        let data: { ok?: unknown; lead_recorded?: unknown; meta_capi?: unknown } | null = null
         try { data = await res.json() } catch { /* pusta odpowiedz */ }
-        if (!data || data.ok === true) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
+        if (!data || (data.ok === true && data.lead_recorded !== false)) return { ok: true, via: 'callback', ...(data && data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}), ...(markLeadSent(input.phone) ? { repeat: true } : {}) }
       }
       // blad HTTP albo odpowiedz bez ok: tryb awaryjny ponizej
     } catch { /* siec: tryb awaryjny ponizej */ }

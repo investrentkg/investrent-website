@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sendPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
+import { sendPhoneRequest, shouldCountPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
 import { sendFunnelStep, utmFromSearch, FUNNEL_URL } from './funnel.ts'
 import { interpretResponse, buildLeadRequest, EMPTY_FORM } from './valuation.ts'
 
@@ -61,6 +61,17 @@ test('adapter: blad sieci / HTTP 500 callbacku -> awaryjnie jeden lead; porazka 
   assert.deepEqual(await sendPhoneRequest(base, mk(async () => okRes({}, 500))), { ok: true, via: 'lead' })
   assert.equal(leads, 2)
   assert.deepEqual(await sendPhoneRequest(base, mk(async () => okRes({}, 500), async () => ({ ok: false, reason: 'timeout' }))), { ok: false, reason: 'timeout' })
+})
+test('adapter: callback ok bez zapisanego leada -> zapis awaryjny zamiast fałszywego sukcesu', async () => {
+  let leadCalls = 0
+  const result = await sendPhoneRequest(base, {
+    callbackEnabled: true,
+    callbackUrl: 'x',
+    fetchImpl: async () => okRes({ ok: true, lead_recorded: false }),
+    submitLeadFallback: async () => { leadCalls++; return { ok: true } },
+  })
+  assert.deepEqual(result, { ok: true, via: 'lead' })
+  assert.equal(leadCalls, 1)
 })
 test('adapter: po nieudanym callbacku zapis awaryjny dostaje NOWY token Turnstile (zuzyty odrzucilby serwer)', async () => {
   const input = { ...base, turnstileToken: 'stary' }
@@ -167,4 +178,26 @@ test('adapter: meta_capi z odpowiedzi callbacku i z leada awaryjnego trafia do w
   assert.deepEqual(await sendPhoneRequest(base, fb(sig)), { ok: true, via: 'lead', metaCapi: sig })
   assert.deepEqual(await sendPhoneRequest(base, fb(null)), { ok: true, via: 'lead', metaCapi: null })
   assert.deepEqual(await sendPhoneRequest(base, fb(undefined)), { ok: true, via: 'lead' })
+})
+
+test('callback bez odpowiedzi wygasa i przechodzi do awaryjnego leada', async () => {
+  let fallbackCalls = 0
+  const result = await sendPhoneRequest(base, {
+    callbackEnabled: true,
+    callbackUrl: 'https://api.test/callback',
+    callbackTimeoutMs: 10,
+    fetchImpl: (_url, init) => new Promise((resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'TimeoutError')), { once: true })
+    }),
+    submitLeadFallback: async () => { fallbackCalls += 1; return { ok: true } },
+  })
+  assert.deepEqual(result, { ok: true, via: 'lead' })
+  assert.equal(fallbackCalls, 1)
+})
+
+test('konwersja: nie liczymy powtorki ani wypelnionej pulapki (honeypot)', () => {
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'callback' }), true)
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead', repeat: true }), false)
+  assert.equal(shouldCountPhoneRequest({ ok: true, via: 'lead' }, true), false)
+  assert.equal(shouldCountPhoneRequest({ ok: false, reason: 'x' }), false)
 })

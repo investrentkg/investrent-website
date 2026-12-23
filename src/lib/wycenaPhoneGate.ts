@@ -20,7 +20,8 @@ export function gateSales(view: MarketCardView | null, areaM2: number | null, ci
   }
   const tx = view.transactions
   if (!tx) return 'unknown'
-  return tx.count >= 15 && tx.p25 != null && tx.p75 != null ? 'ok' : 'few'
+  if (tx.count < 15) return 'few'
+  return tx.p25 != null && tx.p75 != null ? 'ok' : 'unknown'
 }
 
 /** Czy na ekranie widać ceny ofert (transakcji w tym układzie nie pokazujemy nigdy). */
