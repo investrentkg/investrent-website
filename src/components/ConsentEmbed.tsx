@@ -162,7 +162,7 @@ export default function MapEmbed({
       </div>
       {!hideLink && (
         <div style={{ padding: '8px 12px 10px', textAlign: 'right', fontSize: 12.5 }}>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline' }}>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener noreferrer" style={{ color: '#1a4fa0', textDecoration: 'underline', display: 'inline-block', padding: '14px 0' }}>
             {t.openInMaps}
           </a>
         </div>
