@@ -47,3 +47,12 @@ test('/kolobrzeg i inne strony z tą samą listą nie dostają nowego układu, t
   assert.match(read('../app/(pl)/oferty/page.tsx'), /<OffersPageClient[^>]*\soffersPage/)
   for (const f of ['kolobrzeg', 'kupno', 'wynajem']) assert.doesNotMatch(read(`../app/(pl)/${f}/page.tsx`), /offersPage/)
 })
+
+test('strona główna i lista poza /oferty zachowują dotychczasowy zapis liczb (zamrożone do 19.01.2027)', () => {
+  const home = read('../components/OffersSection.tsx').split('function HomeOfferCard')[1]
+  assert.doesNotMatch(home, /pricePerM2Label/)
+  const list = read('../app/(pl)/oferty/OffersPageClient.tsx').split('function OfferCard')[1].split('const SEL')[0]
+  for (const m of list.matchAll(/(?:areaLabel|pricePerM2Label)\(/g)) {
+    assert.match(list.slice(Math.max(0, m.index - 80), m.index), /offersPage \?/, 'zapis liczb tylko pod warunkiem offersPage')
+  }
+})

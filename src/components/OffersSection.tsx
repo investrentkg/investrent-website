@@ -108,7 +108,7 @@ function HomeOfferCard({ offer, tab }: { offer: Offer; tab: string }) {
       </div>
       <div className="ob">
         <div className="pr">{priceLabel(offer.price)}</div>
-        <div className="pm">{offer.price_per_m2 ? pricePerM2Label(offer.price_per_m2) : ''}{offer.price_per_m2 && fmtArea ? ' · ' : ''}{fmtArea ? `${fmtArea} m²` : ''}</div>
+        <div className="pm">{offer.price_per_m2 ? `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²` : ''}{offer.price_per_m2 && fmtArea ? ' · ' : ''}{fmtArea ? `${fmtArea} m²` : ''}</div>
         <div className="lc"><MapPin size={16} aria-hidden="true" />{offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}</div>
         <div className="tt">{type}{offer.rooms_count ? `, ${offer.rooms_count} pok.` : ''}{offer.ref_number ? ` · ${offer.ref_number}` : ''}</div>
       </div>
