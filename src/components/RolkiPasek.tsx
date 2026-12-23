@@ -1,5 +1,6 @@
 "use client"
 import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import type { KartaRolki } from '@/lib/rolki'
 import RolkaPlayer from '@/components/RolkaPlayer'
 import { RolkaNapis, ZnakPlay } from '@/components/RolkaOkladka'
@@ -13,7 +14,7 @@ export default function RolkiPasek({ karty }: { karty: KartaRolki[] }) {
       <div className="container">
         <div className="m3-sechead">
           <h2 className="m3-h2">Tak pokazujemy nieruchomości</h2>
-          <div className="m3-tabs"><a className="more" href="#kontakt">Chcę tak pokazać swoją nieruchomość →</a></div>
+          <div className="m3-tabs"><a className="more" href="#kontakt">Chcę tak pokazać swoją nieruchomość <ArrowRight size={16} strokeWidth={2.5} aria-hidden="true" /></a></div>
         </div>
         <div className="rk-tor">
           {karty.map(k => {

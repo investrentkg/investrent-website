@@ -753,7 +753,8 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
   position: absolute; left: 6%; bottom: 5%; z-index: 1; color: #fffbf0; font-family: 'Rolka Cena', 'Arial Narrow', Arial, sans-serif; font-weight: 800;
   font-size: 62px; line-height: .78; white-space: nowrap; text-shadow: 0 2px 22px rgba(5,13,31,.5);
 }
-.rk-sp { display: inline-block; width: .16em; }
+.rk-sp { display: inline-block; width: .08em; }
+.rk-pasek .m3-tabs .more { gap: 5px; }
 .rk-napis sup { font-size: .42em; line-height: 1; vertical-align: baseline; position: relative; top: -.98em; margin-left: .06em; }
 .rk-play {
   position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #f5a623; color: #0d2a5c;
@@ -784,6 +785,9 @@ html:has(.wy-pad) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 96px); }
 .rk-zamknij:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 @media (max-width: 900px) { .rk-karta .rk-napis { font-size: 6.6vw; } .rk-karta .rk-play { width: 48px; height: 48px; right: 16px; bottom: 16px; } }
 @media (max-width: 700px) {
+  /* Odstępy nagłówka paska jak w makiecie V2: link zostaje z polem dotyku 44 px, ale tekst i karta stoją wyżej. */
+  .rk-pasek .m3-sechead { margin-bottom: 26px; }
+  .rk-pasek .m3-tabs .more { margin: -8px 0; }
   .rk-tor { display: flex; gap: 14px; margin-right: -16px; padding: 0 16px 14px 0; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
   .rk-karta { flex: 0 0 268px; scroll-snap-align: start; }
   .rk-karta .rk-napis { font-size: 47px; }

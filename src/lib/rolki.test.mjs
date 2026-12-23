@@ -64,6 +64,12 @@ test('wynajem: pasek oznacza ofertę na wynajem, a okładka nie ma ujemnego odst
   assert.match(read('../components/RolkaOkladka.tsx'), /rk-sp/)
 })
 
+test('pasek: strzałka linku to ikona SVG (lucide), nie znak z zapasowej czcionki', () => {
+  const pasek = read('../components/RolkiPasek.tsx')
+  assert.match(pasek, /<ArrowRight /)
+  assert.doesNotMatch(pasek, /→/)
+})
+
 test('galeria: cena nie jest pokazywana na okładce oferty sprzedanej, a /sprzedaz nie pada przy błędzie pobrania ofert', () => {
   assert.match(read('../app/(pl)/oferty/[id]/OfferDetailClient.tsx'), /sprzedana=\{rolka\.status === 'sprzedana'\}/)
   assert.match(read('../app/(pl)/sprzedaz/page.tsx'), /try \{ rolki = rolkiDoPaska[^\n]*\} catch/)
