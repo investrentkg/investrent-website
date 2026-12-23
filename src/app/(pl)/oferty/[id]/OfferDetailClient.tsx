@@ -277,7 +277,7 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
           onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
           {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
-              Znak wodny jest w prawym dolnym rogu zdjęcia, więc kadrujemy od lewej (objectPosition), a licznik stoi po lewej.
+              Znak wodny jest w prawym dolnym rogu zdjęcia, więc kadrujemy od prawej (objectPosition: right center), a licznik stoi po lewej.
               fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
               (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

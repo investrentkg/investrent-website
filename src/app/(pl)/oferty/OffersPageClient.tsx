@@ -146,6 +146,15 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
   const [showAdvanced, setShowAdvanced] = useState(false)
   // Panel filtrów na telefonie, tylko /oferty: w pasku zostaje lokalizacja i „Filtry", reszta jest w panelu (klasy .of-* w globals.css).
   const [panelOpen, setPanelOpen] = useState(false)
+  // Panel jest tylko na telefonie: po poszerzeniu okna (obrót, desktop) zamykamy go, żeby nie został bez przycisku „Filtry".
+  useEffect(() => {
+    if (!offersPage || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(min-width: 769px)')
+    const onChange = () => { if (mq.matches) setPanelOpen(false) }
+    onChange()
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
+  }, [offersPage])
   const LIMIT = 9
 
   const f = (k: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
