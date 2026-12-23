@@ -40,9 +40,20 @@ test('wariant karty: obietnica przedziału tylko dla Kołobrzegu z co najmniej 1
   assert.equal(gateShowsOffers(card(tx(20)), 45), false, 'same transakcje to nie są widoczne ceny')
 })
 
-test('regresje bramki: w trybie AB bramka telefonu nalezy tylko do wariantu B', () => {
+test('regresje bramki: tylko wariant B w AB, zachowanie karty, pusty stan i podstawa', () => {
   const client = read('../app/(pl)/wycena/WycenaClient.tsx')
   assert.match(client, /GATE_FLAG_ON && \(!\(WYCENA_SCREEN1_V4_ELIGIBLE && WYCENA_SCREEN1_V4_MODE === 'ab'\) \|\| s1Arm === 'b'\)/)
+  const hook = read('./useMarketCard.ts')
+  assert.match(hook, /preserveCardOnFailure && sameToken && \(next\.kind === 'none' \|\| next\.kind === 'nodata'\) && currentView\?\.kind === 'card' \? currentView : next/)
+  assert.match(hook, /setFailed\(false\)\s+setBusy\(true\)/, 'nowe zapytanie czyści poprzedni błąd')
+  const cardSource = read('../app/(pl)/wycena/MarketCard.tsx')
+  assert.match(cardSource, /failed && <div role="status"/)
+  assert.doesNotMatch(cardSource, /lastGoodFilters/, 'nieudany filtr nie nadpisuje i nie przywraca niezweryfikowanego stanu')
+  assert.match(cardSource, /setLocal\(\{ rooms: filters\?\.rooms \?\? null, floor: filters\?\.floor_group \?\? null, district: filters\?\.district \?\? null \}\)/, 'nieudany filtr można cofnąć do wartości wejściowych')
+  const result = read('../app/(pl)/wycena/ResultV4f.tsx')
+  assert.match(result, /gate && !offers && <Tile/)
+  assert.match(result, /<div className="wy-r4-narrow">/)
+  assert.match(result, /gate \? G\.offers\.glossary : R\.basis\.body\(p\.bandLabel, p\.city\)/, 'bramka używa istniejącego tekstu, bo brak zatwierdzonej wersji podstawy')
 })
 
 test('teksty: przy małej liczbie transakcji bez obietnicy cen sprzedaży; forma „Państwo”', () => {
