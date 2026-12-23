@@ -13,6 +13,7 @@
 - [Wycena mieszkania online](https://www.investrent.com.pl/wycena)
 
 ## Dane i metodologia cen
+- [Raport cen mieszkań w Kołobrzegu 2017–2026](https://www.investrent.com.pl/raport-cen-mieszkan-kolobrzeg): mediany cen za m² z transakcji (Rejestr Cen Nieruchomości, dane przetworzone przez Cenogram.pl), tabele roczne i opis metody; zestawienie i opis: InvestRent.
 - [Ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne](https://www.investrent.com.pl/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-transakcyjne): ceny ofertowe (z naszych ofert) i transakcyjne (Rejestr Cen Nieruchomości) pokazujemy obok siebie, z liczbą transakcji; mediana tylko przy co najmniej 10 transakcjach.
 - [Ceny nieruchomości w Kołobrzegu: co wpływa na wartość](https://www.investrent.com.pl/blog/ceny-nieruchomosci-w-kolobrzegu-ile-realnie-kosztuje-mieszkanie-nad-morzem-i-od-)
 
