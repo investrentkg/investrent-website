@@ -6,6 +6,7 @@
 
 export const REPORT_PATH = '/raport-cen-mieszkan-kolobrzeg'
 export const STAN_DO = '10.12.2026'
+export const STAN_DO_KROTKO = STAN_DO.slice(0, 5) // 10.12
 // Data publikacji raportu (do ustawienia przy wdrożeniu; używana w danych strukturalnych).
 export const REPORT_DATE_PUBLISHED = '2026-12-23'
 export const REPORT_DATE_MODIFIED = '2026-12-23'
@@ -80,14 +81,14 @@ export const REPORT = {
   title: 'Raport cen mieszkań w Kołobrzegu 2017–2026',
   description: `Mediany cen za m² mieszkań w Kołobrzegu w latach 2017–2026, rynek wtórny i pierwotny, ostatnie 12 miesięcy. Dane transakcyjne, stan do ${STAN_DO}.`,
   lead: `W ostatnich 12 miesiącach (${LAST12.period}) mediana ceny mieszkań z rynku wtórnego w Kołobrzegu wyniosła ${nf(LAST12.median)} zł/m², wobec ${nf(PREV12.median)} zł rok wcześniej. Odnotowano ok. ${growthPct()}% więcej transakcji: ${LAST12.registered} wobec ${PREV12.registered}.`,
-  intro: `Raport pokazuje ceny transakcyjne mieszkań w mieście Kołobrzeg (gmina miejska) w latach 2017–2026. Od dwóch lat mediana na rynku wtórnym utrzymuje się na podobnym poziomie: ${nf(W2024)} zł/m² w 2024 r., ${nf(W2025)} zł w 2025 r., ${nf(W2026)} zł w 2026 r. (do 10.12). Od 2017 r. wzrosła nominalnie ponad dwukrotnie, z ${nf(W2017)} zł/m².`,
+  intro: `Raport pokazuje ceny transakcyjne mieszkań w mieście Kołobrzeg (gmina miejska) w latach 2017–2026. Od dwóch lat mediana na rynku wtórnym utrzymuje się na podobnym poziomie: ${nf(W2024)} zł/m² w 2024 r., ${nf(W2025)} zł w 2025 r., ${nf(W2026)} zł w 2026 r. (do ${STAN_DO_KROTKO}). Od 2017 r. wzrosła nominalnie ponad dwukrotnie, z ${nf(W2017)} zł/m².`,
   howToRead: [
     'Mediana to wartość środkowa: połowa transakcji miała niższą cenę za m², połowa wyższą.',
     'Rynek wtórny to mieszkania z drugiej ręki, rynek pierwotny to sprzedaż nowych lokali. Podajemy je osobno.',
     'Liczymy transakcje wolnorynkowe, tak jak klasyfikuje je Cenogram.pl.',
     'Zakres to miasto Kołobrzeg (gmina miejska). Nie podajemy adresów ani nazwisk, tylko wartości zbiorcze.',
     'Liczba transakcji użytych do mediany może być niższa od liczby odnotowanych, bo nie każda nadaje się do wyliczenia ceny za m².',
-    `Mediana za 2026 r. do 10.12 (${nf(W2026)} zł/m²) i za 12 miesięcy od 11.12.2025 (${nf(LAST12.median)} zł/m²) to dwie różne wartości, bo obejmują różne okresy.`,
+    `Mediana za 2026 r. do ${STAN_DO_KROTKO} (${nf(W2026)} zł/m²) i za 12 miesięcy od ${LAST12.period.split('–')[0]} (${nf(LAST12.median)} zł/m²) to dwie różne wartości, bo obejmują różne okresy.`,
     'Raport nie jest wyceną ani prognozą cen.',
   ],
   buyer: 'Na rynku wtórnym mediana utrzymuje się na podobnym poziomie od dwóch lat. Porównaj cenę za m² oglądanego mieszkania z tą wartością i zapytaj, skąd wynika różnica.',
