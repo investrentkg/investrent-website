@@ -31,7 +31,8 @@ const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.pn
 
 // Okladki z Unsplash ida przez optymalizator next/image (serwer Vercel pobiera obraz),
 // pozostale zrodla (nasz Supabase Storage) bez zmian - przeglad prawny runda 2 (25.09.2026).
-const isUnsplash = (u: string) => u.startsWith('https://images.unsplash.com/')
+// Okladki z Supabase tez przez optymalizator (karta 400 px, a plik ma ok. 600 kB); hosty sa w remotePatterns (next.config.js).
+const isUnsplash = (u: string) => u.startsWith('https://images.unsplash.com/') || u.startsWith('https://sqpepaiqwxginqnglspl.supabase.co/')
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })
