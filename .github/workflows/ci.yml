@@ -38,5 +38,18 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: https://api.investrent.com.pl
 
+      - name: Node 24 do testów (testy importują .ts; Node 20 nie zdejmuje typów)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Testy jednostkowe
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(find src -name '*.test.mjs' | sort)
+          echo "Pliki testowe: $(echo "$files" | wc -l)"
+          node --test $files
+
       - name: ✅ Build OK
         run: echo "Build zakończony pomyślnie"
