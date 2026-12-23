@@ -33,6 +33,7 @@ const BIURO: L[] = [
   { label: 'O nas', href: '/o-nas' },
   { label: 'Blog', href: '/blog' },
   { label: 'Kalkulator kredytowy', href: '/#kalkulator' },
+  { label: 'Raport cen mieszkań', href: '/raport-cen-mieszkan-kolobrzeg' },
   { label: 'Kontakt', href: '/kontakt' },
   { label: 'Mapa strony', href: '/sitemap.xml' },
 ]
