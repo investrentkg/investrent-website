@@ -281,7 +281,7 @@ export default async function SprzedazPage() {
           provider: office.name, areaServed: 'Kołobrzeg i okolice', path: '/sprzedaz',
         })) }} />
 
-        <div id="kontakt-sprzedaz"><Contact office={office} /></div>
+        <div id="kontakt-sprzedaz" className="kontakt-page"><Contact office={office} /></div>
         <RelatedLinks page="sprzedaz" />
         <CurrentOffersLinks />
       </main>
