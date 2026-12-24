@@ -220,7 +220,7 @@ export default async function SprzedazPage() {
                 Unikalna usługa
               </div>
               <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 30, color: 'white', letterSpacing: '-.5px', marginBottom: 10 }}>
-                Obsługa po-sprzedażowa
+                Obsługa <span style={{ whiteSpace: 'nowrap' }}>po-sprzedażowa</span>
               </h2>
               <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15, maxWidth: 540, margin: '0 auto', lineHeight: 1.75 }}>
                 Nie kończymy pracy po podpisaniu aktu notarialnego. Pomagamy w całej dokumentacji i formalnościach po transakcji.
