@@ -1360,3 +1360,5 @@ h1.m3-h1 > span::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
   .of-list .of-badge, .of-list .of-ref, .of-list .of-ppm { font-size: 12px !important; }
   .of-list { padding-bottom: 96px !important; }
 }
+/* Kontrast ceny za m2 na /oferty (24.12): #9ca3af na bialym ~2,5:1 -> #6b7280 (~4,8:1). Klasa .of-ppm tylko przy offersPage. */
+.of-list .of-ppm { color: #6b7280 !important; }
