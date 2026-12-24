@@ -12,6 +12,7 @@ import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
 import { areaLabel, offerPageTitle } from '@/lib/offerTitle'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import { placeLabel } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
 import { ROLKI } from '@/content/rolki'
 import { buildRolkaJsonLd, rolkaForOffer } from '@/lib/rolki'
 import Nav from '@/components/Nav'
@@ -101,7 +102,7 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
     locationLabel && `lokalizacja: ${locationLabel}`,
     areaLabel(offer.area),
     offer.rooms_count && `${offer.rooms_count} pok.`,
-    offer.price ? `${Number(offer.price).toLocaleString('pl-PL')} zł` : 'cena na zapytanie',
+    formatPricePl(offer.price) || 'cena na zapytanie',
   ].filter(Boolean)
   const description = `${descParts.join(', ')}. Oferta biura nieruchomości InvestRent Kołobrzeg.`
   // NAPRAWA (23.09, zgłoszenie Weroniki - miniaturka na liście ofert vs

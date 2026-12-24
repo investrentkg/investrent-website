@@ -27,6 +27,9 @@ import { getPublicOffers, getOffice } from '@/lib/api'
 import Link from 'next/link'
 import Image from 'next/image'
 import { MapPin, LayoutGrid, Ruler } from 'lucide-react'
+import { formatPricePl } from '@/lib/formatNumbers'
+import { areaLabel } from '@/lib/offerTitle'
+import { placeLabel } from '@/lib/offerFormat'
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 
@@ -40,7 +43,7 @@ const NOT_FOUND_LINKS = [
 
 function priceLabel(p: number | null, t: string) {
   if (!p) return 'Cena na zapytanie'
-  return p.toLocaleString('pl-PL') + ' zł' + (t === 'wynajem' ? '/mies.' : '')
+  return (formatPricePl(p) || p.toLocaleString('pl-PL') + ' zł') + (t === 'wynajem' ? '/mies.' : '')
 }
 
 export default async function NotFound() {
@@ -85,11 +88,11 @@ export default async function NotFound() {
                       </div>
                       <div style={{ padding: '14px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#6b7280', fontSize: 12, marginBottom: 10 }}>
-                          <MapPin size={13} /> {offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}
+                          <MapPin size={13} /> {placeLabel(offer.address_city, offer.address_district)}
                         </div>
                         <div style={{ display: 'flex', gap: 12, marginBottom: 10, flexWrap: 'wrap' as const }}>
                           {offer.rooms_count && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><LayoutGrid size={13} />{offer.rooms_count} pok.</span>}
-                          {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{offer.area} m²</span>}
+                          {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{areaLabel(offer.area)}</span>}
                         </div>
                         <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{priceLabel(offer.price, offer.transaction_type)}</span>
                       </div>

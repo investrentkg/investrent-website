@@ -85,7 +85,7 @@ export default async function WynajemPage() {
             </p>
           </div>
         </div>
-        <OffersPageClient initialOffers={data?.data ?? []} initialTotal={data?.pagination?.total ?? 0} defaultTransaction="wynajem" />
+        <OffersPageClient initialOffers={data?.data ?? []} initialTotal={data?.pagination?.total ?? 0} defaultTransaction="wynajem" numberFormat="pl-clean" />
 
         {/* Treść opisowa (08.10.2026, SEO): wynajem długoterminowy i sezonowy, koszty, umowa, dzielnice */}
         <div style={{ padding: '56px 0 8px', background: 'white' }}>

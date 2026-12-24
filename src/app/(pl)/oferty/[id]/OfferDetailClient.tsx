@@ -14,6 +14,7 @@ import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
 import { areaLabel } from '@/lib/offerTitle'
 import { floorOfTotalLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
 import { priceDigits } from '@/lib/rolki'
 import type { Rolka } from '@/content/rolki'
 import RolkaPlayer from '@/components/RolkaPlayer'
@@ -456,7 +457,7 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
     // bylo zadeklarowane w interfejsie OfferDetail ale nigdzie faktycznie
     // nie uzyte (martwe pole) - teraz oba pokazane, wzajemnie sie wykluczajace.
     offer.no_rent_fee && { label: 'Czynsz', val: 'Bezczynszowe' },
-    !offer.no_rent_fee && offer.admin_fee && { label: 'Czynsz administracyjny', val: `${offer.admin_fee.toLocaleString('pl-PL')} zł` },
+    !offer.no_rent_fee && offer.admin_fee && { label: 'Czynsz administracyjny', val: formatPricePl(offer.admin_fee) || `${offer.admin_fee.toLocaleString('pl-PL')} zł` },
     // Dane z swiadectwa charakterystyki energetycznej: tylko gdy wypelnione (ustawa o charakterystyce energetycznej budynkow); bez wartosci domyslnych.
     energyFilled(offer.energy_class) && { label: 'Klasa energetyczna', val: String(offer.energy_class).trim() },
     energyFilled(offer.energy_ep) && { label: 'Wskaźnik EP', val: `${String(offer.energy_ep).trim()} kWh/(m²·rok)` },
@@ -466,7 +467,7 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
   ].filter(Boolean) as Array<{ label: string; val: string }>
 
   const priceLabel = offer.price
-    ? offer.price.toLocaleString('pl-PL') + ' zł' + (offer.transaction_type === 'wynajem' ? '/mies.' : '')
+    ? (formatPricePl(offer.price) || offer.price.toLocaleString('pl-PL') + ' zł') + (offer.transaction_type === 'wynajem' ? '/mies.' : '')
     : 'Cena na zapytanie'
 
   const mapQuery = encodeURIComponent(
@@ -498,7 +499,7 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
             </div>
             <div className="offer-price" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, color: '#1a4fa0', marginBottom: 20 }}>
               {priceLabel}
-              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
+              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#6b7280', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
             </div>
 
             <Gallery photos={offer.offer_photos ?? []} label={photoLabel} rolka={rolka} price={offer.price} rent={offer.transaction_type === 'wynajem'} />
