@@ -364,6 +364,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
         </h1>
         <p className={available ? 'wy-intro-full' : undefined} style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, lineHeight: 1.7, maxWidth: 620, margin: 0 }}>{available ? (GATE_ON ? PG.screen1.intro : T.intro) : T.introOff}</p>
         {available && <p className="wy-intro-short" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.55, maxWidth: 620, margin: 0 }}>{GATE_ON ? PG.screen1.introShort : PHONE_BLOCK_TEXTS.mobileIntroShort}</p>}
+        {available && <p className="wy-analiza-note" style={{ color: 'rgba(255,255,255,.9)', fontSize: 15, lineHeight: 1.6, maxWidth: 620, margin: '12px 0 0' }}>{T.analizaNote}</p>}
       </div>
     </div>
     <div className="wy-pad" style={{ background: '#f8fafc', padding: '32px 0 64px' }}>
