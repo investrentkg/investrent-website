@@ -124,7 +124,7 @@ export default async function SprzedazPage() {
                 <div key={s.label} style={{ textAlign: 'center' as const, padding: '20px 16px', minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 34, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 2 }}>{s.label}</div>
-                  <div style={{ fontSize: 11, color: '#9ca3af' }}>{s.sub}</div>
+                  <div style={{ fontSize: 11, color: '#6b7280' }}>{s.sub}</div>
                 </div>
               ))}
             </div>

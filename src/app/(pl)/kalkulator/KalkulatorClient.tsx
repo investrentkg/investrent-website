@@ -94,7 +94,7 @@ export default function KalkulatorClient() {
                   {item.icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 2 }}>{item.label}</div>
+                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>{item.label}</div>
                   <div style={{ fontSize: 16, fontWeight: 800, color: '#0d2a5c' }}>{item.val}</div>
                 </div>
               </div>

@@ -90,7 +90,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
           <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 32, color: '#111827', letterSpacing: '-1px', marginBottom: 12, lineHeight: 1.2 }}>
             {post.title}
           </h1>
-          <div style={{ fontSize: 13, color: '#9ca3af', marginBottom: 28 }}>
+          <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 28 }}>
             {formatDate(post.published_at)}{post.users?.full_name ? ` · ${post.users.full_name}` : ''}
           </div>
 
@@ -108,10 +108,10 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
                   z linkiem do jego profilu i do Unsplash. Dyskretne, ale
                   obecne - male, szare, pod obrazkiem. */}
               {post.cover_image_credit?.photographer_name && (
-                <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6, textAlign: 'right' }}>
+                <div style={{ fontSize: 11, color: '#6b7280', marginTop: 6, textAlign: 'right' }}>
                   Zdjęcie: {post.cover_image_credit.photographer_url ? (
-                    <a href={post.cover_image_credit.photographer_url} target="_blank" rel="noopener noreferrer" style={{ color: '#9ca3af' }}>{post.cover_image_credit.photographer_name}</a>
-                  ) : post.cover_image_credit.photographer_name} / <a href={post.cover_image_credit.photo_url || 'https://unsplash.com'} target="_blank" rel="noopener noreferrer" style={{ color: '#9ca3af' }}>Unsplash</a>
+                    <a href={post.cover_image_credit.photographer_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>{post.cover_image_credit.photographer_name}</a>
+                  ) : post.cover_image_credit.photographer_name} / <a href={post.cover_image_credit.photo_url || 'https://unsplash.com'} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>Unsplash</a>
                 </div>
               )}
             </div>

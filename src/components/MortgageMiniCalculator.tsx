@@ -92,10 +92,10 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
         style={{ width: '100%', marginBottom: 14, accentColor: '#1a4fa0' }} />
 
       <div style={{ background: 'white', borderRadius: 10, padding: '14px 16px', textAlign: 'center' as const, marginBottom: 4 }}>
-        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 2 }}>Orientacyjna rata miesięczna</div>
+        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>Orientacyjna rata miesięczna</div>
         <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 26, color: '#0d2a5c' }}>{formatPLN(monthly)}</div>
       </div>
-      <div style={{ fontSize: 10.5, color: '#9ca3af', textAlign: 'center' as const, marginBottom: 14 }}>
+      <div style={{ fontSize: 10.5, color: '#6b7280', textAlign: 'center' as const, marginBottom: 14 }}>
         Przy {OWN_CONTRIBUTION_PCT}% wkładu własnego i oprocentowaniu {rate.toFixed(1)}% ({rateIsLive ? 'stopa NBP + marża' : 'wartość orientacyjna'}) — nie stanowi oferty kredytowej
       </div>
 

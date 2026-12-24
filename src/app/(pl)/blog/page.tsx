@@ -78,7 +78,7 @@ export default async function BlogPage() {
                         : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📝</div>}
                     </div>
                     <div style={{ padding: '18px 20px' }}>
-                      <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8 }}>{formatDate(post.published_at)}</div>
+                      <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>{formatDate(post.published_at)}</div>
                       <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 700, fontSize: 18, color: '#111827', marginBottom: 8, lineHeight: 1.3 }}>{post.title}</h2>
                       {post.excerpt && <p style={{ fontSize: 13.5, color: '#6b7280', lineHeight: 1.5 }}>{post.excerpt}</p>}
                     </div>
