@@ -206,7 +206,7 @@ export default async function TrudneNieruchomosciPage() {
           })),
         }) }} />
 
-        <div id="kontakt-trudne"><Contact office={office} /></div>
+        <div id="kontakt-trudne" className="kontakt-page"><Contact office={office} /></div>
       </main>
       <Footer office={office} />
 

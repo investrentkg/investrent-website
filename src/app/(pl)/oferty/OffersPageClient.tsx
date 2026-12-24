@@ -73,8 +73,8 @@ function OfferCard({ offer, first = false, offersPage = false, clean = false }: 
                 {...(first ? { priority: true } : { loading: 'lazy' as const })} style={{ objectFit: 'cover', ...(offersPage ? { objectPosition: 'right center' } : {}) }} />
             : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 48 }}>🏠</div>
           }
-          {badge && <span style={{ position: 'absolute', top: 12, left: 12, background: badge.bg, color: 'white', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 6 }}>{badge.label}</span>}
-          <span style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,.9)', color: '#6b7280', fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 5 }}>{offer.ref_number}</span>
+          {badge && <span className={offersPage ? 'of-badge' : undefined} style={{ position: 'absolute', top: 12, left: 12, background: badge.bg, color: 'white', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 6 }}>{badge.label}</span>}
+          <span className={offersPage ? 'of-ref' : undefined} style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,.9)', color: '#6b7280', fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 5 }}>{offer.ref_number}</span>
         </div>
         <div style={{ padding: '16px 18px' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{offersPage ? offerCardTitle(offer) : <>{offer.address_city}{offer.area ? ` · ${clean ? areaLabel(offer.area) : `${offer.area} m²`}` : ''}</>}</div>
@@ -88,7 +88,7 @@ function OfferCard({ offer, first = false, offersPage = false, clean = false }: 
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 20, color: '#1a4fa0' }}>{priceLabel(offer.price, offer.transaction_type, offersPage || clean)}</span>
-            {offer.price_per_m2 && <span style={{ fontSize: 11, color: clean ? '#6b7280' : '#9ca3af', whiteSpace: 'nowrap' }}>{offersPage || clean ? pricePerM2Label(offer.price_per_m2) : `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²`}</span>}
+            {offer.price_per_m2 && <span className={offersPage ? 'of-ppm' : undefined} style={{ fontSize: 11, color: clean ? '#6b7280' : '#9ca3af', whiteSpace: 'nowrap' }}>{offersPage || clean ? pricePerM2Label(offer.price_per_m2) : `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²`}</span>}
           </div>
         </div>
       </div>
@@ -369,7 +369,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
               {offers.map((o, i) => <OfferCard key={o.id} offer={o} first={priorityFirst && i === 0} offersPage={offersPage} clean={numberFormat === 'pl-clean'} />)}
             </div>
             {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+              <div className={offersPage ? 'of-pg' : undefined} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
                 <button onClick={() => goToPage(Math.max(1, page - 1))} disabled={page === 1} aria-label="Poprzednia strona"
                   style={{ width: 38, height: 38, borderRadius: '50%', border: '1.5px solid #e5e7eb', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: page === 1 ? .4 : 1 }}>
                   <ChevronLeft size={16} />

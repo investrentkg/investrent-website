@@ -57,7 +57,7 @@ export default async function KontaktPage() {
             )}
           </div>
         </div>
-        <Contact office={office} />
+        <div className="kontakt-page"><Contact office={office} /></div>
       </main>
       <Footer office={office} />
 

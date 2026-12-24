@@ -34,7 +34,7 @@ export default function KalkulatorClient() {
   ]
 
   return (
-    <main style={{ background: '#f8fafc', minHeight: '100vh', paddingTop: 80 }}>
+    <main style={{ background: '#f8fafc', minHeight: '100vh' }}>
       <div style={{ background: 'linear-gradient(135deg,#0d2a5c 0%,#1a4fa0 100%)', padding: '56px 0 48px' }}>
         <div className="container">
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
