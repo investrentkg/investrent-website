@@ -73,6 +73,7 @@ export const BLOCK_SPRZEDAJACY = {
     `Na rynku wtórnym mediana ceny wyniosła w 2026 r. ${nf(W2026)} zł za m² (ok. 10,8 tys., dane do ${STAN_DO}). Połowa transakcji miała niższą cenę, połowa wyższą.`,
     `Mediana utrzymuje się na podobnym poziomie od dwóch lat: ${nf(W2024)} zł/m² w 2024 r., ${nf(W2025)} zł w 2025 r., ${nf(W2026)} zł w 2026 r. Przybywa za to transakcji: w 12 miesiącach do ${STAN_DO} odnotowano ich ${LAST12.registered}, w 12 miesiącach wcześniej ${PREV12.registered}. To ok. ${growthPct()}% więcej. Nie wiemy, jak te zmiany wpłyną na ceny.`,
     'Dane zbiorcze nie wyceniają konkretnego mieszkania. Cenę zmieniają m.in. lokalizacja i stan lokalu. Chcesz porozmawiać o swoim mieszkaniu? Napisz lub zadzwoń do nas.',
+    'Bezpłatną analizę ceny mieszkania, domu lub działki przygotuje doradca InvestRent, bez umowy. Opiera się na cenach z aktów notarialnych (Rejestr Cen Nieruchomości), czyli na kwotach, za które nieruchomości zostały sprzedane.',
   ],
 }
 
