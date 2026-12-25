@@ -6,6 +6,7 @@ import { MapPin, LayoutGrid, Ruler, Layers, ArrowRight, ChevronLeft, ChevronRigh
 import type { Offer, PaginatedOffers } from '@/types'
 import { areaLabel, offerCardTitle } from '@/lib/offerTitle'
 import { placeLabel, pricePerM2Label } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
 
 
 const TABS = [
@@ -79,7 +80,7 @@ export function OfferCard({ offer, tab }: { offer: Offer; tab: string }) {
             {offer.rooms_count && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><LayoutGrid size={12} /> {offer.rooms_count} pok.</span>}
             {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b7280' }}><Ruler size={12} /> {areaLabel(offer.area)}</span>}
           </div>
-          <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{priceLabel(offer.price)}</span>
+          <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{formatPricePl(offer.price) || priceLabel(null)}</span>
           {offer.price_per_m2 && <div style={{ fontSize: 11, color: '#5a6680', whiteSpace: 'nowrap' }}>{pricePerM2Label(offer.price_per_m2)}</div>}
         </div>
       </div>

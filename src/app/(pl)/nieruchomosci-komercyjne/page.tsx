@@ -8,6 +8,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import { getOffice, getPublicOffers } from '@/lib/api'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import { isCommercialHubOn } from '@/lib/commercialHub'
+import { formatPricePl } from '@/lib/formatNumbers'
 import { COMMERCIAL_CONFIG, COMMERCIAL_FILTER_CHIPS, COMMERCIAL_OFFER_TYPES, COMMERCIAL_PATH, COMMERCIAL_TYPE_LABEL, buildCommercialContent } from '@/content/komercyjne'
 
 // Strona "Nieruchomosci komercyjne" za flaga NEXT_PUBLIC_COMMERCIAL_HUB (domyslnie OFF = 404, poza sitemap).
@@ -19,7 +20,7 @@ const C = buildCommercialContent(COMMERCIAL_CONFIG)
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 const TYPE_LABEL = COMMERCIAL_TYPE_LABEL
 const CHIPS = COMMERCIAL_FILTER_CHIPS
-const money = (n: number | null | undefined) => (n ? `${Math.round(n).toLocaleString('pl-PL')} zł` : 'Cena do uzgodnienia')
+const money = (n: number | null | undefined) => (formatPricePl(n) || 'Cena do uzgodnienia')
 
 export const metadata: Metadata = {
   title: { absolute: C.title },

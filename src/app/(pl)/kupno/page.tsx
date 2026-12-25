@@ -119,7 +119,7 @@ export default async function KupnoPage() {
             </div>
           </div>
         </div>
-        <OffersPageClient initialOffers={data?.data ?? []} initialTotal={data?.pagination?.total ?? 0} defaultTransaction="sprzedaz" />
+        <OffersPageClient initialOffers={data?.data ?? []} initialTotal={data?.pagination?.total ?? 0} defaultTransaction="sprzedaz" numberFormat="pl-clean" />
 
         {/* FAQ (Daniel 03.08, sugestia SEO) */}
         <div style={{ padding: '56px 0', background: '#f8fafc' }}>

@@ -2,6 +2,8 @@
 // „Mieszkanie na sprzedaż, Kołobrzeg, 2 pokoje, 43,69 m² | InvestRent". Marka tylko wtedy, gdy całość mieści się w 60 znakach.
 // Bez ulicy, numeru, dzielnicy i ceny. Nagłówek H1 na stronie i dane strukturalne zostają przy tytule z ogłoszenia.
 
+import { formatAreaM2 } from './formatNumbers.ts'
+
 export const OFFER_TITLE_MAX = 60
 const BRAND = ' | InvestRent'
 
@@ -31,10 +33,7 @@ export function roomsLabel(n: number): string {
 
 /** Metraż po polsku: przecinek, najwyżej 2 miejsca, odstęp co trzy cyfry. Przyjmuje też zapis „1 234,56"; po zaokrągleniu 0 = brak. */
 export function areaLabel(area: number | string | null | undefined): string {
-  const n = Math.round(Number(String(area ?? '').replace(/\s/g, '').replace(',', '.')) * 100) / 100
-  if (!Number.isFinite(n) || n <= 0) return ''
-  const [int, dec] = String(n).split('.')
-  return `${int.replace(/\B(?=(\d{3})+$)/g, ' ')}${dec ? ',' + dec : ''} m²`
+  return formatAreaM2(area)
 }
 
 /** Miejscowość w jednym wierszu, bez podwójnych odstępów i bez interpunkcji na brzegach („Kołobrzeg, " -> „Kołobrzeg"). */

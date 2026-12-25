@@ -43,7 +43,7 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
             <p style={{ color: 'rgba(255,255,255,.85)', fontSize: 16, maxWidth: 620, lineHeight: 1.8 }}>{c.lead}</p>
           </div>
         </div>
-        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={c.propertyType} defaultTransaction="sprzedaz" />
+        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={c.propertyType} defaultTransaction="sprzedaz" numberFormat="pl-clean" />
         <AllOffersLinks filter={{ transaction_type: 'sprzedaz', property_type: c.propertyType }} heading={c.propertyType === 'dom' ? 'Wszystkie domy na sprzedaż' : c.propertyType === 'dzialka' ? 'Wszystkie działki na sprzedaż' : 'Wszystkie mieszkania na sprzedaż'} />
         {offers.length === 0 && (
           <div className="container" style={{ padding: '24px 0', maxWidth: 760 }}>

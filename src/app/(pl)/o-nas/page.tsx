@@ -163,7 +163,7 @@ export default async function ONasPage() {
                         <Icon size={18} color="#1a4fa0" />
                       </div>
                       <div>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#9ca3af', letterSpacing: '.8px', textTransform: 'uppercase' as const, marginBottom: 3 }}>{c.label}</div>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '.8px', textTransform: 'uppercase' as const, marginBottom: 3 }}>{c.label}</div>
                         <div style={{ fontSize: 15, fontWeight: 700, color: '#1a4fa0' }}>{c.val}</div>
                       </div>
                     </div>

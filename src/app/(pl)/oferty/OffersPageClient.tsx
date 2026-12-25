@@ -6,6 +6,7 @@ import type { Offer } from '@/types'
 import Link from 'next/link'
 import { areaLabel, offerCardTitle } from '@/lib/offerTitle'
 import { floorLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
 import { EMPTY_OFFERS_FILTERS, hasClientFilters, cityMatches, type OffersFilters } from '@/lib/offersFilterFromUrl'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
@@ -43,9 +44,11 @@ const ROOMS_OPTS = [
 type Filters = OffersFilters
 const EMPTY_FILTERS: Filters = EMPTY_OFFERS_FILTERS
 
-function priceLabel(p: number | null, t: string) {
+function priceLabel(p: number | null, t: string, clean = false) {
   if (!p) return 'Cena na zapytanie'
-  return p.toLocaleString('pl-PL') + ' zł' + (t === 'wynajem' ? '/mies.' : '')
+  const base = clean ? formatPricePl(p) : p.toLocaleString('pl-PL') + ' zł'
+  if (!base) return 'Cena na zapytanie' // bez doklejania '/mies.' do napisu zastepczego
+  return base + (t === 'wynajem' ? '/mies.' : '')
 }
 
 function getBadge(o: Offer) {
@@ -55,8 +58,10 @@ function getBadge(o: Offer) {
 }
 
 // offersPage: karta z /oferty (tytuł z typem i pokojami, zdjęcie 4/3 przyklejone do prawej, żeby nie ucinać znaku wodnego).
-// Pozostałe strony z tą listą (m.in. /kolobrzeg, zamrożona do 19.01.2027) mają dotychczasowy układ, zmienia się tylko zapis liczb.
-function OfferCard({ offer, first = false, offersPage = false }: { offer: Offer; first?: boolean; offersPage?: boolean }) {
+// Pozostałe strony z tą listą mają dotychczasowy układ. numberFormat="pl-clean" (/kupno, /wynajem, landingi sprzedaży) zmienia tylko
+// zapis liczb: spacja tysięcy, cena bez groszy, metraż z przecinkiem, parter, miasto raz, ciemniejsza cena za m².
+// Bez propa (m.in. /kolobrzeg, zamrożona do 19.01.2027) zapis i kolor zostają dotychczasowe.
+function OfferCard({ offer, first = false, offersPage = false, clean = false }: { offer: Offer; first?: boolean; offersPage?: boolean; clean?: boolean }) {
   const badge = getBadge(offer)
   return (
     <Link href={`/oferty/${offer.slug || offer.id}`} style={{ textDecoration: 'none', display: 'block' }}>
@@ -74,18 +79,18 @@ function OfferCard({ offer, first = false, offersPage = false }: { offer: Offer;
           <span className={offersPage ? 'of-ref' : undefined} style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,.9)', color: '#6b7280', fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 5 }}>{offer.ref_number}</span>
         </div>
         <div style={{ padding: '16px 18px' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{offersPage ? offerCardTitle(offer) : <>{offer.address_city}{offer.area ? ` · ${offer.area} m²` : ''}</>}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{offersPage ? offerCardTitle(offer) : <>{offer.address_city}{offer.area ? ` · ${clean ? areaLabel(offer.area) : `${offer.area} m²`}` : ''}</>}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#6b7280', fontSize: 12, marginBottom: 12 }}>
-            <MapPin size={13} /> {offersPage ? placeLabel(offer.address_city, offer.address_district) : <>{offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}</>}
+            <MapPin size={13} /> {offersPage || clean ? placeLabel(offer.address_city, offer.address_district) : <>{offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}</>}
           </div>
           <div style={{ display: 'flex', gap: 14, marginBottom: 12, flexWrap: 'wrap' as const }}>
             {offer.rooms_count && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><LayoutGrid size={13} />{offer.rooms_count} pok.</span>}
-            {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{offersPage ? areaLabel(offer.area) : `${offer.area} m²`}</span>}
-            {offer.floor !== null && offer.floor !== undefined && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Layers size={13} />{offersPage ? floorLabel(offer.floor) : `${offer.floor} p.`}</span>}
+            {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{offersPage || clean ? areaLabel(offer.area) : `${offer.area} m²`}</span>}
+            {offer.floor !== null && offer.floor !== undefined && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Layers size={13} />{offersPage || clean ? floorLabel(offer.floor) : `${offer.floor} p.`}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 20, color: '#1a4fa0' }}>{priceLabel(offer.price, offer.transaction_type)}</span>
-            {offer.price_per_m2 && <span className={offersPage ? 'of-ppm' : undefined} style={{ fontSize: 11, color: '#9ca3af', whiteSpace: 'nowrap' }}>{offersPage ? pricePerM2Label(offer.price_per_m2) : `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²`}</span>}
+            <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 20, color: '#1a4fa0' }}>{priceLabel(offer.price, offer.transaction_type, offersPage || clean)}</span>
+            {offer.price_per_m2 && <span className={offersPage ? 'of-ppm' : undefined} style={{ fontSize: 11, color: clean ? '#6b7280' : '#9ca3af', whiteSpace: 'nowrap' }}>{offersPage || clean ? pricePerM2Label(offer.price_per_m2) : `${offer.price_per_m2.toLocaleString('pl-PL')} zł/m²`}</span>}
           </div>
         </div>
       </div>
@@ -100,8 +105,8 @@ const INP = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} style={{ padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e5e7eb', fontSize: 13, color: '#374151', background: 'white', outline: 'none', width: '100%', ...props.style }} />
 )
 
-export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '', initialFilters, priorityFirst = false, offersPage = false }: {
-  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string; initialFilters?: Filters; priorityFirst?: boolean; offersPage?: boolean
+export default function OffersPageClient({ initialOffers, initialTotal, defaultType = '', defaultTransaction = '', agentId = '', initialFilters, priorityFirst = false, offersPage = false, numberFormat }: {
+  initialOffers: Offer[]; initialTotal: number; defaultType?: string; defaultTransaction?: string; agentId?: string; initialFilters?: Filters; priorityFirst?: boolean; offersPage?: boolean; numberFormat?: 'pl-clean'
 }) {
   // Filtry z adresu (np. ?city=Szczecin z wyszukiwarki na stronie głównej) są stanem początkowym.
   // Typ i transakcja jak dotąd z defaultType/defaultTransaction (te same, którymi serwer zawęził initialOffers).
@@ -363,7 +368,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
           <>
             {/* auto-fill (nie auto-fit): przy 1-2 wynikach puste kolumny zostaja, karta ma normalna szerokosc zamiast rozciagac sie na caly wiersz. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 22, marginBottom: 36 }}>
-              {offers.map((o, i) => <OfferCard key={o.id} offer={o} first={priorityFirst && i === 0} offersPage={offersPage} />)}
+              {offers.map((o, i) => <OfferCard key={o.id} offer={o} first={priorityFirst && i === 0} offersPage={offersPage} clean={numberFormat === 'pl-clean'} />)}
             </div>
             {totalPages > 1 && (
               <div className={offersPage ? 'of-pg' : undefined} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>

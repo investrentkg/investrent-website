@@ -53,6 +53,6 @@ test('strona główna i lista poza /oferty zachowują dotychczasowy zapis liczb 
   assert.doesNotMatch(home, /pricePerM2Label/)
   const list = read('../app/(pl)/oferty/OffersPageClient.tsx').split('function OfferCard')[1].split('const SEL')[0]
   for (const m of list.matchAll(/(?:areaLabel|pricePerM2Label)\(/g)) {
-    assert.match(list.slice(Math.max(0, m.index - 80), m.index), /offersPage \?/, 'zapis liczb tylko pod warunkiem offersPage')
+    assert.match(list.slice(Math.max(0, m.index - 80), m.index), /(?:offersPage|clean) \?/, 'zapis liczb tylko pod warunkiem offersPage lub clean (numberFormat)')
   }
 })

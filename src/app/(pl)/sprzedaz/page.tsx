@@ -124,7 +124,7 @@ export default async function SprzedazPage() {
                 <div key={s.label} style={{ textAlign: 'center' as const, padding: '20px 16px', minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 34, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 2 }}>{s.label}</div>
-                  <div style={{ fontSize: 11, color: '#9ca3af' }}>{s.sub}</div>
+                  <div style={{ fontSize: 11, color: '#6b7280' }}>{s.sub}</div>
                 </div>
               ))}
             </div>
@@ -220,7 +220,7 @@ export default async function SprzedazPage() {
                 Unikalna usługa
               </div>
               <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 30, color: 'white', letterSpacing: '-.5px', marginBottom: 10 }}>
-                Obsługa po-sprzedażowa
+                Obsługa <span style={{ whiteSpace: 'nowrap' }}>po-sprzedażowa</span>
               </h2>
               <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15, maxWidth: 540, margin: '0 auto', lineHeight: 1.75 }}>
                 Nie kończymy pracy po podpisaniu aktu notarialnego. Pomagamy w całej dokumentacji i formalnościach po transakcji.
