@@ -40,7 +40,7 @@ const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
     { href: HUB, title: 'Miejscowości nad morzem w okolicy Kołobrzegu' },
   ],
   blog: [
-    { href: '/sprzedaz', title: 'Sprzedaż nieruchomości z InvestRent' },
+    { href: '/sprzedaz', title: 'Sprzedaż nieruchomości z Invest Rent' },
     { href: '/wycena', title: 'Wycena mieszkania online' },
     { href: '/kupno', title: 'Pomoc przy zakupie nieruchomości' },
     { href: '/wynajem', title: 'Wynajem mieszkań w Kołobrzegu' },

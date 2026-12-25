@@ -21,7 +21,7 @@ export const NEW_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Jak sprawdzić orientacyjną cenę mojego mieszkania?',
-    a: 'Skorzystaj z kalkulatora wyceny na naszej stronie. Wynik jest orientacyjny i nie zastępuje wyceny na podstawie oględzin. Jeśli chcesz, agent InvestRent omówi go z Tobą.',
+    a: 'Skorzystaj z kalkulatora wyceny na naszej stronie. Wynik jest orientacyjny i nie zastępuje wyceny na podstawie oględzin. Jeśli chcesz, agent Invest Rent omówi go z Tobą.',
   },
   {
     q: 'Czy każda oferta trafia do inwestorów zagranicznych?',

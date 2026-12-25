@@ -83,7 +83,7 @@ export default async function ONasPage() {
               {cms.intro_heading ? cms.intro_heading : <>Jesteśmy stąd.<br />Kołobrzeg to nasza specjalność.</>}
             </h1>
             <p style={{ color: 'rgba(255,255,255,.75)', fontSize: 16, maxWidth: 560, lineHeight: 1.8 }}>
-              {cms.intro_paragraph || 'InvestRent to biuro nieruchomości z Kołobrzegu z wieloletnim doświadczeniem na rynku nadmorskim. Łączymy lokalną wiedzę z profesjonalną obsługą.'}
+              {cms.intro_paragraph || 'Invest Rent to biuro nieruchomości z Kołobrzegu z wieloletnim doświadczeniem na rynku nadmorskim. Łączymy lokalną wiedzę z profesjonalną obsługą.'}
             </p>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default async function ONasPage() {
                   Zbudowani na zaufaniu i lokalnej wiedzy
                 </h2>
                 <p style={{ fontSize: 14, color: '#6b7280', lineHeight: 1.8, marginBottom: 20 }}>
-                  {cms.mission_text || 'InvestRent Nieruchomości powstało z pasji do lokalnego rynku nadmorskiego i przekonania, że klienci zasługują na więcej niż standardową obsługę agencyjną. Specjalizujemy się w Kołobrzegu i całym Wybrzeżu Bałtyckim.'}
+                  {cms.mission_text || 'Invest Rent Nieruchomości powstało z pasji do lokalnego rynku nadmorskiego i przekonania, że klienci zasługują na więcej niż standardową obsługę agencyjną. Specjalizujemy się w Kołobrzegu i całym Wybrzeżu Bałtyckim.'}
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 12 }}>
                   {['150+ transakcji w Kołobrzegu i okolicach','Ekspozycja na głównych portalach i nie tylko','Pomagamy Ci przy umowach: często przygotowujemy umowę przedwstępną, organizujemy dokumenty i sprawdzamy, czy jest ich komplet.',...(rating ? [`Ocena klientów: ${rating.rating}/5 na podstawie ${rating.total} opinii`] : [])].map(w => (

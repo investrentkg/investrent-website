@@ -34,7 +34,7 @@ export default function ImmobilienKolbergPage() {
     <LegalShell title="Immobilien in Kolberg (Kołobrzeg) – Ihr Immobilienbüro vor Ort">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       <P>
-        Kolberg (polnisch Kołobrzeg) ist einer der bekanntesten Ostseekurorte Polens. Wir, das Immobilienbüro InvestRent, sind mitten in der Stadt ansässig und begleiten Käufer, Verkäufer und Vermieter – vom ersten Gespräch bis zum Abschluss.
+        Kolberg (polnisch Kołobrzeg) ist einer der bekanntesten Ostseekurorte Polens. Wir, das Immobilienbüro Invest Rent, sind mitten in der Stadt ansässig und begleiten Käufer, Verkäufer und Vermieter – vom ersten Gespräch bis zum Abschluss.
       </P>
 
       <H2>Was wir für Sie tun</H2>

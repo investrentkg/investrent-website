@@ -42,7 +42,7 @@ export const P2026 = Y(2026).pierwotny
 export const P2026N = Y(2026).pierwotnyN
 
 export const SOURCE_LINE1 = 'Źródło danych: Rejestr Cen Nieruchomości (RCN), państwowy zasób geodezyjny i kartograficzny. Dane przetworzone i udostępnione przez Cenogram.pl.'
-export const SOURCE_LINE2 = 'Zestawienie i opis: InvestRent.'
+export const SOURCE_LINE2 = 'Zestawienie i opis: Invest Rent.'
 export const SCOPE_NOTE = `Miasto Kołobrzeg (gmina miejska), lokale mieszkalne, transakcje wolnorynkowe wg klasyfikacji Cenogram.pl, stan do ${STAN_DO}. Rejestr ma opóźnienia, więc ostatnie miesiące mogą się jeszcze uzupełnić. To nie jest wycena ani prognoza.`
 
 export const FAQ_KUPUJACY: { q: string; a: string }[] = [
@@ -73,7 +73,7 @@ export const BLOCK_SPRZEDAJACY = {
     `Na rynku wtórnym mediana ceny wyniosła w 2026 r. ${nf(W2026)} zł za m² (ok. 10,8 tys., dane do ${STAN_DO}). Połowa transakcji miała niższą cenę, połowa wyższą.`,
     `Mediana utrzymuje się na podobnym poziomie od dwóch lat: ${nf(W2024)} zł/m² w 2024 r., ${nf(W2025)} zł w 2025 r., ${nf(W2026)} zł w 2026 r. Przybywa za to transakcji: w 12 miesiącach do ${STAN_DO} odnotowano ich ${LAST12.registered}, w 12 miesiącach wcześniej ${PREV12.registered}. To ok. ${growthPct()}% więcej. Nie wiemy, jak te zmiany wpłyną na ceny.`,
     'Dane zbiorcze nie wyceniają konkretnego mieszkania. Cenę zmieniają m.in. lokalizacja i stan lokalu. Chcesz porozmawiać o swoim mieszkaniu? Napisz lub zadzwoń do nas.',
-    'Bezpłatną analizę ceny mieszkania, domu lub działki przygotuje doradca InvestRent, bez umowy. Opiera się na cenach z aktów notarialnych (Rejestr Cen Nieruchomości), czyli na kwotach, za które nieruchomości zostały sprzedane.',
+    'Bezpłatną analizę ceny mieszkania, domu lub działki przygotuje doradca Invest Rent, bez umowy. Opiera się na cenach z aktów notarialnych (Rejestr Cen Nieruchomości), czyli na kwotach, za które nieruchomości zostały sprzedane.',
   ],
 }
 
@@ -94,5 +94,5 @@ export const REPORT = {
   ],
   buyer: 'Na rynku wtórnym mediana utrzymuje się na podobnym poziomie od dwóch lat. Porównaj cenę za m² oglądanego mieszkania z tą wartością i zapytaj, skąd wynika różnica.',
   seller: 'Na rynku wtórnym odnotowano więcej transakcji niż rok wcześniej, a mediana była na podobnym poziomie. Mediana nie jest wyceną Twojego mieszkania, bo cenę zmieniają jego lokalizacja i stan.',
-  contact: 'Biuro InvestRent, tel. 731 554 341.',
+  contact: 'Biuro Invest Rent, tel. 731 554 341.',
 }

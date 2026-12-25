@@ -18,7 +18,7 @@ type Locale = 'pl' | 'de'
 interface Row { name: string; kind: string; provider: string; purpose: string; lifetime: string }
 interface Group { title: string; rows: Row[] }
 
-const OWN = { pl: 'InvestRent (własne)', de: 'InvestRent (eigene)' }
+const OWN = { pl: 'InvestRent (własne)', de: 'Invest Rent (eigene)' }
 const GOOGLE = 'Google Ireland Limited'
 
 const TEXT: Record<Locale, {
@@ -88,7 +88,7 @@ const TEXT: Record<Locale, {
       {
         title: 'Marketing (nur nach Einwilligung)',
         rows: [
-          { name: 'ir_attr', kind: 'Sitzungsspeicher (sessionStorage)', provider: OWN.de, purpose: 'Speichert, über welche Kampagne Sie zu uns gekommen sind (UTM-Parameter und eine Kennzeichnung des Besuchs über einen Werbelink auf Facebook; bei Google-Werbung nur die Information, dass der Besuch darüber erfolgte, ohne den Wert der Kennung), um dies Ihrer abgesendeten Anfrage beizufügen und die Wirksamkeit der Kampagnen zu messen. Die Angaben verbleiben in den Systemen von InvestRent.', lifetime: 'bis zum Schließen des Browser-Tabs; wird bei Widerruf der Einwilligung sofort gelöscht' },
+          { name: 'ir_attr', kind: 'Sitzungsspeicher (sessionStorage)', provider: OWN.de, purpose: 'Speichert, über welche Kampagne Sie zu uns gekommen sind (UTM-Parameter und eine Kennzeichnung des Besuchs über einen Werbelink auf Facebook; bei Google-Werbung nur die Information, dass der Besuch darüber erfolgte, ohne den Wert der Kennung), um dies Ihrer abgesendeten Anfrage beizufügen und die Wirksamkeit der Kampagnen zu messen. Die Angaben verbleiben in den Systemen von Invest Rent.', lifetime: 'bis zum Schließen des Browser-Tabs; wird bei Widerruf der Einwilligung sofort gelöscht' },
         ],
       },
       {
