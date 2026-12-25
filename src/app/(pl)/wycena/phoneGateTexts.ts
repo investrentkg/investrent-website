@@ -90,8 +90,8 @@ export const PHONE_GATE_TEXTS = {
     liveChanging: (what: string, count: string) => `Zmiana: ${what}. Wynik ofert przeliczy się od razu po wyborze. Obecnie ${count}.`,
     liveNarrowed: (what: string, lo: string, hi: string, count: string, base: string) => `Po zawężeniu (${what}): ceny ofertowe ${lo} – ${hi}, ${count}${base}.`,
     liveTooFew: (dropped: string, label: string, count: string) => `Za mało wpisów dla wybranych filtrów, pominięto: ${dropped}. Wynik dla ${label} (${count}).`,
-    clearSecondary: 'Usunięcie filtra stanu i dzielnicy',
-    clearAll: 'Usunięcie filtrów',
+    clearSecondary: 'Usuń filtr stanu i dzielnicy',
+    clearAll: 'Usuń filtry',
   },
   lead: {
     ...SCREEN.lead,
