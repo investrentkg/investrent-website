@@ -24,7 +24,8 @@ export const GOOGLE_ADS_CONSENT_ENABLED: boolean = process.env.NEXT_PUBLIC_GOOGL
  * NIE z bumpem zgody v5 - funkcja nieaktywna = zdanie nieprawdziwe). OFF (domyslnie) = zdania nie ma, gclid nie jest zapisywany ani wysylany.
  */
 export const GCLID_DISCLOSURE_ENABLED: boolean = process.env.NEXT_PUBLIC_GCLID_DISCLOSURE === 'on'
-export const CONSENT_VERSION = GOOGLE_ADS_CONSENT_ENABLED ? 5 : 4
+// v6/v5 (19.12.2026): do opisu kategorii Analityczne dopisano Vercel Web Analytics i Speed Insights (nowy dostawca, USA) - ponowne pytanie o zgode (decyzja Daniela 19.12).
+export const CONSENT_VERSION = GOOGLE_ADS_CONSENT_ENABLED ? 6 : 5
 // v2 (09.10.2026): kategoria Marketingowe zawsze widoczna (zapis atrybucji UTM, website#42).
 // v3 (09.10.2026, doprecyzowanie Prawnika pkt c): rozdzielone zgody - `attribution` (UTM, dane tylko wewnętrzne) i `ads` (Meta Pixel/CAPI, odrębny administrator);
 // zapisy z v1/v2 = brak zgody, ponowne pytanie.

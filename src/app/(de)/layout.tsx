@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import ConsentManager from '@/components/ConsentManager'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import VercelMetrics from '@/components/VercelMetrics'
 import AttributionCapture from '@/components/AttributionCapture'
 import '../globals.css'
 
@@ -40,6 +41,7 @@ export default function GermanRootLayout({ children }: { children: React.ReactNo
         <AttributionCapture />
         <div className="page-wrap">{children}</div>
         {gaId && <GoogleAnalytics gaId={gaId} secondaryId={process.env.NEXT_PUBLIC_GA_SECONDARY_ID} />}
+        <VercelMetrics />
         <ConsentManager />
       </body>
     </html>
