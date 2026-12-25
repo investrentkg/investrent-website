@@ -18,7 +18,7 @@ type Locale = 'pl' | 'de'
 interface Row { name: string; kind: string; provider: string; purpose: string; lifetime: string }
 interface Group { title: string; rows: Row[] }
 
-const OWN = { pl: 'InvestRent (własne)', de: 'Invest Rent (eigene)' }
+const OWN = { pl: 'Invest Rent (własne)', de: 'Invest Rent (eigene)' }
 const GOOGLE = 'Google Ireland Limited'
 
 const TEXT: Record<Locale, {
