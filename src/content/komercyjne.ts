@@ -9,7 +9,7 @@ export type CommercialConfig = { biuro: string; biuro_dop: string; region: strin
 // Konfiguracja tego biura (docelowo z tabeli biura/tenanta; do tego czasu stala jednego biura).
 export const COMMERCIAL_CONFIG: CommercialConfig = {
   biuro: 'InvestRent',
-  biuro_dop: 'biura InvestRent',
+  biuro_dop: 'biura Invest Rent',
   region: 'województwo zachodniopomorskie',
   region_w: 'w województwie zachodniopomorskim',
 }

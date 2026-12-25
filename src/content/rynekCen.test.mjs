@@ -39,7 +39,7 @@ test('zakazy: bez prognoz, obietnic, ceny ofertowej, starych liczb i nazw miejsc
 test('źródło zawiera atrybucję wymaganą regulaminem Cenogram', () => {
   assert.ok(R.SOURCE_LINE1.includes('Rejestr Cen Nieruchomości (RCN)'))
   assert.ok(R.SOURCE_LINE1.includes('Cenogram.pl'))
-  assert.ok(R.SOURCE_LINE2.includes('InvestRent'))
+  assert.ok(R.SOURCE_LINE2.includes('Invest Rent'))
 })
 test('strona mieszkań: FAQ cen w liście FAQ (JSON-LD FAQPage), blok cen włączony, zdanie o braku średniej zniknęło', () => {
   assert.ok(SPRZEDAZ_SRC.includes('...FAQ_KUPUJACY'))
