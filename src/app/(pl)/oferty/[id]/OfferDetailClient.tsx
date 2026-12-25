@@ -413,7 +413,7 @@ function ContactForm({ refNumber }: { refNumber: string }) {
           {status === 'loading' ? 'Wysyłanie…' : '📩 Wyślij zapytanie — odpiszemy najpóźniej w ciągu 24 godzin'}
         </button>
         {status === 'error' && <p role="alert" style={{ color: '#dc2626', fontSize: 12, textAlign: 'center' as const }}>{LEAD_ERROR_MESSAGE}</p>}
-        <PrivacyNote />
+        <PrivacyNote color="#6b7280" />
       </form>
     </div>
   )

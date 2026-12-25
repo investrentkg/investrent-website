@@ -46,7 +46,9 @@ const EMPTY_FILTERS: Filters = EMPTY_OFFERS_FILTERS
 
 function priceLabel(p: number | null, t: string, clean = false) {
   if (!p) return 'Cena na zapytanie'
-  return (clean ? formatPricePl(p) || 'Cena na zapytanie' : p.toLocaleString('pl-PL') + ' zł') + (t === 'wynajem' ? '/mies.' : '')
+  const base = clean ? formatPricePl(p) : p.toLocaleString('pl-PL') + ' zł'
+  if (!base) return 'Cena na zapytanie' // bez doklejania '/mies.' do napisu zastepczego
+  return base + (t === 'wynajem' ? '/mies.' : '')
 }
 
 function getBadge(o: Offer) {

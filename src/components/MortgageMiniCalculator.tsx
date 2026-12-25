@@ -110,7 +110,7 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
         </button>
       </form>
       {error && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 6 }}>{error}</div>}
-      <PrivacyNote size={10} style={{ marginTop: 6 }} />
+      <PrivacyNote color="#6b7280" size={10} style={{ marginTop: 6 }} />
 
       <a href="/kalkulator" style={{ display: 'block', textAlign: 'center' as const, fontSize: 11, color: '#1a4fa0', marginTop: 10, textDecoration: 'none' }}>
         Chcesz policzyć dokładniej? Otwórz pełny kalkulator →
