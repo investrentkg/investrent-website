@@ -4,6 +4,7 @@ import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
 import { sortTeam } from '@/lib/teamOrder'
+import { UpstreamUnavailableError, fetchWithRetry as upstreamFetchWithRetry, readJsonWithLastGood } from '@/lib/upstreamFetch'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 
 // Zapytania z tej strony do CRM idą z serwera Next.js (SSR), nie z przeglądarki -
@@ -36,58 +37,14 @@ const INTERNAL_HEADERS: Record<string, string> = process.env.INTERNAL_SERVICE_AP
 // to wymaga zwolnienia zaufanych wywołań serwer-serwer z limitu po stronie
 // backendu (osobny PR w investrent-crm).
 // ═══════════════════════════════════════════════════════════════════
-export class UpstreamUnavailableError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'UpstreamUnavailableError'
-  }
-}
-
-const RETRY_STATUSES = new Set([429, 502, 503, 504])
-const MAX_ATTEMPTS = 3
-const ATTEMPT_TIMEOUT_MS = 8000
-const MAX_RETRY_WAIT_MS = 2000 // renderowanie SSR nie może czekać na reset całego okna limitu
-
-function retryWaitMs(attempt: number, retryAfter: string | null): number {
-  const fromHeader = retryAfter ? Number(retryAfter) * 1000 : NaN
-  const base = Number.isFinite(fromHeader) ? fromHeader : 300 * 2 ** (attempt - 1) // 300 ms, 600 ms
-  const jitter = Math.floor(Math.random() * 150)
-  return Math.min(base + jitter, MAX_RETRY_WAIT_MS)
-}
-
-function sleep(ms: number) {
-  return new Promise<void>(resolve => setTimeout(resolve, ms))
-}
-
-// Zwraca Response (także 4xx, w tym 404/410 - decyzja po stronie wywołującego).
-// Dla 429/502/503/504 i błędów sieci ponawia; po wyczerpaniu prób rzuca
-// UpstreamUnavailableError (nigdy nie „udaje" braku zasobu).
-async function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Response> {
-  let lastReason = 'brak odpowiedzi'
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    let retryAfter: string | null = null
-    try {
-      const res = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) })
-      if (!RETRY_STATUSES.has(res.status)) return res
-      lastReason = `HTTP ${res.status}`
-      retryAfter = res.headers.get('retry-after')
-    } catch (err) {
-      lastReason = err instanceof Error ? err.name : 'błąd sieci'
-    }
-    if (attempt < MAX_ATTEMPTS) await sleep(retryWaitMs(attempt, retryAfter))
-  }
-  console.error(`[api] backend niedostępny po ${MAX_ATTEMPTS} próbach (${lastReason}): ${url.replace(API, '')}`)
-  throw new UpstreamUnavailableError(`${lastReason}: ${url.replace(API, '')}`)
+export { UpstreamUnavailableError }
+// Ponowienie (jedno, tylko GET) i ostatnia poprawna wersja przy awarii: patrz lib/upstreamFetch.ts.
+function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Response> {
+  return upstreamFetchWithRetry(url, init, {}, url.replace(API, ''))
 }
 
 async function apiFetch<T>(path: string, options?: RequestInit, signal?: AbortSignal): Promise<T | null> {
-  try {
-    const res = await fetchWithRetry(`${API}${path}`, { ...options, signal, headers: { ...INTERNAL_HEADERS, ...(options?.headers || {}) } })
-    if (!res.ok) return null
-    return res.json() as Promise<T>
-  } catch {
-    return null
-  }
+  return readJsonWithLastGood<T>(`${API}${path}`, { ...options, signal, headers: { ...INTERNAL_HEADERS, ...(options?.headers || {}) } }, {}, path)
 }
 
 // ── Oferty ──
