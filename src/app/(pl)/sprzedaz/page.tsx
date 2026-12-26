@@ -14,6 +14,7 @@ import { ROLKI } from '@/content/rolki'
 import { MIN_ROLEK_W_PASKU, rolkiDoPaska } from '@/lib/rolki'
 import { collectAllPages } from '@/lib/relatedOffers'
 import RolkiPasek from '@/components/RolkiPasek'
+import FilmSprzedaz from '@/components/FilmSprzedaz'
 import { getVerifiedRating } from '@/lib/schemaRating'
 import { DollarSign, Camera, Globe, FileCheck, Key, CheckCircle, ArrowRight, FileText, Building, Users, Shield } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -99,7 +100,7 @@ export default async function SprzedazPage() {
               {cms.intro_heading ? cms.intro_heading : SPRZEDAZ_H1}
             </h1>
             <p style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, maxWidth: 540, lineHeight: 1.8, marginBottom: 32 }}>
-              {cms.intro_paragraph || 'Zajmujemy się wszystkim — od bezpłatnej wyceny, przez profesjonalne zdjęcia i ekspozycję na portalach, aż po dokumentację po-sprzedażową.'}
+              {cms.intro_paragraph || 'Sprzedamy Twoje mieszkanie nawet w 30 dni. Zajmiemy się wszystkim: wyceną, dokumentami, notariuszem i formalnościami po transakcji. Wycena jest bezpłatna, z góry nie płacisz nic.'}
             </p>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' as const }}>
               <a href="/wycena" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'white', color: '#92400e', fontWeight: 800, fontSize: 15, padding: '14px 32px', borderRadius: 12, textDecoration: 'none' }}>
@@ -154,11 +155,12 @@ export default async function SprzedazPage() {
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 11 }}>
                   {[
-                    '150+ transakcji w Kołobrzegu i okolicach',
-                    'Ekspozycja na głównych portalach i nie tylko',
-                    'Fotografik, wirtualny spacer 360°, home staging',
-                    'Pomagamy Ci przy umowach: często przygotowujemy umowę przedwstępną, organizujemy dokumenty i sprawdzamy, czy jest ich komplet.',
-                    'Obsługa po-sprzedażowa — dokumentacja, przepisanie',
+                    'Wycena na podstawie aktów notarialnych, nie ogłoszeń',
+                    'Profesjonalne zdjęcia, film i ujęcia z drona',
+                    'Spacer 360° i home staging, czyli przygotowanie mieszkania do zdjęć i prezentacji',
+                    'Oferta na głównych portalach i nie tylko',
+                    'Pomoc przy umowie przedwstępnej i dokumentach do aktu',
+                    'Płacisz dopiero, gdy jest kupujący',
                   ].map(w => (
                     <div key={w} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                       <CheckCircle size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} />
@@ -167,18 +169,7 @@ export default async function SprzedazPage() {
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                {[
-                  { val: '150+',   label: 'Transakcji' },
-                  ...(rating ? [{ val: `${rating.rating}/5`, label: 'Ocena' }] : []),
-                  { val: '0 zł',   label: 'Wycena' },
-                ].map(s => (
-                  <div key={s.label} style={{ background: 'white', borderRadius: 14, padding: '24px 20px', textAlign: 'center' as const, border: '1px solid #e5e7eb' }}>
-                    <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 32, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
-                    <div style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</div>
-                  </div>
-                ))}
-              </div>
+              <FilmSprzedaz />
             </div>
           </div>
         </div>
@@ -203,6 +194,13 @@ export default async function SprzedazPage() {
               })}
             </div>
           </div>
+        </div>
+
+        {/* Pas „Porozmawiajmy" (zatwierdzony przez Daniela 26.12.2026, SPRZEDAZ_v3) */}
+        <div style={{ background: '#0d2a5c', padding: '56px 24px', textAlign: 'center' as const, color: '#fff' }}>
+          <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 30, lineHeight: 1.25, margin: 0, color: '#fff' }}>Porozmawiajmy o Twoim mieszkaniu</h2>
+          <p style={{ margin: '12px auto 24px', maxWidth: 560, fontSize: 16, lineHeight: 1.7, color: 'rgba(255,255,255,.88)' }}>Powiemy Ci, ile jest dziś warte i jak je sprzedamy. Rozmowa i wycena są bezpłatne.</p>
+          <a href="#kontakt-sprzedaz" style={{ display: 'inline-block', background: '#f5a623', color: '#0d2a5c', fontWeight: 800, fontSize: 16, padding: '15px 30px', borderRadius: 12, textDecoration: 'none' }}>Umów rozmowę →</a>
         </div>
 
         {/* Ceny transakcyjne w Kołobrzegu (SEO, fraza: sprzedaż mieszkania Kołobrzeg) */}
