@@ -9,7 +9,12 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import { OFFER_SELLER, offerImages, offerDateModified } from '@/lib/offerJsonLd'
 import { GONE_OFFER_ROBOTS, offerAvailability } from '@/lib/offerIndexing'
-import { cleanOfferTitle } from '@/lib/offerTitle'
+import { areaLabel, offerPageTitle } from '@/lib/offerTitle'
+import { buildPageMeta } from '@/lib/buildPageMeta'
+import { placeLabel } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
+import { ROLKI } from '@/content/rolki'
+import { buildRolkaJsonLd, rolkaForOffer } from '@/lib/rolki'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
@@ -17,6 +22,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import OfferDetailClient from './OfferDetailClient'
 import OfferAreaBlock from '@/components/OfferAreaBlock'
 import RelatedOffers from '@/components/RelatedOffers'
+import OfferStickyBar from '@/components/OfferStickyBar'
 import { OfferCard } from '@/components/OffersSection'
 import { getPublicOfferResult, getOffice, getPublicOffers } from '@/lib/api'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -47,16 +53,6 @@ function propertyTypeLabel(t: string): string {
 
 function transactionLabel(t: string): string {
   return t === 'wynajem' ? 'wynajem' : 'sprzedaż'
-}
-
-// SEO (22.10.2026, audyt): title oferty = tytuł agenta + marka; dłuższe niż ok. 60 znaków Google ucina, więc skracamy tytuł do granicy słowa
-// (marka krótka ' | InvestRent' zamiast szablonu layoutu). Pełny tytuł zostaje w H1, OG i danych strukturalnych.
-function clampOfferTitle(t: string, max = 47): string {
-  const cleanTitle = cleanOfferTitle(t)
-  if (cleanTitle.length <= max) return cleanTitle
-  const cut = cleanTitle.slice(0, max + 1)
-  const i = cut.lastIndexOf(' ')
-  return (i > 20 ? cut.slice(0, i) : cleanTitle.slice(0, max)).replace(/[\s,;:–—+&/|-]+$/, '').replace(/(\s+(ul\.|przy|w|z|i|na|do|od|blisko|oraz|dla|nad|pod|ze))+$/i, '')
 }
 
 export async function buildOfferMetadata(params: { id: string }, previewToken?: string): Promise<Metadata> {
@@ -99,14 +95,14 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
   // metraz, pokoje i cena => unikalny opis per oferta. ZASADA: bez ulicy/numeru w meta
   // (brak dokladnego adresu w publicznym tekscie ogloszenia).
   const locationLabel = offer.address_city
-    ? `${offer.address_city}${offer.address_district ? ` (${offer.address_district})` : ''}`
+    ? `${offer.address_city}${placeLabel(offer.address_city, offer.address_district) !== placeLabel(offer.address_city) ? ` (${offer.address_district})` : ''}`
     : ''
   const descParts = [
     `${propertyTypeLabel(offer.property_type)} na ${transactionLabel(offer.transaction_type)}`,
     locationLabel && `lokalizacja: ${locationLabel}`,
-    offer.area && `${offer.area} m²`,
+    areaLabel(offer.area),
     offer.rooms_count && `${offer.rooms_count} pok.`,
-    offer.price ? `${Number(offer.price).toLocaleString('pl-PL')} zł` : 'cena na zapytanie',
+    formatPricePl(offer.price) || 'cena na zapytanie',
   ].filter(Boolean)
   const description = `${descParts.join(', ')}. Oferta biura nieruchomości InvestRent Kołobrzeg.`
   // NAPRAWA (23.09, zgłoszenie Weroniki - miniaturka na liście ofert vs
@@ -117,30 +113,21 @@ export async function buildOfferMetadata(params: { id: string }, previewToken?: 
   // z definicji - to samo zdjęcie co pierwszy slajd w galerii poniżej
   // (OfferDetailClient.tsx -> Gallery), zamiast osobno liczonego is_main.
   const mainPhoto = offer.offer_photos?.[0]?.url
-  // Tytul: wlasny tytul oferty (jesli agent go nadal), a gdy pusty - generowany
-  // z typu, metrazu i miejscowosci (wczesniej samo "Mieszkanie" - nieunikalne).
-  const title = offer.title
-    ?? [
-      `${propertyTypeLabel(offer.property_type)} na ${transactionLabel(offer.transaction_type)}`,
-      offer.address_city,
-      offer.area && `${offer.area} m²`,
-      offer.rooms_count && `${offer.rooms_count} pok.`,
-    ].filter(Boolean).join(', ')
-  // OG/Twitter NIE sa objete szablonem layout.tsx (osobne pola, nie
-  // dziedzicza title.template), wiec tu marka zostaje doklejona jawnie -
-  // inaczej niz <title> ponizej, gdzie robi to sam szablon.
-  const socialTitle = `${title} | InvestRent Kołobrzeg`
+  // Tytul strony, OG i Twitter wedlug jednego wzoru z danych oferty (lib/offerTitle.ts, zatwierdzony 22.12.2026);
+  // tytul z ogloszenia zostaje w H1 i danych strukturalnych. Marka jest juz w tytule, wiec omijamy szablon layoutu.
+  const pageTitle = offerPageTitle(offer)
   return {
-    title: { absolute: `${clampOfferTitle(title)} | InvestRent` },
+    title: { absolute: pageTitle },
     description,
     // NAPRAWA (audyt SEO, punkt 6): udostepnienie linku do KONKRETNEJ oferty
     // na Facebooku/WhatsApp pokazywalo ogolne zdjecie strony glownej
     // (dziedziczone z layout.tsx) zamiast zdjecia TEJ nieruchomosci - realnie
     // obniza klikalnosc gdy agent wysyla link klientowi.
-    openGraph: mainPhoto ? {
-      title: socialTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }],
-    } : undefined,
-    twitter: mainPhoto ? { card: 'summary_large_image', title: socialTitle, description, images: [mainPhoto] } : undefined,
+    // Bez zdjecia: tytul i opis oferty ze zdjeciem domyslnym biura (wczesniej dziedziczyl sie tytul strony glownej).
+    ...(mainPhoto ? {
+      openGraph: { title: pageTitle, description, images: [{ url: mainPhoto, width: 1200, height: 800, alt: offer.title ?? propertyTypeLabel(offer.property_type) }] },
+      twitter: { card: 'summary_large_image' as const, title: pageTitle, description, images: [mainPhoto] },
+    } : buildPageMeta({ title: { absolute: pageTitle }, description, path: `/oferty/${offer.slug || params.id}` })),
     // NAPRAWA (audyt SEO, punkt 3): brak kanonicznych URL na calej stronie -
     // tutaj szczegolnie wazne, bo w przyszlosci mozliwe filtrowanie/parametry
     // przy tym samym ID oferty.
@@ -313,6 +300,8 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
     permanentRedirect(`/oferty/${offer.canonical_slug}`)
   }
 
+  const rolka = rolkaForOffer(offer.ref_number, ROLKI)
+
   return (
     <>
       {/* Dane strukturalne (JSON-LD) i tag kanoniczny to sygnaly DLA
@@ -322,6 +311,11 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
       {!previewToken && <OfferJsonLd offer={offer} />}
       {!previewToken && <BreadcrumbJsonLd offer={offer} />}
       {!previewToken && offer.video_url && <VideoJsonLd offer={offer} />}
+      {!previewToken && rolka && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildRolkaJsonLd(rolka, {
+          title: offer.title ?? propertyTypeLabel(offer.property_type), description: offer.description, city: offer.address_city,
+        })) }} />
+      )}
       {previewToken && (
         <div style={{ background: '#7c2d12', color: '#fff', textAlign: 'center', padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>
           🔒 PODGLĄD ROBOCZY — ta oferta nie jest jeszcze opublikowana ani widoczna dla odwiedzających stronę
@@ -334,11 +328,12 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
             <Breadcrumb crumbs={[{ label: 'Strona główna', href: '/' }, { label: 'Oferty', href: '/oferty' }, { label: offer.title || offer.ref_number }]} />
           </div>
         </div>
-        <OfferDetailClient offer={offer} />
+        <OfferDetailClient offer={offer} rolka={rolka} />
         <OfferAreaBlock city={offer.address_city} />
         {!previewToken && <RelatedOffers offer={offer} />}
       </main>
       <Footer office={office} />
+      <OfferStickyBar agentPhone={offer.agent?.phone} officePhone={office.phone} />
 
       <SocialSidebar office={office} />
     </>

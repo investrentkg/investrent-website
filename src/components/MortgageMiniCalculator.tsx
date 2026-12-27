@@ -92,24 +92,25 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
         style={{ width: '100%', marginBottom: 14, accentColor: '#1a4fa0' }} />
 
       <div style={{ background: 'white', borderRadius: 10, padding: '14px 16px', textAlign: 'center' as const, marginBottom: 4 }}>
-        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 2 }}>Orientacyjna rata miesięczna</div>
+        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 2 }}>Orientacyjna rata miesięczna</div>
         <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 26, color: '#0d2a5c' }}>{formatPLN(monthly)}</div>
       </div>
-      <div style={{ fontSize: 10.5, color: '#9ca3af', textAlign: 'center' as const, marginBottom: 14 }}>
+      <div style={{ fontSize: 10.5, color: '#6b7280', textAlign: 'center' as const, marginBottom: 14 }}>
         Przy {OWN_CONTRIBUTION_PCT}% wkładu własnego i oprocentowaniu {rate.toFixed(1)}% ({rateIsLive ? 'stopa NBP + marża' : 'wartość orientacyjna'}) — nie stanowi oferty kredytowej
       </div>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
-        <input type="tel" required placeholder="Twój numer telefonu" aria-label="Numer telefonu" value={phone}
+        {/* 16 px: przy mniejszej czcionce iPhone przybliża stronę po dotknięciu pola. */}
+        <input type="tel" required autoComplete="tel" placeholder="Numer telefonu" aria-label="Numer telefonu" value={phone}
           onChange={e => setPhone(e.target.value)}
-          style={{ flex: 1, padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13 }} />
+          style={{ flex: 1, minWidth: 0, padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 16 }} />
         <button type="submit" disabled={sending}
           style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#1a4fa0', color: 'white', border: 'none', borderRadius: 8, padding: '10px 14px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, opacity: sending ? 0.6 : 1 }}>
           <Phone size={13} /> Oddzwonimy
         </button>
       </form>
       {error && <div style={{ fontSize: 11, color: '#dc2626', marginTop: 6 }}>{error}</div>}
-      <PrivacyNote size={10} style={{ marginTop: 6 }} />
+      <PrivacyNote color="#6b7280" size={10} style={{ marginTop: 6 }} />
 
       <a href="/kalkulator" style={{ display: 'block', textAlign: 'center' as const, fontSize: 11, color: '#1a4fa0', marginTop: 10, textDecoration: 'none' }}>
         Chcesz policzyć dokładniej? Otwórz pełny kalkulator →

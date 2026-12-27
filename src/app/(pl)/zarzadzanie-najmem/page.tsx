@@ -154,7 +154,7 @@ export default async function ZarzadzanieNajmemPage() {
           mainEntity: FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
         }) }} />
 
-        <div id="kontakt-najem"><Contact office={office} /></div>
+        <div id="kontakt-najem" className="kontakt-page"><Contact office={office} /></div>
       </main>
       <Footer office={office} />
       <SocialSidebar office={office} />

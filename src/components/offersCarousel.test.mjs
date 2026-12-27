@@ -12,6 +12,9 @@ const srcPath = new URL('./OffersSection.tsx', import.meta.url)
 const code = transform(fs.readFileSync(srcPath, 'utf8'), { transforms: ['typescript', 'jsx', 'imports'] }).code
 const stubs = {
   'next/image': { __esModule: true, default: (p) => React.createElement('img', { src: p.src, alt: p.alt }) },
+  // Sucrase nie zna aliasu '@/': te same moduły podane wprost.
+  '@/lib/offerTitle': await import('../lib/offerTitle.ts'),
+  '@/lib/offerFormat': await import('../lib/offerFormat.ts'),
   'next/link': { __esModule: true, default: (p) => React.createElement('a', { href: p.href }, p.children) },
 }
 const mod = { exports: {} }

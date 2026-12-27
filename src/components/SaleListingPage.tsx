@@ -5,6 +5,8 @@ import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import OffersPageClient from '@/app/(pl)/oferty/OffersPageClient'
 import AllOffersLinks from '@/components/AllOffersLinks'
+import CenyRynkuBlock from '@/components/CenyRynkuBlock'
+import { Fragment } from 'react'
 import { getPublicOffers, getOffice } from '@/lib/api'
 import type { SaleListingContent } from '@/content/sprzedaz'
 
@@ -41,7 +43,7 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
             <p style={{ color: 'rgba(255,255,255,.85)', fontSize: 16, maxWidth: 620, lineHeight: 1.8 }}>{c.lead}</p>
           </div>
         </div>
-        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={c.propertyType} defaultTransaction="sprzedaz" />
+        <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={c.propertyType} defaultTransaction="sprzedaz" numberFormat="pl-clean" />
         <AllOffersLinks filter={{ transaction_type: 'sprzedaz', property_type: c.propertyType }} heading={c.propertyType === 'dom' ? 'Wszystkie domy na sprzedaż' : c.propertyType === 'dzialka' ? 'Wszystkie działki na sprzedaż' : 'Wszystkie mieszkania na sprzedaż'} />
         {offers.length === 0 && (
           <div className="container" style={{ padding: '24px 0', maxWidth: 760 }}>
@@ -50,8 +52,9 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
         )}
         <div style={{ padding: '56px 0 8px', background: 'white' }}>
           <div className="container" style={{ maxWidth: 760 }}>
-            {c.sections.map(sec => (
-              <section key={sec.heading} style={{ marginBottom: 32 }}>
+            {c.sections.map((sec, idx) => (
+              <Fragment key={sec.heading}>
+              <section style={{ marginBottom: 32 }}>
                 <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 22, color: '#0d2a5c', marginBottom: 12 }}>{sec.heading}</h2>
                 {sec.paragraphs.map(t => <p key={t} style={{ fontSize: 15, color: '#374151', lineHeight: 1.8, marginBottom: 12 }}>{t}</p>)}
                 {sec.bullets && (
@@ -60,9 +63,11 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
                   </ul>
                 )}
               </section>
+              {idx === 0 && c.priceBlock && <CenyRynkuBlock variant={c.priceBlock} />}
+              </Fragment>
             ))}
             <p style={{ fontSize: 15, color: '#374151', lineHeight: 1.9 }}>
-              Zobacz też: <a href="/kupno" style={link}>kupno nieruchomości</a> · <a href="/kolobrzeg" style={link}>nieruchomości w Kołobrzegu</a> · <a href="/wycena" style={link}>wycena nieruchomości</a> · <a href="/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-transakcyjne" style={link}>ceny ofertowe i transakcyjne</a> · <a href="/nadmorskie-miejscowosci-kolobrzeg" style={link}>nadmorskie miejscowości</a>
+              Zobacz też: <a href="/kupno" style={link}>kupno nieruchomości</a> · <a href="/kolobrzeg" style={link}>nieruchomości w Kołobrzegu</a> · <a href="/wycena" style={link}>wycena nieruchomości</a> ·{c.priceBlock && <> <a href="/sprzedaz" style={link}>sprzedaż mieszkania w Kołobrzegu</a> · <a href="/raport-cen-mieszkan-kolobrzeg" style={link}>raport cen mieszkań w Kołobrzegu</a> ·</>} <a href="/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-transakcyjne" style={link}>ceny ofertowe i transakcyjne</a> · <a href="/nadmorskie-miejscowosci-kolobrzeg" style={link}>nadmorskie miejscowości</a>
             </p>
           </div>
         </div>

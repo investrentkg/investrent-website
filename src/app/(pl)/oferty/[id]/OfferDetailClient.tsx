@@ -10,6 +10,17 @@ import MortgageMiniCalculator from '@/components/MortgageMiniCalculator'
 import Link from 'next/link'
 import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
+import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
+import { offerConditionLabel } from '@/lib/offerLabels'
+import { areaLabel } from '@/lib/offerTitle'
+import { floorOfTotalLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
+import { formatPricePl } from '@/lib/formatNumbers'
+import { priceDigits } from '@/lib/rolki'
+import type { Rolka } from '@/content/rolki'
+import RolkaPlayer from '@/components/RolkaPlayer'
+import { RolkaNapis, ZnakPlay } from '@/components/RolkaOkladka'
+import { OFFER_INQUIRY_FIELDS, validateOfferInquiry, clearFieldError, firstInvalidField, type OfferInquiryErrors, type OfferInquiryField } from '@/lib/offerInquiry'
+import { offerPhotoSrcSet, offerThumbSrc, OFFER_PHOTO_SIZES } from '@/lib/offerPhoto'
 
 interface OfferDetail {
   id: string
@@ -215,7 +226,7 @@ function Lightbox({ photos, start, onClose, label }: { photos: OfferDetail['offe
         )}
       </div>
       {/* Miniatury */}
-      <div style={{ display: 'flex', gap: 6, padding: '12px 16px', overflowX: 'auto' as const, flexShrink: 0 }}>
+      <div className="offer-thumbs" style={{ display: 'flex', gap: 6, padding: '12px 16px', overflowX: 'auto' as const, flexShrink: 0 }}>
         {photos.map((p, i) => (
           <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setCur(i)} unoptimized
             width={64} height={46} sizes="64px"
@@ -227,54 +238,112 @@ function Lightbox({ photos, start, onClose, label }: { photos: OfferDetail['offe
 }
 
 // ── Galeria ───────────────────────────────────────────────────
-function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label: string }) {
+// Miniatura z własnym powrotem do pierwotnego pliku: jeden zepsuty wariant nie zmienia pozostałych zdjęć.
+function GalleryThumb({ url, alt, selected, onSelect }: { url: string, alt: string, selected: boolean, onSelect: () => void }) {
+  const [failed, setFailed] = useState(false)
+  const ref = useRef<HTMLImageElement>(null)
+  // Błąd sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
+  useEffect(() => {
+    const el = ref.current
+    if (el && el.currentSrc && el.complete && el.naturalWidth === 0) setFailed(true)
+  }, [])
+  return (
+    <Image ref={ref} src={failed ? url : offerThumbSrc(url)} alt={alt} onClick={onSelect} onError={() => setFailed(true)} unoptimized
+      width={76} height={56} sizes="76px" loading="lazy" fetchPriority="low"
+      style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: selected ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: selected ? 1 : .6, transition: 'all .15s' }} />
+  )
+}
+
+// Rolka (opcjonalna) jest pierwszym elementem galerii: okładka od razu, film dopiero po kliknięciu. `active` liczy razem z rolką,
+// a podgląd na cały ekran (Lightbox) pokazuje same zdjęcia, stąd przesunięcie `extra`.
+function Gallery({ photos, label, rolka, price, rent }: { photos: OfferDetail['offer_photos'], label: string, rolka?: Rolka, price: number | null, rent: boolean }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [touchStart, setTouchStart] = useState(0)
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set()) // zdjęcia, których mniejszy wariant się nie wczytał
+  const [playing, setPlaying] = useState(false)
+  const extra = rolka ? 1 : 0
+  const count = photos.length + extra
+  const onRolka = !!rolka && active === 0
+  const photo = photos[active - extra]
+  const mainRef = useRef<HTMLImageElement>(null)
+  const markFailed = (url: string) => setFailedUrls(s => (s.has(url) ? s : new Set(s).add(url)))
 
-  if (!photos.length) return (
+  // Błąd mniejszego wariantu sprzed hydracji nie wywoła onError, więc sprawdzamy raz po zamontowaniu.
+  useEffect(() => {
+    const el = mainRef.current
+    const first = rolka ? rolka.okladkaPozioma : photos[0]?.url
+    if (el && el.complete && el.naturalWidth === 0 && first) markFailed(first)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!count) return (
     <div style={{ width: '100%', aspectRatio: '4/3', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, fontSize: 56 }}>🏠</div>
   )
 
   return (
     <>
-      {lightbox && <Lightbox photos={photos} start={active} onClose={() => setLightbox(false)} label={label} />}
+      {playing && rolka && <RolkaPlayer film={rolka.film} okladka={rolka.okladka} tytul={`Film: ${label}`} onClose={() => setPlaying(false)} />}
+      {lightbox && <Lightbox photos={photos} start={active - extra} onClose={() => setLightbox(false)} label={label} />}
       <div style={{ width: '100%', maxWidth: '100%' }}>
         {/* Główne zdjęcie */}
         <div style={{ position: 'relative', aspectRatio: '4/3', borderRadius: 14, overflow: 'hidden', marginBottom: 8, background: '#111', cursor: 'pointer' }}
           onTouchStart={e => setTouchStart(e.touches[0].clientX)}
-          onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(photos.length-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
-          <Image src={photos[active].url} alt={`${label} — zdjęcie ${active + 1} z ${photos.length}`} onClick={() => setLightbox(true)} unoptimized
-            fill sizes="(max-width: 768px) 100vw, 600px" priority
-            style={{ objectFit: 'cover', cursor: 'pointer' }} />
+          onTouchEnd={e => { const d = touchStart - e.changedTouches[0].clientX; if (Math.abs(d) > 50) d > 0 ? setActive(a => Math.min(count-1, a+1)) : setActive(a => Math.max(0, a-1)) }}>
+          {/* Zwykły <img> zamiast next/image: srcset ma mieć dokładnie dwa warianty (patrz lib/offerPhoto.ts).
+              Znak wodny jest w prawym dolnym rogu zdjęcia, więc kadrujemy od prawej (objectPosition: right center), a licznik stoi po lewej.
+              fetchPriority="high" bez loading="lazy": React w Next 14.2.35 sam dodaje preload z tym samym srcset i sizes
+              (pushImg w react-dom-server), więc osobny preload byłby powtórzeniem. */}
+          {onRolka ? (
+            <button type="button" className="rk-okladka rk-galeria" onClick={() => setPlaying(true)} aria-label={`Odtwórz film: ${label}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img ref={mainRef} src={rolka.okladkaPozioma} srcSet={failedUrls.has(rolka.okladkaPozioma) ? undefined : offerPhotoSrcSet(rolka.okladkaPozioma)} sizes={OFFER_PHOTO_SIZES}
+                alt="" onError={() => markFailed(rolka.okladkaPozioma)} fetchPriority="high" decoding="async" />
+              <RolkaNapis cena={priceDigits(price)} sprzedana={rolka.status === 'sprzedana'} wynajem={rent} />
+              <ZnakPlay size={32} />
+            </button>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img ref={mainRef} src={photo.url} srcSet={failedUrls.has(photo.url) ? undefined : offerPhotoSrcSet(photo.url)} sizes={OFFER_PHOTO_SIZES}
+              alt={`${label} — zdjęcie ${active - extra + 1} z ${photos.length}`} onClick={() => setLightbox(true)} onError={() => markFailed(photo.url)}
+              fetchPriority="high" decoding="async"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'right center', cursor: 'pointer' }} />
+          )}
           {/* Overlay przycisk fullscreen */}
-          <button onClick={() => setLightbox(true)}
+          {/* Makieta V2 zostawia „Powiększ" także na okładce rolki; tam przycisk odtwarza film, więc czytnik ekranu dostaje nazwę z filmem (bez nowego tekstu na stronie). */}
+          <button onClick={() => (onRolka ? setPlaying(true) : setLightbox(true))} aria-label={onRolka ? `Odtwórz film: ${label}` : undefined}
             style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: 8, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 5, color: 'white', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}>
             <Expand size={14} /> Powiększ
           </button>
-          {photos.length > 1 && (
+          {count > 1 && (
             <>
               <button onClick={e => { e.stopPropagation(); setActive(a => Math.max(0, a-1)) }} disabled={active === 0} aria-label="Poprzednie zdjęcie"
                 style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === 0 ? 'default' : 'pointer', color: 'white', opacity: active === 0 ? .3 : 1 }}>
                 <ChevronLeft size={18} />
               </button>
-              <button onClick={e => { e.stopPropagation(); setActive(a => Math.min(photos.length-1, a+1)) }} disabled={active === photos.length-1} aria-label="Następne zdjęcie"
-                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === photos.length-1 ? 'default' : 'pointer', color: 'white', opacity: active === photos.length-1 ? .3 : 1 }}>
+              <button onClick={e => { e.stopPropagation(); setActive(a => Math.min(count-1, a+1)) }} disabled={active === count-1} aria-label="Następne zdjęcie"
+                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,.5)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: active === count-1 ? 'default' : 'pointer', color: 'white', opacity: active === count-1 ? .3 : 1 }}>
                 <ChevronRight size={18} />
               </button>
-              <span style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
-                {active + 1} / {photos.length}
+              {/* Na okładce rolki po lewej jest cena, więc licznik stoi po prawej; na zdjęciach po prawej jest znak wodny, więc po lewej. */}
+              <span style={{ position: 'absolute', bottom: 10, ...(onRolka ? { right: 10 } : { left: 10 }), background: 'rgba(0,0,0,.6)', color: 'white', fontSize: 11, padding: '3px 9px', borderRadius: 5, fontWeight: 600 }}>
+                {active + 1} / {count}
               </span>
             </>
           )}
         </div>
         {/* Miniatury */}
-        {photos.length > 1 && (
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
+        {count > 1 && (
+          <div className="offer-thumbs" style={{ display: 'flex', gap: 6, overflowX: 'auto' as const, paddingBottom: 6, WebkitOverflowScrolling: 'touch' as any }}>
+            {rolka && (
+              <button type="button" className="rk-mini" onClick={() => setActive(0)} aria-label="Film" aria-current={onRolka ? 'true' : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={offerThumbSrc(rolka.okladkaPozioma)} alt="" width={76} height={56} loading="lazy" fetchPriority="low" />
+                <ZnakPlay size={11} />
+              </button>
+            )}
             {photos.map((p, i) => (
-              <Image key={i} src={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} onClick={() => setActive(i)} unoptimized
-                width={76} height={56} sizes="76px"
-                style={{ width: 76, height: 56, objectFit: 'cover', borderRadius: 7, flexShrink: 0, cursor: 'pointer', border: i === active ? '2.5px solid #1a4fa0' : '2.5px solid transparent', opacity: i === active ? 1 : .6, transition: 'all .15s' }} />
+              <GalleryThumb key={p.id ?? i} url={p.thumb_url || p.url} alt={`${label} — miniatura ${i + 1}`} selected={i + extra === active} onSelect={() => setActive(i + extra)} />
             ))}
           </div>
         )}
@@ -287,10 +356,23 @@ function Gallery({ photos, label }: { photos: OfferDetail['offer_photos'], label
 function ContactForm({ refNumber }: { refNumber: string }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '', notes: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const [errors, setErrors] = useState<OfferInquiryErrors>({})
+  const phoneRef = useRef<HTMLInputElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setForm(f => ({ ...f, [k]: e.target.value }))
+    // Zmiana pola gasi jego błąd; ponowne sprawdzenie dopiero przy wysyłaniu.
+    const field = OFFER_INQUIRY_FIELDS.find(f => f === k)
+    if (field) setErrors(er => clearFieldError(er, field))
+  }
 
-  async function submit() {
-    if (!form.phone && !form.email) { alert('Podaj telefon lub email'); return }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (status === 'loading') return
+    const found = validateOfferInquiry(form)
+    setErrors(found)
+    const first = firstInvalidField(found)
+    if (first) { (first === 'phone' ? phoneRef : emailRef).current?.focus(); return }
     setStatus('loading')
     const res = await submitLead(buildOfferInquiryPayload(refNumber, form))
     setStatus(res?.ok ? 'ok' : 'error')
@@ -303,31 +385,42 @@ function ContactForm({ refNumber }: { refNumber: string }) {
       <div style={{ color: '#047857', fontSize: 13, marginTop: 5 }}>Skontaktujemy się jak najszybciej, nie później niż w ciągu 24 godzin</div>
     </div>
   )
+  // 16 px: przy mniejszej czcionce iPhone przybliża stronę po dotknięciu pola. Bez outline: 'none', żeby działał globalny wskaźnik fokusu.
+  const field = { width: '100%', border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 16, fontFamily: 'inherit' }
+  const invalid = (k: OfferInquiryField) => errors[k]
+    ? { 'aria-invalid': true, 'aria-describedby': `oferta-${k}-blad`, style: { ...field, border: '1px solid #dc2626' } }
+    : { 'aria-describedby': 'oferta-kontakt-info', style: field }
+  const errorText = (k: OfferInquiryField) => errors[k] &&
+    <p id={`oferta-${k}-blad`} role="alert" style={{ color: '#dc2626', fontSize: 13, margin: '4px 0 0' }}>{errors[k]}</p>
   return (
     <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 14, padding: '24px' }}>
-      <h3 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#0d2a5c', marginBottom: 16 }}>Zapytaj o ofertę</h3>
-      <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
-        <input type="text" placeholder="Imię i nazwisko" value={form.name} onChange={set('name')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <input type="tel" placeholder="+48 telefon *" value={form.phone} onChange={set('phone')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <input type="email" placeholder="Email" value={form.email} onChange={set('email')}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', fontFamily: 'inherit' }} />
-        <textarea placeholder="Dodatkowe pytania (opcjonalnie)" value={form.notes} onChange={set('notes')} rows={3}
-          style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '11px 14px', fontSize: 13, outline: 'none', resize: 'none' as const, fontFamily: 'inherit' }} />
-        <button onClick={submit} disabled={status === 'loading'}
+      <h3 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#0d2a5c', marginBottom: 6 }}>Zapytaj o ofertę</h3>
+      <p id="oferta-kontakt-info" style={{ fontSize: 13, color: '#4b5563', margin: '0 0 14px' }}>Podaj telefon lub e-mail.</p>
+      <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
+        <input type="text" name="name" autoComplete="name" aria-label="Imię i nazwisko" placeholder="Imię i nazwisko" value={form.name} onChange={set('name')} style={field} />
+        <div>
+          <input ref={phoneRef} type="tel" name="phone" autoComplete="tel" aria-label="Telefon" placeholder="Telefon" value={form.phone} onChange={set('phone')} {...invalid('phone')} />
+          {errorText('phone')}
+        </div>
+        <div>
+          <input ref={emailRef} type="email" name="email" autoComplete="email" aria-label="E-mail" placeholder="E-mail" value={form.email} onChange={set('email')} {...invalid('email')} />
+          {errorText('email')}
+        </div>
+        <textarea name="notes" aria-label="Dodatkowe pytania (opcjonalnie)" placeholder="Dodatkowe pytania (opcjonalnie)" value={form.notes} onChange={set('notes')} rows={3}
+          style={{ ...field, resize: 'none' as const }} />
+        <button type="submit" disabled={status === 'loading'}
           style={{ background: 'linear-gradient(135deg,#1a4fa0,#0d2a5c)', color: 'white', border: 'none', borderRadius: 10, padding: '13px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
           {status === 'loading' ? 'Wysyłanie…' : '📩 Wyślij zapytanie — odpiszemy najpóźniej w ciągu 24 godzin'}
         </button>
         {status === 'error' && <p role="alert" style={{ color: '#dc2626', fontSize: 12, textAlign: 'center' as const }}>{LEAD_ERROR_MESSAGE}</p>}
-        <PrivacyNote />
-      </div>
+        <PrivacyNote color="#6b7280" />
+      </form>
     </div>
   )
 }
 
 // ── Główny komponent ──────────────────────────────────────────
-export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
+export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail; rolka?: Rolka }) {
   // ZMIANA (CLS ofert, plan SEO v4 krok 11): uklad desktop/mobile byl wybierany stanem isDesktop ustawianym
   // dopiero po hydracji (start false), wiec na desktopie pierwszy render mial jedna kolumne, a po ~1,5 s
   // przeskakiwal do dwoch (galeria 833 -> 739 px, naglowek 22 -> 28, cena 26 -> 32): CLS ok. 0,28.
@@ -348,13 +441,15 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   // (np. jesli w bazie zostala domyslna/pozostawiona wartosc z szablonu).
   const isLand = offer.property_type === 'dzialka'
   const energyFilled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== ''
+  // Stan: API zwraca surowy klucz slownika CRM (np. 'do_zamieszkania') - pokazujemy etykiete.
+  const conditionLabel = offerConditionLabel(offer.condition)
   const details = [
-    offer.area        && { label: 'Powierzchnia',   val: `${offer.area} m²` },
+    offer.area        && { label: 'Powierzchnia',   val: areaLabel(offer.area) },
     !isLand && offer.rooms_count && { label: 'Liczba pokoi',   val: `${offer.rooms_count}` },
-    !isLand && offer.floor !== null && offer.floor !== undefined && { label: 'Piętro', val: `${offer.floor}${offer.floors_total ? ' / ' + offer.floors_total : ''}` },
+    !isLand && offer.floor !== null && offer.floor !== undefined && { label: 'Piętro', val: floorOfTotalLabel(offer.floor, offer.floors_total) },
     !isLand && offer.bathrooms_count && { label: 'Łazienki',   val: `${offer.bathrooms_count}` },
     !isLand && offer.build_year  && { label: 'Rok budowy',     val: `${offer.build_year}` },
-    !isLand && offer.condition   && { label: 'Stan',           val: offer.condition },
+    !isLand && conditionLabel    && { label: 'Stan',           val: conditionLabel },
     offer.market_type && { label: 'Rynek',          val: offer.market_type === 'pierwotny' ? 'Pierwotny' : 'Wtórny' },
     // NAPRAWA (05.08, Daniel: "czynsz ma się wyeksportować wszędzie gdzie
     // trzeba, ma być widoczne w ofertach na stronie") - admin_fee bylo w
@@ -362,7 +457,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
     // bylo zadeklarowane w interfejsie OfferDetail ale nigdzie faktycznie
     // nie uzyte (martwe pole) - teraz oba pokazane, wzajemnie sie wykluczajace.
     offer.no_rent_fee && { label: 'Czynsz', val: 'Bezczynszowe' },
-    !offer.no_rent_fee && offer.admin_fee && { label: 'Czynsz administracyjny', val: `${offer.admin_fee.toLocaleString('pl-PL')} zł` },
+    !offer.no_rent_fee && offer.admin_fee && { label: 'Czynsz administracyjny', val: formatPricePl(offer.admin_fee) || `${offer.admin_fee.toLocaleString('pl-PL')} zł` },
     // Dane z swiadectwa charakterystyki energetycznej: tylko gdy wypelnione (ustawa o charakterystyce energetycznej budynkow); bez wartosci domyslnych.
     energyFilled(offer.energy_class) && { label: 'Klasa energetyczna', val: String(offer.energy_class).trim() },
     energyFilled(offer.energy_ep) && { label: 'Wskaźnik EP', val: `${String(offer.energy_ep).trim()} kWh/(m²·rok)` },
@@ -372,7 +467,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   ].filter(Boolean) as Array<{ label: string; val: string }>
 
   const priceLabel = offer.price
-    ? offer.price.toLocaleString('pl-PL') + ' zł' + (offer.transaction_type === 'wynajem' ? '/mies.' : '')
+    ? (formatPricePl(offer.price) || offer.price.toLocaleString('pl-PL') + ' zł') + (offer.transaction_type === 'wynajem' ? '/mies.' : '')
     : 'Cena na zapytanie'
 
   const mapQuery = encodeURIComponent(
@@ -382,7 +477,7 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
   return (
     <div data-offer-ref={offer.ref_number} style={{ background: '#f8fafc', minHeight: '70vh', padding: '24px 0 64px' }}>
       <div className="container" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
-        <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1a4fa0', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginBottom: 20 }}>
+        <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1a4fa0', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginBottom: 8, padding: '12px 0' }}>
           <ArrowLeft size={15} /> Wróć do ofert
         </Link>
 
@@ -400,14 +495,14 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
             </h1>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 14, marginBottom: 10 }}>
               <MapPin size={14} />
-              {offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}{offer.address_street ? `, ${offer.address_street}` : ''}
+              {placeLabel(offer.address_city, offer.address_district, offer.address_street)}
             </div>
             <div className="offer-price" style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, color: '#1a4fa0', marginBottom: 20 }}>
               {priceLabel}
-              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#9ca3af', marginLeft: 10 }}>{offer.price_per_m2.toLocaleString('pl-PL')} zł/m²</span>}
+              {offer.price_per_m2 && <span style={{ fontSize: 14, fontWeight: 400, color: '#6b7280', marginLeft: 10 }}>{pricePerM2Label(offer.price_per_m2)}</span>}
             </div>
 
-            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} />
+            <Gallery photos={offer.offer_photos ?? []} label={photoLabel} rolka={rolka} price={offer.price} rent={offer.transaction_type === 'wynajem'} />
 
             {offer.video_url && <VideoEmbed url={offer.video_url} />}
 
@@ -462,7 +557,10 @@ export default function OfferDetailClient({ offer }: { offer: OfferDetail }) {
               </div>
             )}
 
-            <ContactForm refNumber={offer.ref_number} />
+            {/* Cel przycisku "Zapytaj o ofertę" z paska na telefonie (OfferStickyBar). */}
+            <div id={OFFER_INQUIRY_ANCHOR} className="offer-inquiry">
+              <ContactForm refNumber={offer.ref_number} />
+            </div>
 
             {/* NOWA FUNKCJA (Daniel 30.07.2026): mini kalkulator raty, tylko
                 dla ofert sprzedaży (kredyt hipoteczny nie dotyczy najmu) i

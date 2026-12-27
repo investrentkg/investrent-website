@@ -34,8 +34,8 @@ export default async function AllOffersLinks({ filter = {}, heading = 'Wszystkie
           {rows.map(r => {
             const label = r.title || [TYPE[r.property_type ?? ''] ?? 'Nieruchomość', r.address_city].filter(Boolean).join(', ')
             return (
-              <li key={r.id} style={{ breakInside: 'avoid', marginBottom: 6 }}>
-                <a href={`/oferty/${r.slug || r.id}`} style={{ color: '#1a4fa0', fontSize: 14, lineHeight: 1.5, textDecoration: 'underline' }}>{label}</a>
+              <li key={r.id} style={{ breakInside: 'avoid', marginBottom: 2 }}>
+                <a href={`/oferty/${r.slug || r.id}`} style={{ color: '#1a4fa0', fontSize: 14, lineHeight: 1.45, textDecoration: 'underline', display: 'block', padding: '8px 0', overflowWrap: 'anywhere' }}>{label}</a>
               </li>
             )
           })}

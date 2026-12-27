@@ -1,13 +1,20 @@
 import { serializeJsonLd } from '@/lib/jsonLd'
 import Nav from '@/components/Nav'
 import RelatedLinks from '@/components/RelatedLinks'
+import CenyRynkuBlock from '@/components/CenyRynkuBlock'
+import { FAQ_SPRZEDAJACY } from '@/content/rynekCen'
 import CurrentOffersLinks from '@/components/CurrentOffersLinks'
 import Footer from '@/components/Footer'
 import SocialSidebar from '@/components/SocialSidebar'
 import Contact from '@/components/Contact'
 import Breadcrumb from '@/components/Breadcrumb'
 import Link from 'next/link'
-import { getOffice, getPageContent } from '@/lib/api'
+import { getOffice, getPageContent, getPublicOffers } from '@/lib/api'
+import { ROLKI } from '@/content/rolki'
+import { MIN_ROLEK_W_PASKU, rolkiDoPaska } from '@/lib/rolki'
+import { collectAllPages } from '@/lib/relatedOffers'
+import RolkiPasek from '@/components/RolkiPasek'
+import FilmSprzedaz from '@/components/FilmSprzedaz'
 import { getVerifiedRating } from '@/lib/schemaRating'
 import { DollarSign, Camera, Globe, FileCheck, Key, CheckCircle, ArrowRight, FileText, Building, Users, Shield } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -54,7 +61,7 @@ const FAQ_BASE = [
   { q: 'Czy muszę być obecny przy prezentacjach nieruchomości?', a: 'Nie musisz — możemy prowadzić prezentacje samodzielnie, informując Cię na bieżąco o zainteresowaniu i feedbacku od oglądających. Wielu naszych klientów sprzedaje nieruchomość, mieszkając w innym mieście.' },
 ]
 
-const FAQ: { q: string; a: string; linkLabel?: string; linkHref?: string }[] = [...FAQ_BASE, ...NEW_FAQ]
+const FAQ: { q: string; a: string; linkLabel?: string; linkHref?: string }[] = [...FAQ_BASE, ...NEW_FAQ, ...FAQ_SPRZEDAJACY]
 
 export default async function SprzedazPage() {
   const [officeData, reviewsData, contentData] = await Promise.all([
@@ -68,6 +75,12 @@ export default async function SprzedazPage() {
   // gdy brak wiarygodnych, swiezych danych, kafelki z ocena sa pomijane.
   const rating = getVerifiedRating(reviewsData)
   const cms: Record<string, string> = contentData?.blocks || {}
+  // Lista ofert (ceny na okładkach) jest potrzebna dopiero, gdy rolek starcza na pasek.
+  // Błąd pobrania ofert = brak paska, a nie błąd całej strony.
+  let rolki: ReturnType<typeof rolkiDoPaska> = []
+  if (ROLKI.length >= MIN_ROLEK_W_PASKU) {
+    try { rolki = rolkiDoPaska(ROLKI, await collectAllPages(page => getPublicOffers({ limit: 100, page }))) } catch { rolki = [] }
+  }
 
   return (
     <>
@@ -87,7 +100,7 @@ export default async function SprzedazPage() {
               {cms.intro_heading ? cms.intro_heading : SPRZEDAZ_H1}
             </h1>
             <p style={{ color: 'rgba(255,255,255,.9)', fontSize: 16, maxWidth: 540, lineHeight: 1.8, marginBottom: 32 }}>
-              {cms.intro_paragraph || 'Zajmujemy się wszystkim — od bezpłatnej wyceny, przez profesjonalne zdjęcia i ekspozycję na portalach, aż po dokumentację po-sprzedażową.'}
+              {cms.intro_paragraph || 'Sprzedamy Twoje mieszkanie nawet w 30 dni. Zajmiemy się wszystkim: wyceną, dokumentami, notariuszem i formalnościami po transakcji. Wycena jest bezpłatna, z góry nie płacisz nic.'}
             </p>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' as const }}>
               <a href="/wycena" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'white', color: '#92400e', fontWeight: 800, fontSize: 15, padding: '14px 32px', borderRadius: 12, textDecoration: 'none' }}>
@@ -112,12 +125,14 @@ export default async function SprzedazPage() {
                 <div key={s.label} style={{ textAlign: 'center' as const, padding: '20px 16px', minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 34, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 2 }}>{s.label}</div>
-                  <div style={{ fontSize: 11, color: '#9ca3af' }}>{s.sub}</div>
+                  <div style={{ fontSize: 11, color: '#6b7280' }}>{s.sub}</div>
                 </div>
               ))}
             </div>
           </div>
         </div>
+
+        {rolki.length > 0 && <RolkiPasek karty={rolki} />}
 
         {/* SEO krok 2 (18.10.2026): promocja za granica - tekst B zaakceptowany przez Daniela dosłownie + przycisk do /wycena */}
         <div style={{ background: 'white', padding: '48px 0', borderBottom: '1px solid #e5e7eb' }}>
@@ -140,11 +155,12 @@ export default async function SprzedazPage() {
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 11 }}>
                   {[
-                    '150+ transakcji w Kołobrzegu i okolicach',
-                    'Ekspozycja na głównych portalach i nie tylko',
-                    'Fotografik, wirtualny spacer 360°, home staging',
-                    'Pomagamy Ci przy umowach: często przygotowujemy umowę przedwstępną, organizujemy dokumenty i sprawdzamy, czy jest ich komplet.',
-                    'Obsługa po-sprzedażowa — dokumentacja, przepisanie',
+                    'Wycena na podstawie aktów notarialnych, nie ogłoszeń',
+                    'Profesjonalne zdjęcia, film i ujęcia z drona',
+                    'Spacer 360° i home staging, czyli przygotowanie mieszkania do zdjęć i prezentacji',
+                    'Oferta na głównych portalach i nie tylko',
+                    'Pomoc przy umowie przedwstępnej i dokumentach do aktu',
+                    'Płacisz dopiero, gdy jest kupujący',
                   ].map(w => (
                     <div key={w} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                       <CheckCircle size={16} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} />
@@ -153,18 +169,7 @@ export default async function SprzedazPage() {
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                {[
-                  { val: '150+',   label: 'Transakcji' },
-                  ...(rating ? [{ val: `${rating.rating}/5`, label: 'Ocena' }] : []),
-                  { val: '0 zł',   label: 'Wycena' },
-                ].map(s => (
-                  <div key={s.label} style={{ background: 'white', borderRadius: 14, padding: '24px 20px', textAlign: 'center' as const, border: '1px solid #e5e7eb' }}>
-                    <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 32, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
-                    <div style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</div>
-                  </div>
-                ))}
-              </div>
+              <FilmSprzedaz />
             </div>
           </div>
         </div>
@@ -191,6 +196,20 @@ export default async function SprzedazPage() {
           </div>
         </div>
 
+        {/* Pas „Porozmawiajmy" (zatwierdzony przez Daniela 26.12.2026, SPRZEDAZ_v3) */}
+        <div style={{ background: '#0d2a5c', padding: '56px 24px', textAlign: 'center' as const, color: '#fff' }}>
+          <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 30, lineHeight: 1.25, margin: 0, color: '#fff' }}>Porozmawiajmy o Twoim mieszkaniu</h2>
+          <p style={{ margin: '12px auto 24px', maxWidth: 560, fontSize: 16, lineHeight: 1.7, color: 'rgba(255,255,255,.88)' }}>Powiemy Ci, ile jest dziś warte i jak je sprzedamy. Rozmowa i wycena są bezpłatne.</p>
+          <a href="#kontakt-sprzedaz" style={{ display: 'inline-block', background: '#f5a623', color: '#0d2a5c', fontWeight: 800, fontSize: 16, padding: '15px 30px', borderRadius: 12, textDecoration: 'none' }}>Umów rozmowę →</a>
+        </div>
+
+        {/* Ceny transakcyjne w Kołobrzegu (SEO, fraza: sprzedaż mieszkania Kołobrzeg) */}
+        <div style={{ background: 'white', padding: '8px 0 40px' }}>
+          <div className="container" style={{ maxWidth: 760 }}>
+            <CenyRynkuBlock variant="sprzedajacy" />
+          </div>
+        </div>
+
         {/* Obsługa po-sprzedażowa */}
         <div style={{ background: 'linear-gradient(135deg, #0d2a5c, #1e3a5f)', padding: '56px 0' }}>
           <div className="container">
@@ -199,7 +218,7 @@ export default async function SprzedazPage() {
                 Unikalna usługa
               </div>
               <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 30, color: 'white', letterSpacing: '-.5px', marginBottom: 10 }}>
-                Obsługa po-sprzedażowa
+                Obsługa <span style={{ whiteSpace: 'nowrap' }}>po-sprzedażowa</span>
               </h2>
               <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 15, maxWidth: 540, margin: '0 auto', lineHeight: 1.75 }}>
                 Nie kończymy pracy po podpisaniu aktu notarialnego. Pomagamy w całej dokumentacji i formalnościach po transakcji.
@@ -260,7 +279,7 @@ export default async function SprzedazPage() {
           provider: office.name, areaServed: 'Kołobrzeg i okolice', path: '/sprzedaz',
         })) }} />
 
-        <div id="kontakt-sprzedaz"><Contact office={office} /></div>
+        <div id="kontakt-sprzedaz" className="kontakt-page"><Contact office={office} /></div>
         <RelatedLinks page="sprzedaz" />
         <CurrentOffersLinks />
       </main>

@@ -34,7 +34,7 @@ export default function KalkulatorClient() {
   ]
 
   return (
-    <main style={{ background: '#f8fafc', minHeight: '100vh', paddingTop: 80 }}>
+    <main style={{ background: '#f8fafc', minHeight: '100vh' }}>
       <div style={{ background: 'linear-gradient(135deg,#0d2a5c 0%,#1a4fa0 100%)', padding: '56px 0 48px' }}>
         <div className="container">
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
@@ -94,7 +94,7 @@ export default function KalkulatorClient() {
                   {item.icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 2 }}>{item.label}</div>
+                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>{item.label}</div>
                   <div style={{ fontSize: 16, fontWeight: 800, color: '#0d2a5c' }}>{item.val}</div>
                 </div>
               </div>

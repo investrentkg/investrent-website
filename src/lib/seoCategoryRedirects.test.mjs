@@ -72,3 +72,15 @@ test('stare adresy ofert Virgo z prefiksem typu trafiają na kategorię tego typ
   assert.equal(firstMatch('/mieszkania-na-sprzedaz-kolobrzeg'), -1, 'sama kategoria nie jest przekierowywana')
   assert.equal(firstMatch('/oferty/mieszkania/kolobrzeg'), -1)
 })
+test('stare adresy wynajmu w /oferty/mieszkania|domy/wynajem trafiają na /wynajem, przed ogólną regułą sprzedaży', async () => {
+  const redirects = await config.redirects()
+  for (const type of ['mieszkania', 'domy']) {
+    for (const source of [`/oferty/${type}/wynajem`, `/oferty/${type}/wynajem/:path*`]) {
+      const index = redirects.findIndex(item => item.source === source)
+      assert.ok(index >= 0, `brak reguły ${source}`)
+      assert.equal(redirects[index].destination, '/wynajem')
+      assert.equal(redirects[index].permanent, true)
+      assert.ok(index < redirects.findIndex(item => item.source === `/oferty/${type}/:path*`), 'przed regułą ogólną')
+    }
+  }
+})

@@ -4,7 +4,7 @@
 export const SPRZEDAZ_TITLE = 'Sprzedaż mieszkania w Kołobrzegu | InvestRent'
 export const SPRZEDAZ_H1 = 'Sprzedaż mieszkania w Kołobrzegu'
 export const SPRZEDAZ_META_DESCRIPTION =
-  'Sprzedaj mieszkanie w Kołobrzegu z biurem InvestRent: orientacyjna wycena, prezentacja i promocja oferty.'
+  'Sprzedaż mieszkania w Kołobrzegu z InvestRent: orientacyjna wycena, prezentacja i promocja oferty. Sprawdź ceny z transakcji w mieście.'
 
 export const FOREIGN_H2 = 'Wybrane oferty promujemy także na rynkach zagranicznych'
 // Tekst B (/sprzedaz)
@@ -21,7 +21,7 @@ export const NEW_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Jak sprawdzić orientacyjną cenę mojego mieszkania?',
-    a: 'Skorzystaj z kalkulatora wyceny na naszej stronie. Wynik jest orientacyjny i nie zastępuje wyceny na podstawie oględzin. Jeśli chcesz, agent InvestRent omówi go z Tobą.',
+    a: 'Skorzystaj z kalkulatora wyceny na naszej stronie. Wynik jest orientacyjny i nie zastępuje wyceny na podstawie oględzin. Jeśli chcesz, agent Invest Rent omówi go z Tobą.',
   },
   {
     q: 'Czy każda oferta trafia do inwestorów zagranicznych?',

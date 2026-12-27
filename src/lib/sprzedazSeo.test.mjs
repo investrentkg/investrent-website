@@ -8,8 +8,8 @@ import {
 const ALL = [SPRZEDAZ_TITLE, SPRZEDAZ_H1, SPRZEDAZ_META_DESCRIPTION, FOREIGN_H2, FOREIGN_TEXT_B, VALUATION_CTA_LABEL, HOME_TEXT_A,
   ...NEW_FAQ.flatMap(f => [f.q, f.a])]
 
-test('meta description /sprzedaz ma ok. 105 znakow i nie wspomina o zagranicy', () => {
-  assert.ok(SPRZEDAZ_META_DESCRIPTION.length >= 95 && SPRZEDAZ_META_DESCRIPTION.length <= 115, String(SPRZEDAZ_META_DESCRIPTION.length))
+test('meta description /sprzedaz ma do 155 znakow i nie wspomina o zagranicy', () => {
+  assert.ok(SPRZEDAZ_META_DESCRIPTION.length >= 95 && SPRZEDAZ_META_DESCRIPTION.length <= 155, String(SPRZEDAZ_META_DESCRIPTION.length))
   assert.ok(!/zagrani|inwestor/i.test(SPRZEDAZ_META_DESCRIPTION))
 })
 test('H1 zgodny z fraza glowna', () => {

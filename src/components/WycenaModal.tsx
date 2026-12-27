@@ -86,13 +86,13 @@ export default function WycenaModal({ isOpen, onClose }: Props) {
                 <Phone size={16} /> {status === 'loading' ? 'Wysyłanie…' : 'Zamów rozmowę — bezpłatnie'}
               </button>
               {status === 'error' && <p style={{ color: '#ef4444', fontSize: 13, textAlign: 'center' as const, margin: 0 }}>{sendFailed ? LEAD_ERROR_MESSAGE : 'Coś poszło nie tak — spróbuj ponownie'}</p>}
-              <PrivacyNote color="#94a3b8" size={11} />
+              <PrivacyNote color="#6b7280" size={11} />
             </div>
             <div style={{ display: 'flex', gap: 16, marginTop: 20, paddingTop: 16, borderTop: '1px solid #f1f5f9' }}>
               {[{ val: '0 zł', label: 'Wycena' }, { val: 'do 24 godz.', label: 'Odpowiedź' }, { val: '150+', label: 'Transakcji' }].map(s => (
                 <div key={s.label} style={{ flex: 1, textAlign: 'center' as const }}>
                   <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#0d2a5c' }}>{s.val}</div>
-                  <div style={{ fontSize: 11, color: '#94a3b8' }}>{s.label}</div>
+                  <div style={{ fontSize: 11, color: '#6b7280' }}>{s.label}</div>
                 </div>
               ))}
             </div>

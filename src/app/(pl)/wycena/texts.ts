@@ -56,7 +56,9 @@ export const T = {
     'Wycena mieszkania w Kołobrzegu: zostaw numer telefonu, a agent InvestRent zadzwoni i oszacuje cenę.',
   h1: 'Kalkulator wyceny mieszkania w Kołobrzegu: przedział ceny online',
   h1Off: 'Wycena mieszkania w Kołobrzegu z pomocą agenta',
-  intro: 'Odpowiedz na kilka pytań, a po chwili pokażemy szacunkowy przedział ceny i cenę za m² (o ile mamy dość danych). To nasz automatyczny szacunek, nie operat rzeczoznawcy (taki dokument bywa potrzebny na przykład w banku). Dokładniejszy szacunek przygotuje agent po rozmowie z Tobą. Numeru telefonu podawać nie musisz.',
+  intro: 'Odpowiedz na kilka pytań, a po chwili pokażemy szacunkowy przedział ceny i cenę za m² (o ile mamy dość danych). To nasz automatyczny szacunek, nie operat rzeczoznawcy (taki dokument bywa potrzebny na przykład w banku). Dokładniejszy szacunek przygotuje doradca po rozmowie z Tobą. Numeru telefonu podawać nie musisz.',
+  // 23.12.2026 (SEO): akapit o bezpłatnej analizie, zaraz po wstępie, przed formularzem.
+  analizaNote: 'Poza kalkulatorem możesz poprosić o bezpłatną analizę ceny mieszkania, domu lub działki, bez umowy. Przygotowuje ją doradca, nie automat, na podstawie cen z aktów notarialnych (Rejestr Cen Nieruchomości).',
   introOff: 'Kalkulator online jest chwilowo niedostępny. Zostaw numer telefonu, a agent zadzwoni i oszacuje cenę, bezpłatnie i bez zobowiązań.',
   callInstead: 'Wolisz, żebyśmy zadzwonili?',
   callInsteadLink: 'Zostaw numer telefonu',

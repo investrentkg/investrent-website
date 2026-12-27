@@ -27,12 +27,23 @@ import { getPublicOffers, getOffice } from '@/lib/api'
 import Link from 'next/link'
 import Image from 'next/image'
 import { MapPin, LayoutGrid, Ruler } from 'lucide-react'
+import { formatPricePl } from '@/lib/formatNumbers'
+import { areaLabel } from '@/lib/offerTitle'
+import { placeLabel } from '@/lib/offerFormat'
 
 const FALLBACK_OFFICE = { name: 'InvestRent Nieruchomości', logo_url: '/logo.png', address: 'ul. Ratuszowa 12/1 lok. 3, 78-100 Kołobrzeg', phone: '+48 731 554 341', email: 'biuro@investrent.com.pl', website: null, working_hours: null }
 
+// Linki wyjscia ze strony 404 (22.12.2026): strona glowna, oferty, blog, kontakt.
+const NOT_FOUND_LINKS = [
+  { href: '/', label: 'Strona główna' },
+  { href: '/oferty', label: 'Oferty' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/kontakt', label: 'Kontakt' },
+]
+
 function priceLabel(p: number | null, t: string) {
   if (!p) return 'Cena na zapytanie'
-  return p.toLocaleString('pl-PL') + ' zł' + (t === 'wynajem' ? '/mies.' : '')
+  return (formatPricePl(p) || p.toLocaleString('pl-PL') + ' zł') + (t === 'wynajem' ? '/mies.' : '')
 }
 
 export default async function NotFound() {
@@ -51,10 +62,10 @@ export default async function NotFound() {
           <div className="container">
             <div style={{ fontSize: 48, marginBottom: 12 }}>🧭</div>
             <h1 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 32, color: 'white', letterSpacing: '-1px', marginBottom: 10 }}>
-              Strona nie istnieje
+              Nie znaleziono strony
             </h1>
             <p style={{ color: 'rgba(255,255,255,.75)', fontSize: 15, maxWidth: 480, margin: '0 auto' }}>
-              Nie znaleźliśmy strony pod tym adresem — mógł się w nim wkraść błąd, albo strona została usunięta. Zobacz, co aktualnie mamy do zaoferowania.
+              Pod tym adresem nie ma strony. Adres mógł zostać błędnie wpisany albo strona została usunięta.
             </p>
           </div>
         </div>
@@ -77,11 +88,11 @@ export default async function NotFound() {
                       </div>
                       <div style={{ padding: '14px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#6b7280', fontSize: 12, marginBottom: 10 }}>
-                          <MapPin size={13} /> {offer.address_city}{offer.address_district ? `, ${offer.address_district}` : ''}
+                          <MapPin size={13} /> {placeLabel(offer.address_city, offer.address_district)}
                         </div>
                         <div style={{ display: 'flex', gap: 12, marginBottom: 10, flexWrap: 'wrap' as const }}>
                           {offer.rooms_count && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><LayoutGrid size={13} />{offer.rooms_count} pok.</span>}
-                          {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{offer.area} m²</span>}
+                          {offer.area && <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6b7280' }}><Ruler size={13} />{areaLabel(offer.area)}</span>}
                         </div>
                         <span style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 18, color: '#1a4fa0' }}>{priceLabel(offer.price, offer.transaction_type)}</span>
                       </div>
@@ -92,14 +103,15 @@ export default async function NotFound() {
             </>
           )}
 
-          <div style={{ textAlign: 'center' }}>
-            <Link href="/oferty" style={{ display: 'inline-flex', alignItems: 'center', background: '#1a4fa0', color: 'white', fontWeight: 700, padding: '12px 28px', borderRadius: 10, textDecoration: 'none', fontSize: 14, marginRight: 12 }}>
-              Zobacz wszystkie oferty
-            </Link>
-            <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', background: 'white', color: '#1a4fa0', border: '1.5px solid #1a4fa0', fontWeight: 700, padding: '12px 28px', borderRadius: 10, textDecoration: 'none', fontSize: 14 }}>
-              Strona główna
-            </Link>
-          </div>
+          <nav aria-label="Przydatne linki" style={{ display: 'flex', flexWrap: 'wrap' as const, justifyContent: 'center', gap: 12 }}>
+            {NOT_FOUND_LINKS.map((l, idx) => (
+              <Link key={l.href} href={l.href} style={idx === 0
+                ? { display: 'inline-flex', alignItems: 'center', background: '#1a4fa0', color: 'white', fontWeight: 700, padding: '12px 28px', borderRadius: 10, textDecoration: 'none', fontSize: 14 }
+                : { display: 'inline-flex', alignItems: 'center', background: 'white', color: '#1a4fa0', border: '1.5px solid #1a4fa0', fontWeight: 700, padding: '12px 28px', borderRadius: 10, textDecoration: 'none', fontSize: 14 }}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </main>
       <Footer office={office} />

@@ -152,7 +152,7 @@ export default async function TrudneNieruchomosciPage() {
                   <div key={s.label} style={{ background: '#f8fafc', borderRadius: 14, padding: '24px', textAlign: 'center' as const, border: '1px solid #e5e7eb' }}>
                     <div style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 900, fontSize: 32, color: '#0d2a5c', marginBottom: 4 }}>{s.val}</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 2 }}>{s.label}</div>
-                    <div style={{ fontSize: 11, color: '#9ca3af' }}>{s.sub}</div>
+                    <div style={{ fontSize: 11, color: '#6b7280' }}>{s.sub}</div>
                   </div>
                 ))}
               </div>
@@ -206,7 +206,7 @@ export default async function TrudneNieruchomosciPage() {
           })),
         }) }} />
 
-        <div id="kontakt-trudne"><Contact office={office} /></div>
+        <div id="kontakt-trudne" className="kontakt-page"><Contact office={office} /></div>
       </main>
       <Footer office={office} />
 

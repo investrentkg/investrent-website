@@ -136,11 +136,14 @@ test('zaden formularz kalkulatora nie liczy powtorki (wycena_lead, submit, Pixel
   const form = read('src/app/(pl)/wycena/AnalizaForm.tsx')
   const block = read('src/app/(pl)/wycena/PhoneBlock.tsx')
   const client = read('src/app/(pl)/wycena/WycenaClient.tsx')
-  for (const s of [form, block, client]) {
+  for (const s of [form, client]) {
     assert.match(s, /counted\.current = !r\.repeat/)
     assert.match(s, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'[^\n]*(\n\s*)?;?\s*trackWycenaMetaLead/)
     assert.match(s, /onDone\?\.\(counted\.current\)/)
   }
+  assert.match(block, /counted\.current = shouldCountPhoneRequest\(r, Boolean\(hp\.trim\(\)\)\)/)
+  assert.match(block, /if \(counted\.current\) \{\s*trackValuation\('wycena_lead'/)
+  assert.match(block, /onDone\?\.\(counted\.current\)/)
   assert.match(block, /repeat: res\.repeat/)
   assert.equal(client.match(/if \(counted\) sendFunnelStep\('submit', funnelVariant\)/g).length, 4)
   assert.doesNotMatch(client, /onDone=\{\(\) =>/)
