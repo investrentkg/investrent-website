@@ -58,8 +58,11 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
                 <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 22, color: '#0d2a5c', marginBottom: 12 }}>{sec.heading}</h2>
                 {sec.paragraphs.map(t => <p key={t} style={{ fontSize: 15, color: '#374151', lineHeight: 1.8, marginBottom: 12 }}>{t}</p>)}
                 {sec.bullets && (
-                  <ul style={{ paddingLeft: 20, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {sec.bullets.map(b => <li key={b} style={{ fontSize: 15, color: '#374151', lineHeight: 1.7 }}>{b}</li>)}
+                  <ul style={{ paddingLeft: 22, margin: 0, display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'disc' }}>
+                    {sec.bullets.map(b => {
+                      const m = /^\*\*(.+?)\*\*\s*(.*)$/.exec(b)
+                      return <li key={b} style={{ fontSize: 15, color: '#374151', lineHeight: 1.7 }}>{m ? <><strong style={{ color: '#0d2a5c' }}>{m[1]}</strong> {m[2]}</> : b}</li>
+                    })}
                   </ul>
                 )}
               </section>
@@ -71,6 +74,19 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
             </p>
           </div>
         </div>
+        {c.cta && (
+          <div style={{ padding: '8px 0 56px', background: 'white' }}>
+            <div className="container" style={{ maxWidth: 760 }}>
+              <div style={{ background: '#f1f5fb', border: '1px solid #dbe5f5', borderRadius: 14, padding: '24px 28px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between' }}>
+                <p style={{ fontSize: 15, color: '#0d2a5c', lineHeight: 1.7, fontWeight: 600, margin: 0, flex: '1 1 280px' }}>{c.cta}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                  <a href="tel:+48731554341" style={{ color: '#0d2a5c', fontWeight: 800, fontSize: 18, textDecoration: 'none' }}>731 554 341</a>
+                  <a href="/kontakt" className="btn-gold text-[15px] font-extrabold" style={{ minHeight: 48 }}>Napisz do nas</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         <div style={{ padding: '56px 0', background: '#f8fafc' }}>
           <div className="container" style={{ maxWidth: 760 }}>
             <h2 style={{ fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 28, color: '#0d2a5c', textAlign: 'center', marginBottom: 32 }}>Najczęściej zadawane pytania</h2>
