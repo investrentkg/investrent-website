@@ -65,7 +65,7 @@ export default async function HubPage() {
                 <tbody>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Dojazd samochodem do centrum Kołobrzegu</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.distanceKm}, {l.driveMin}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Gmina</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.gmina}</td>)}</tr>
-                  <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Mieszkańcy (spis 2021)</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.residents ?? '—'}</td>)}</tr>
+                  {rows.some(({ l }) => l.residents) && (<tr><th style={{ ...td, fontWeight: 600 }} scope="row">Mieszkańcy (spis 2021)</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.residents ?? '—'}</td>)}</tr>)}
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Autobus</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.bus}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Szkoła podstawowa</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.school ?? '—'}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Aktualne oferty w naszym katalogu</th>{rows.map(({ l, s }) => <td key={l.slug} style={td}>{complete ? formatOffersCount(s.count) : 'zapytaj w biurze'}</td>)}</tr>
