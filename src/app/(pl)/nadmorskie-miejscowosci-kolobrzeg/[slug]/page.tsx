@@ -101,7 +101,7 @@ export default async function LocalityPage({ params }: { params: { slug: string 
             </ul>
             {showPrices && <p style={{ ...p, fontSize: 13, color: '#6b7280' }}>Ceny to ceny ofertowe z naszej bazy, nie transakcyjne ani poziom rynku; zakres pokazujemy tylko przy co najmniej 3 ofertach.</p>}
             {l.sections?.map((sec, i) => (
-              <section key={sec.heading}>
+              <div key={sec.heading}>
                 <h2 style={h2}>{sec.heading}</h2>
                 {sec.paragraphs.map(t => <p key={t} style={p}>{t}</p>)}
                 {sec.bullets && sec.bullets.length > 0 && (
@@ -117,22 +117,22 @@ export default async function LocalityPage({ params }: { params: { slug: string 
                     <Image src={l.contentImage.src} alt={l.contentImage.alt} fill sizes="(max-width: 800px) 100vw, 800px" style={{ objectFit: 'cover' }} />
                   </div>
                 )}
-              </section>
+              </div>
             ))}
             {shownOffers.length > 0 && (
-              <section>
+              <div>
                 <h2 style={h2}>Nasze oferty w miejscowości {l.name} i okolicy</h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
                   {shownOffers.map(o => <OfferCard key={o.id} offer={o} tab="new" />)}
                 </div>
-              </section>
+              </div>
             )}
             {l.faq && l.faq.length > 0 && (
-              <section>
+              <div>
                 <h2 style={h2}>Najczęstsze pytania</h2>
                 {l.faq.map(f => (<div key={f.q}><h3 style={{ fontSize: 16, color: '#0d2a5c', margin: '14px 0 6px' }}>{f.q}</h3><p style={p}>{f.a}</p></div>))}
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: l.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }) }} />
-              </section>
+              </div>
             )}
             {l.closing && (
               <div style={{ background: '#f1f5fb', border: '1px solid #dbe5f5', borderRadius: 14, padding: '20px 24px', margin: '24px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between' }}>

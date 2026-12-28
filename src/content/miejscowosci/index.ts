@@ -101,10 +101,7 @@ export const LOCALITIES: LocalityContent[] = [
       { heading: 'Dojazd i okolica', paragraphs: ['Do Kołobrzegu jest stąd nieco bliżej niż z Ustronia Morskiego. Dojedziesz autem albo autobusem z Ustronia Morskiego przez Sianożęty, Bagicz i Podczele. Szkoła podstawowa jest w Ustroniu Morskim, liceum w Kołobrzegu.'] },
       { heading: 'Co sprawdzić przed zakupem', paragraphs: [], bullets: ['**Plan miejscowy.** To inna gmina niż Kołobrzeg: plan, podatek od nieruchomości i opłaty lokalne ustala urząd gminy Ustronie Morskie, więc nie przenoś zasad z Kołobrzegu.', '**Rozkład autobusu.** To linia prywatna, więc sprawdź rozkład poza sezonem u przewoźnika i porównaj go z godzinami pracy lub lekcji.', '**Apartament w obiekcie z recepcją.** Zapytaj o zarządcę i o rozliczanie kosztów w miesiącach bez gości.'] },
     ],
-    faq: [
-      { q: 'Czy Sianożęty to to samo co Ustronie Morskie?', a: 'Nie. To osobna, mniejsza miejscowość w tej samej gminie, połączona zabudową z Ustroniem Morskim.' },
-      { q: 'W jakiej gminie leżą Sianożęty i co to zmienia?', a: 'W gminie Ustronie Morskie, więc plan miejscowy i opłaty lokalne ustala ta gmina, a nie Kołobrzeg.' },
-    ],
+    faq: [],
     closing: 'Jeśli chcesz kupić albo sprzedać nieruchomość w Sianożętach, zadzwoń lub napisz do biura Invest Rent.',
   },
   {
@@ -150,15 +147,12 @@ export const LOCALITIES: LocalityContent[] = [
     rcn: null,
     status: 'draft',
     summary:
-      'Dźwirzyno to miejscowość w gminie Kołobrzeg, położona między morzem a jeziorem Resko Przymorskie. W sezonie przybywa tu wyraźnie osób, poza nim jest cicho; dominują apartamenty, hotele i pensjonaty, a kupują je osoby z całej Polski i z Niemiec.',
+      'Dźwirzyno to miejscowość w gminie Kołobrzeg, położona między morzem a jeziorem Resko Przymorskie. W sezonie przybywa tu wyraźnie osób, poza nim jest cicho; dominują apartamenty, hotele i pensjonaty.',
     sections: [
       { heading: 'Dojazd i okolica', paragraphs: ['Do Kołobrzegu dojedziesz autem albo autobusem: kursują Express Bus i PKS Gryfice, a rozkłady podają przewoźnicy. Na miejscu są sklepy i szkoła podstawowa, liceum jest w Kołobrzegu.'] },
       { heading: 'Co sprawdzić przed zakupem', paragraphs: [], bullets: ['**Dwie odległości.** Do plaży i do jeziora. W ogłoszeniu nie zawsze podano obie, więc dopytaj o każdą i przejdź obie trasy pieszo.', '**Apartament w obiekcie z obsługą.** Przeczytaj umowę z operatorem i regulamin wspólnoty: kto prowadzi najem i jakie są koszty poza sezonem.', '**Plan miejscowy.** Dla działki, na której stoi budynek, sprawdzasz go w gminie Kołobrzeg.'] },
     ],
-    faq: [
-      { q: 'W jakiej gminie leży Dźwirzyno?', a: 'W gminie Kołobrzeg, więc plan miejscowy i opłaty lokalne ustala ta gmina. Sianożęty i Ustronie Morskie leżą w gminie Ustronie Morskie.' },
-      { q: 'Na co patrzeć przy wyborze lokalu w Dźwirzynie?', a: 'Na dwie odległości, do plaży i do jeziora, a przy apartamencie w obiekcie z obsługą na umowę z operatorem i koszty poza sezonem.' },
-    ],
+    faq: [],
     closing: 'Jeśli myślisz o kupnie lub sprzedaży w Dźwirzynie, zadzwoń lub napisz do biura Invest Rent.',
   },
   {
