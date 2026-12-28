@@ -2,9 +2,10 @@
 // Po recenzji PR #58: bez sztywnego limitu 5 stron - idziemy po wszystkich stronach wg pagination.pages (z bezpiecznikiem),
 // a gdy katalog nie został pobrany w całości, zwracamy complete=false, żeby strona nie pokazywała statystyk z niepełnych danych.
 import { getPublicOffers } from '@/lib/api'
+import type { Offer } from '@/types'
 
 export interface LoadedOffers {
-  offers: Array<{ address_city: string; price_per_m2: number | null; property_type?: string }>
+  offers: Offer[]
   complete: boolean
 }
 

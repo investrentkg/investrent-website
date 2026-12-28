@@ -20,7 +20,6 @@ import { buildBreadcrumbJsonLd } from '@/lib/seoSchemas'
 import { buildPageMeta } from '@/lib/buildPageMeta'
 import { OfferCard } from '@/components/OffersSection'
 import Image from 'next/image'
-import type { Offer } from '@/types'
 
 const BASE_URL = 'https://www.investrent.com.pl'
 
@@ -54,16 +53,17 @@ export default async function LocalityPage({ params }: { params: { slug: string 
   const s = summarizeCity(offers, l.cityNames)
   const showOffersCount = complete && s.count > 0
   const showPrices = complete && formatPriceCell(s) !== '—'
-  const showRcn = !!l.rcn
+  const showRcn = l.rcn?.medianPerM2 != null
   const local = new Set(l.cityNames.map(foldCity))
   const near = new Set((l.nearby ?? []).map(foldCity))
-  const fullOffers = offers as unknown as Offer[]
-  const localOffers = fullOffers.filter(o => local.has(foldCity(o.address_city)))
-  const nearOffers = fullOffers.filter(o => near.has(foldCity(o.address_city)) && !local.has(foldCity(o.address_city)))
+  const localOffers = offers.filter(o => local.has(foldCity(o.address_city)))
+  const nearOffers = offers.filter(o => near.has(foldCity(o.address_city)) && !local.has(foldCity(o.address_city)))
   const shownOffers = [...localOffers, ...nearOffers].slice(0, 6)
   const p: React.CSSProperties = { fontSize: 15, color: '#374151', lineHeight: 1.8, marginBottom: 12 }
   const h2: React.CSSProperties = { fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 22, color: '#0d2a5c', margin: '28px 0 10px' }
   const o = office ?? { name: '', logo_url: '/logo.png', address: '', phone: '', email: '', website: null, working_hours: null }
+  const telLabel = (o.phone || '+48 731 554 341').replace(/^\+48\s?/, '')
+  const telHref = (o.phone || '+48731554341').replace(/[^\d+]/g, '')
 
   return (
     <>
@@ -138,7 +138,7 @@ export default async function LocalityPage({ params }: { params: { slug: string 
               <div style={{ background: '#f1f5fb', border: '1px solid #dbe5f5', borderRadius: 14, padding: '20px 24px', margin: '24px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between' }}>
                 <p style={{ fontSize: 15, color: '#0d2a5c', lineHeight: 1.7, fontWeight: 600, margin: 0, flex: '1 1 260px' }}>{l.closing}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-                  <a href="tel:+48731554341" style={{ color: '#0d2a5c', fontWeight: 800, fontSize: 18, textDecoration: 'none' }}>731 554 341</a>
+                  <a href={`tel:${telHref}`} style={{ color: '#0d2a5c', fontWeight: 800, fontSize: 18, textDecoration: 'none' }}>{telLabel}</a>
                   <a href="/kontakt" className="btn-gold text-[15px] font-extrabold" style={{ minHeight: 48 }}>Napisz do nas</a>
                 </div>
               </div>
