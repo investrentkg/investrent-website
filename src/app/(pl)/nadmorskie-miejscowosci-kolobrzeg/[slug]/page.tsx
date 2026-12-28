@@ -95,6 +95,15 @@ export default async function LocalityPage({ params }: { params: { slug: string 
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: l.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }) }} />
               </section>
             )}
+            {l.closing && (
+              <div style={{ background: '#f1f5fb', border: '1px solid #dbe5f5', borderRadius: 14, padding: '20px 24px', margin: '24px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between' }}>
+                <p style={{ fontSize: 15, color: '#0d2a5c', lineHeight: 1.7, fontWeight: 600, margin: 0, flex: '1 1 260px' }}>{l.closing}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                  <a href="tel:+48731554341" style={{ color: '#0d2a5c', fontWeight: 800, fontSize: 18, textDecoration: 'none' }}>731 554 341</a>
+                  <a href="/kontakt" className="btn-gold text-[15px] font-extrabold" style={{ minHeight: 48 }}>Napisz do nas</a>
+                </div>
+              </div>
+            )}
             <p style={p}>Aktualnych propozycji zapytaj w biurze — oferta zmienia się na bieżąco.</p>
             <p>
               <a href={HUB.path} style={{ color: '#1a4fa0', fontWeight: 700, textDecoration: 'none' }}>← Porównanie wszystkich miejscowości</a>
