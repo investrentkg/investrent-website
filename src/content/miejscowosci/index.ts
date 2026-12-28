@@ -27,7 +27,7 @@ export interface LocalityContent {
   /** Dojazd samochodem do centrum Kołobrzegu (OSM/OSRM, 15.10.2026). */
   distanceKm: string
   driveMin: string
-  /** Liczba mieszkańców z NSP 2021 (GUS), tekst; null = niepotwierdzone, nie pokazujemy. */
+  /** Liczba mieszkańców z NSP 2021 (GUS), tekst; null = niepotwierdzone, nie pokazujemy. Wpisuj tylko z tabeli GUS dla miejscowości (nie dla rejonu ani gminy) i dodaj źródło w komentarzu. */
   residents: string | null
   bus: string
   school: string | null
@@ -80,14 +80,14 @@ export const LOCALITIES: LocalityContent[] = [
     gmina: 'Ustronie Morskie',
     distanceKm: 'ok. 13 km',
     driveMin: 'ok. 16 min',
-    residents: 'ok. 720',
+    residents: null,
     bus: 'linia Ustronie – Kołobrzeg',
     school: 'w Ustroniu Morskim',
     // RCN, obręb Sianożęty od 2024-10-01: 3 transakcje -> brak mediany
     rcn: { n: 3, medianPerM2: null, period: 'od 10.2024' },
     status: 'draft',
     summary:
-      'Sianożęty to niewielka miejscowość w gminie Ustronie Morskie, ok. 13 km od centrum Kołobrzegu (ok. 16 minut autem), sąsiadująca z Ustroniem Morskim. Mieszka tu ok. 720 osób. Dominuje zabudowa apartamentowa, hotele i pensjonaty. Najbliższa szkoła podstawowa jest w Ustroniu Morskim; przynależność do obwodu potwierdza gmina.',
+      'Sianożęty to niewielka miejscowość w gminie Ustronie Morskie, ok. 13 km od centrum Kołobrzegu (ok. 16 minut autem), sąsiadująca z Ustroniem Morskim.  Dominuje zabudowa apartamentowa, hotele i pensjonaty. Najbliższa szkoła podstawowa jest w Ustroniu Morskim; przynależność do obwodu potwierdza gmina.',
   },
   {
     slug: 'ustronie-morskie',
@@ -96,16 +96,16 @@ export const LOCALITIES: LocalityContent[] = [
     gmina: 'Ustronie Morskie',
     distanceKm: 'ok. 14 km',
     driveMin: 'ok. 17 min',
-    residents: 'ok. 2,4 tys.',
+    residents: null,
     bus: 'linia Ustronie – Kołobrzeg',
     school: 'w miejscowości',
     // RCN, poziom GMINY Ustronie Morskie (obejmuje Sianożęty), 2025-01-16..2026-01-22: 158 transakcji, mediana 12 462 zł/m2
     rcn: { n: 158, medianPerM2: 12462, period: '01.2025–01.2026', level: 'gmina' },
     status: 'approved',
     summary:
-      'Ustronie Morskie leży ok. 14 km od centrum Kołobrzegu — samochodem ok. 17 minut. Wieś liczy ok. 2,4 tys. mieszkańców, a w sezonie liczba osób na miejscu wyraźnie rośnie. Zabudowa to przede wszystkim apartamenty, hotele i pensjonaty. Do Kołobrzegu jeździ autobus przez Sianożęty, Bagicz i Podczele; w miejscowości działa szkoła podstawowa, są sklepy i gabinety lekarza rodzinnego, a liceum jest w Kołobrzegu.',
+      'Ustronie Morskie leży ok. 14 km od centrum Kołobrzegu — samochodem ok. 17 minut. W sezonie liczba osób na miejscu wyraźnie rośnie. Zabudowa to przede wszystkim apartamenty, hotele i pensjonaty. Do Kołobrzegu jeździ autobus przez Sianożęty, Bagicz i Podczele; w miejscowości działa szkoła podstawowa, są sklepy i gabinety lekarza rodzinnego, a liceum jest w Kołobrzegu.',
     sections: [
-      { heading: 'Charakter miejscowości', paragraphs: ['Ustronie Morskie leży około 14 km od centrum Kołobrzegu; samochodem dojazd zajmuje około 17 minut. Według spisu z 2021 roku wieś liczy około 2,4 tys. mieszkańców, a w sezonie liczba osób na miejscu wyraźnie rośnie. Poza sezonem jest znacznie spokojniej, ale mieszkają tu stali mieszkańcy. Źródła opisują okolicę jako zieloną i cichą. Z Ustroniem Morskim sąsiadują, i są z nim połączone, Sianożęty, położone w tej samej gminie.'] },
+      { heading: 'Charakter miejscowości', paragraphs: ['Ustronie Morskie leży około 14 km od centrum Kołobrzegu; samochodem dojazd zajmuje około 17 minut. W sezonie liczba osób na miejscu wyraźnie rośnie. Poza sezonem jest znacznie spokojniej, ale mieszkają tu stali mieszkańcy. Źródła opisują okolicę jako zieloną i cichą. Z Ustroniem Morskim sąsiadują, i są z nim połączone, Sianożęty, położone w tej samej gminie.'] },
       { heading: 'Dojazd i komunikacja', paragraphs: ['Do Kołobrzegu kursuje autobus przez Sianożęty, Bagicz i Podczele; rozkład należy sprawdzić u przewoźnika. W miejscowości działa szkoła podstawowa im. Marii Konopnickiej, a liceum znajduje się w Kołobrzegu. Są tu sklepy oraz gabinety lekarza rodzinnego; godziny przyjęć i telefony trzeba potwierdzić bezpośrednio w placówce.'] },
       { heading: 'Rynek nieruchomości i ceny z rejestru', paragraphs: ['W Rejestrze Cen Nieruchomości dla gminy Ustronie Morskie od stycznia 2025 do stycznia 2026 zapisano 158 transakcji lokali mieszkalnych na wolnym rynku. Mediana cen transakcyjnych wyniosła około 12,5 tys. zł/m². Warto pamiętać, że to wartość dla całej gminy, więc obejmuje także Sianożęty, a nie wyłącznie samo Ustronie Morskie. Rejestr publikuje dane z opóźnieniem, dlatego jest to obraz minionego roku, a nie aktualny stan rynku.', 'Ceny ofertowe z naszej bazy pokazujemy w podsumowaniu powyżej tylko wtedy, gdy ofert w miejscowości jest co najmniej trzy.'] },
       { heading: 'Dla kogo jest Ustronie Morskie', paragraphs: ['Kupują tu osoby z całej Polski, a także z Niemiec. Miejscowość przyciąga tych, którzy cenią zieleń i ciszę oraz akceptują, że poza sezonem ruch jest mniejszy. Odległość od plaży zależy od konkretnej oferty i waha się od około 100 m do około 1 km, co dla jednych jest warunkiem koniecznym, a dla innych kwestią drugorzędną. Można ją rozważać zarówno jako miejsce na pobyt rekreacyjny, jak i jako adres na cały rok.'] },
@@ -124,14 +124,14 @@ export const LOCALITIES: LocalityContent[] = [
     gmina: 'Kołobrzeg',
     distanceKm: 'ok. 14 km',
     driveMin: 'ok. 22 min',
-    residents: 'ok. 660',
+    residents: null,
     bus: 'Express Bus, PKS',
     school: 'w miejscowości',
     // RCN, obręb Dźwirzyno od 2024-10-01: 7 transakcji -> brak mediany (próba < 10)
     rcn: { n: 7, medianPerM2: null, period: 'od 10.2024' },
     status: 'draft',
     summary:
-      'Dźwirzyno leży w gminie Kołobrzeg, ok. 14 km od centrum miasta (ok. 22 minuty autem), między morzem a jeziorem Resko Przymorskie. Stałych mieszkańców jest ok. 660, a latem miejscowość żyje turystyką. Do Kołobrzegu kursują autobusy Express Bus i PKS; w miejscowości są szkoła podstawowa i sklepy. W ofercie bywa apartament w kameralnym kompleksie, kilka minut spacerem od plaży.',
+      'Dźwirzyno leży w gminie Kołobrzeg, ok. 14 km od centrum miasta (ok. 22 minuty autem), między morzem a jeziorem Resko Przymorskie. Latem miejscowość żyje turystyką. Do Kołobrzegu kursują autobusy Express Bus i PKS; w miejscowości są szkoła podstawowa i sklepy. W ofercie bywa apartament w kameralnym kompleksie, kilka minut spacerem od plaży.',
   },
   {
     // SZKIC 10.11.2026 (SEO): status 'hidden' - nic publicznego do czasu: Krytyk >= 9 + Prawnik + niezależny recenzent faktów + zgoda Daniela.
