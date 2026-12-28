@@ -80,7 +80,7 @@ export const LOCALITIES: LocalityContent[] = [
     gmina: 'Ustronie Morskie',
     distanceKm: 'ok. 13 km',
     driveMin: 'ok. 16 min',
-    residents: 'ok. 720',
+    residents: null,
     bus: 'linia Ustronie – Kołobrzeg',
     school: 'w Ustroniu Morskim',
     // RCN, obręb Sianożęty od 2024-10-01: 3 transakcje -> brak mediany
