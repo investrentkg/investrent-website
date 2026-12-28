@@ -67,7 +67,7 @@ export default async function SaleListingPage({ c }: { c: SaleListingContent }) 
               </Fragment>
             ))}
             <p style={{ fontSize: 15, color: '#374151', lineHeight: 1.9 }}>
-              Zobacz też: <a href="/kupno" style={link}>kupno nieruchomości</a> · <a href="/kolobrzeg" style={link}>nieruchomości w Kołobrzegu</a> · <a href="/wycena" style={link}>wycena nieruchomości</a> ·{c.priceBlock && <> <a href="/sprzedaz" style={link}>sprzedaż mieszkania w Kołobrzegu</a> · <a href="/raport-cen-mieszkan-kolobrzeg" style={link}>raport cen mieszkań w Kołobrzegu</a> ·</>} <a href="/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-transakcyjne" style={link}>ceny ofertowe i transakcyjne</a> · <a href="/nadmorskie-miejscowosci-kolobrzeg" style={link}>nadmorskie miejscowości</a>
+              Zobacz też: <a href="/kupno" style={link}>kupno nieruchomości</a> · <a href="/kolobrzeg" style={link}>nieruchomości w Kołobrzegu</a> · <a href="/wycena" style={link}>wycena nieruchomości</a> ·{c.priceBlock && <> <a href="/sprzedaz" style={link}>sprzedaż mieszkania w Kołobrzegu</a> · <a href="/raport-cen-mieszkan-kolobrzeg" style={link}>raport cen mieszkań w Kołobrzegu</a> ·</>} <a href="/blog/ile-kosztuje-mieszkanie-w-kolobrzegu-ceny-ofertowe-i-transakcyjne" style={link}>ceny ofertowe i transakcyjne</a> · <a href="/nadmorskie-miejscowosci-kolobrzeg" style={link}>nadmorskie miejscowości</a>{c.propertyType === 'dom' && <> · <a href="/nadmorskie-miejscowosci-kolobrzeg/grzybowo" style={link}>Grzybowo</a> · <a href="/nadmorskie-miejscowosci-kolobrzeg/ustronie-morskie" style={link}>Ustronie Morskie</a></>}
             </p>
           </div>
         </div>

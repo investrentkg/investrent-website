@@ -8,6 +8,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import OffersPageClient from './OffersPageClient'
 import AllOffersLinks from '@/components/AllOffersLinks'
 import PathChoice from '@/components/PathChoice'
+import RelatedLinks from '@/components/RelatedLinks'
 import { getPublicOffers, getOffice, getPageContent } from '@/lib/api'
 import type { Metadata } from 'next'
 import { serializeJsonLd } from '@/lib/jsonLd'
@@ -85,6 +86,7 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
         <OffersPageClient initialOffers={offers} initialTotal={data?.pagination?.total ?? 0} defaultType={property_type} defaultTransaction={transaction_type} agentId={agent_id} initialFilters={urlFilters} priorityFirst offersPage />
         {!agent_id && <AllOffersLinks filter={{ ...(property_type && { property_type }), ...(transaction_type && { transaction_type }) }} heading={offersAllLinksHeading(transaction_type)} />}
         {!agent_id && <PathChoice id="sciezki-oferty" />}
+        {!agent_id && <RelatedLinks page="oferty" />}
       </main>
       <Footer office={office} />
 
