@@ -74,7 +74,7 @@ export const DOMY: SaleListingContent = {
     {
       heading: 'Domy nad morzem w Kołobrzegu i okolicy',
       paragraphs: [
-        'W samym Kołobrzegu domów jest mniej niż mieszkań, dlatego warto spojrzeć też na okoliczne miejscowości nad morzem, takie jak Grzybowo, Dźwirzyno, Ustronie Morskie, Sianożęty czy Mielno. Miejscowość widać przy każdej ofercie, a aktualne ceny ofertowe przy ogłoszeniach.',
+        'W samym Kołobrzegu domów jest mniej niż mieszkań, dlatego warto spojrzeć też na okoliczne miejscowości nad morzem, takie jak Grzybowo, Dźwirzyno, Ustronie Morskie czy Sianożęty. Miejscowość widać przy każdej ofercie, a aktualne ceny ofertowe przy ogłoszeniach.',
       ],
     },
     {
@@ -101,6 +101,7 @@ export const DOMY: SaleListingContent = {
     { q: 'Czy dom nad morzem można wynajmować turystom?', a: 'Zależy to od przeznaczenia terenu i formy najmu. Obiekt, w którym świadczy się usługi noclegowe, zgłasza się do ewidencji prowadzonej przez gminę. Kwestie podatkowe najlepiej omówić z doradcą podatkowym przed zakupem.' },
     { q: 'Czy dom z działką jest w jednej ofercie?', a: 'Zwykle tak. Opis podaje powierzchnię działki i budynku, a szczegóły potwierdzamy przed prezentacją.' },
     { q: 'Czy sprawdzacie stan prawny przed transakcją?', a: 'Zwracamy uwagę na dokumenty i księgę wieczystą oraz wskazujemy, co warto zweryfikować. W sprawach prawnych zalecamy konsultację z notariuszem lub prawnikiem.' },
+    { q: 'Jak szybko dostanę odpowiedź po zgłoszeniu?', a: 'Odpowiadamy najpóźniej w ciągu 24 godzin od zgłoszenia.' },
   ],
   cta: 'Napisz lub zadzwoń i powiedz, jakiego domu szukasz, a my wskażemy pasujące oferty.',
 }
