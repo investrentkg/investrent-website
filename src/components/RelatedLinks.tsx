@@ -8,8 +8,9 @@ const HUB = '/nadmorskie-miejscowosci-kolobrzeg'
 export type RelatedKey = 'wycena' | 'sprzedaz' | 'kupno' | 'kolobrzeg' | 'home' | 'hub' | 'blog' | 'oferty'
 
 const LINKS: Record<RelatedKey, { href: string; title: string }[]> = {
-  wycena: [{ href: '/sprzedaz', title: 'Sprzedaż mieszkania w Kołobrzegu: jak pracujemy i co robimy za Ciebie' }, { href: POST_A, title: 'Zobacz, ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne' }],
+  wycena: [{ href: '/sprzedaz', title: 'Sprzedaż mieszkania w Kołobrzegu: jak pracujemy i co robimy za Ciebie' }, { href: '/sprzedaz-domu-kolobrzeg', title: 'Sprzedaż domu w Kołobrzegu' }, { href: POST_A, title: 'Zobacz, ile kosztuje mieszkanie w Kołobrzegu: ceny ofertowe i transakcyjne' }],
   sprzedaz: [
+    { href: '/sprzedaz-domu-kolobrzeg', title: 'Sprzedaż domu w Kołobrzegu' },
     { href: '/dzialki-na-sprzedaz-kolobrzeg', title: 'Działki na sprzedaż w Kołobrzegu i okolicy: oferty' },
     { href: '/mieszkania-na-sprzedaz-kolobrzeg', title: 'Mieszkania na sprzedaż w Kołobrzegu: aktualne oferty' },
     { href: '/domy-na-sprzedaz-kolobrzeg', title: 'Domy nad morzem na sprzedaż w Kołobrzegu i okolicy: aktualne oferty' },
