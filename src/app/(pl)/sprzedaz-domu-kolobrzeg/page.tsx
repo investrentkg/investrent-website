@@ -78,6 +78,10 @@ export default async function SprzedazDomuPage() {
             <Breadcrumb light crumbs={[{ label: 'Strona główna', href: '/' }, { label: H1 }]} />
             <h1>{H1}</h1>
             <p>{LEAD}</p>
+            <div className="sale-home-hero-actions">
+              <a className="sale-home-hero-phone" href="tel:+48731554341">731 554 341</a>
+              <a className="sale-home-hero-contact" href="/kontakt">Napisz do nas</a>
+            </div>
           </div>
         </section>
 
@@ -91,7 +95,7 @@ export default async function SprzedazDomuPage() {
           <section aria-labelledby="dokumenty-domu">
             <h2 id="dokumenty-domu">Dokumenty domu</h2>
             <p>Dom ma więcej dokumentów niż mieszkanie, bo osobno trzeba potwierdzić prawa do działki i do budynku. Zakres zależy od konkretnego domu, a ostateczną listę wskaże notariusz. Zwykle potrzebne są:</p>
-            <ul>
+            <ul className="sale-home-document-list">
               <li>odpis z księgi wieczystej oraz sprawdzenie wpisów w niej, na przykład hipoteki,</li>
               <li>dokument, na podstawie którego jesteś właścicielem: akt zakupu lub darowizny albo dokument spadkowy,</li>
               <li>wypis z rejestru gruntów i mapa działki, z potwierdzeniem, że powierzchnia i granice zgadzają się z dokumentami,</li>
@@ -113,8 +117,8 @@ export default async function SprzedazDomuPage() {
           <section aria-labelledby="analiza-ceny">
             <h2 id="analiza-ceny">Analiza ceny a operat rzeczoznawcy</h2>
             <p>Bezpłatna analiza ceny, którą przygotowuje biuro Invest Rent, jest wstępną oceną, ile może być wart Twój dom. Pomaga zdecydować, czy i za ile wystawić dom na sprzedaż. Nie jest operatem szacunkowym.</p>
-            <p>Operat szacunkowy to dokument, który sporządza rzeczoznawca majątkowy po oględzinach nieruchomości. Bywa potrzebny na przykład bankowi, w sprawach spadkowych lub w sądzie. <a href="/sprzedaz">Do samej sprzedaży</a> nie zawsze jest wymagany. Czy operat jest potrzebny w Twojej sprawie, powie instytucja, która o niego prosi.</p>
-            <p><a href="/wycena">Wstępna wycena online</a> dotyczy mieszkań (link poniżej). Cenę domu omawiamy z Tobą w rozmowie.</p>
+            <p>Operat szacunkowy to dokument, który sporządza rzeczoznawca majątkowy po oględzinach nieruchomości. Bywa potrzebny na przykład bankowi, w sprawach spadkowych lub w sądzie. Do samej sprzedaży nie zawsze jest wymagany. Czy operat jest potrzebny w Twojej sprawie, powie instytucja, która o niego prosi.</p>
+            <p><a href="/wycena">Wstępna wycena online</a> dotyczy mieszkań. Cenę domu omawiamy z Tobą w rozmowie.</p>
           </section>
 
           <section aria-labelledby="przygotowanie-domu">
@@ -132,7 +136,7 @@ export default async function SprzedazDomuPage() {
           </section>
 
           <section aria-labelledby="faq-dom">
-            <h2 id="faq-dom">FAQ</h2>
+            <h2 id="faq-dom">Najczęściej zadawane pytania</h2>
             <div className="sale-home-faq">
               {FAQ.map(item => (
                 <article key={item.q}>
@@ -149,22 +153,41 @@ export default async function SprzedazDomuPage() {
             <p>E-mail: <a href="mailto:biuro@investrent.com.pl">biuro@investrent.com.pl</a></p>
             <p>Pon-Pt 8:00-16:00, Sob 10:00-15:00</p>
           </section>
+          <section className="sale-home-related" aria-labelledby="zobacz-tez">
+            <h2 id="zobacz-tez">Zobacz też</h2>
+            <ul>
+              <li><a href="/wycena">Wstępna wycena mieszkania online</a></li>
+              <li><a href="/sprzedaz">Sprzedaż mieszkania</a></li>
+              <li><a href="/domy-na-sprzedaz-kolobrzeg">Domy na sprzedaż w Kołobrzegu</a></li>
+              <li><a href="/nadmorskie-miejscowosci-kolobrzeg">Nadmorskie miejscowości koło Kołobrzegu</a></li>
+              <li><a href="/trudne-nieruchomosci">Trudne nieruchomości: spadki, współwłasność, długi</a></li>
+            </ul>
+          </section>
         </div>
         {schemas.map((schema, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />)}
       </main>
       <Footer office={office} />
       <SocialSidebar office={office} />
       <style>{`
-        .sale-home-hero { background: linear-gradient(135deg, #92400e, #d97706); padding: 48px 0; color: white; }
+        .sale-home-hero { background: linear-gradient(135deg, #92400e, #d97706); padding: 56px 0 48px; color: white; position: relative; overflow: hidden; }
+        .sale-home-hero::after { content: ''; position: absolute; top: -80px; right: max(calc((100vw - 760px) / 2 - 80px), -80px); width: 320px; height: 320px; border-radius: 50%; border: 2px solid rgba(255,255,255,.1); pointer-events: none; }
+        .sale-home-hero .sale-home-container { position: relative; z-index: 1; }
         .sale-home-container { width: min(100% - 32px, 760px); margin-inline: auto; }
         .sale-home-hero h1 { font-family: var(--font-montserrat); font-size: clamp(32px, 7vw, 44px); font-weight: 800; letter-spacing: -1px; line-height: 1.12; margin: 20px 0 16px; }
         .sale-home-hero p { color: rgba(255,255,255,.92); font-size: 16px; line-height: 1.8; margin: 0; }
+        .sale-home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+        .sale-home-hero-actions a { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 12px; color: white; font-size: 15px; font-weight: 800; text-decoration: none; }
+        .sale-home-hero-actions .sale-home-hero-phone { background: rgba(255,255,255,.2); }
+        .sale-home-hero-actions .sale-home-hero-contact { background: white; color: #92400e; }
         .sale-home-content { padding-top: 40px; padding-bottom: 48px; color: #374151; }
         .sale-home-content section { margin: 0 0 34px; }
         .sale-home-content h2 { color: #0d2a5c; font-family: var(--font-montserrat); font-size: clamp(21px, 5vw, 24px); font-weight: 800; line-height: 1.3; margin: 0 0 12px; }
         .sale-home-content p, .sale-home-content li { font-size: 15px; line-height: 1.8; }
         .sale-home-content p { margin: 0 0 12px; }
         .sale-home-content ul { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; padding-left: 22px; }
+        .sale-home-content .sale-home-document-list { list-style: none; padding-left: 0; }
+        .sale-home-document-list li { position: relative; padding-left: 28px; }
+        .sale-home-document-list li::before { content: '✓'; position: absolute; left: 2px; top: 0; color: #15803d; font-weight: 800; }
         .sale-home-content a { color: #1a4fa0; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
         .sale-home-faq { display: flex; flex-direction: column; gap: 12px; }
         .sale-home-faq article { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; }
@@ -173,6 +196,10 @@ export default async function SprzedazDomuPage() {
         .sale-home-contact { align-items: flex-start; background: #f1f5fb; border: 1px solid #dbe5f5; border-radius: 14px; display: flex; flex-direction: column; gap: 10px; padding: 22px; }
         .sale-home-contact p { color: #0d2a5c; font-weight: 600; margin: 0; }
         .sale-home-contact .sale-home-phone { color: #0d2a5c; font-size: 19px; font-weight: 800; text-decoration: none; }
+        .sale-home-related { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 14px; padding: 22px; margin-top: 30px; }
+        .sale-home-related h2 { margin-bottom: 12px; }
+        .sale-home-related ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 18px; }
+        .sale-home-related li { min-width: 0; }
         @media (max-width: 420px) { .sale-home-hero { padding: 36px 0; } .sale-home-container { width: min(100% - 28px, 760px); } .sale-home-faq article { padding: 16px; } }
       `}</style>
     </>
