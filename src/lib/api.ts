@@ -4,7 +4,7 @@ import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
 import { sortTeam } from '@/lib/teamOrder'
-import { assertUpstreamAvailable, fetchWithFailover } from '@/lib/upstreamFetch.js'
+import { assertUpstreamAvailable, fetchWithFailover, handleApiFetchError } from '@/lib/upstreamFetch.js'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const BACKUP_LEAD_API = 'https://srv2313953.hstgr.cloud/api/public/leads'
 
@@ -47,8 +47,7 @@ async function apiFetch<T>(path: string, options?: RequestInit, signal?: AbortSi
     if (!res.ok) return null
     return res.json() as Promise<T>
   } catch (err) {
-    if (err instanceof UpstreamUnavailableError) throw err
-    return null
+    return handleApiFetchError(err, process.env.VERCEL_ENV)
   }
 }
 
