@@ -8,6 +8,7 @@ import { areaLabel, offerCardTitle } from '@/lib/offerTitle'
 import { floorLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
 import { formatPricePl } from '@/lib/formatNumbers'
 import { EMPTY_OFFERS_FILTERS, hasClientFilters, cityMatches, type OffersFilters } from '@/lib/offersFilterFromUrl'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 
@@ -135,7 +136,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
       if (defaultTransaction) q.set('transaction_type', defaultTransaction)
       if (defaultType)        q.set('property_type', defaultType)
       if (agentId)            q.set('agent_id', agentId)
-      fetch(`${API}/api/public/offers?${q}`)
+      fetchWithFailover(`${API}/api/public/offers?${q}`)
         .then(r => r.json())
         .then(d => {
           if (d.data && d.data.length > 0) {
@@ -202,7 +203,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
       if (!hasClientFilters(fil)) {
         // Tylko filtry serwerowe — paginacja po stronie serwera
         const q = new URLSearchParams(base); q.set('limit', String(LIMIT)); q.set('page', String(p))
-        const data = await (await fetch(`${API}/api/public/offers?${q}`)).json()
+        const data = await (await fetchWithFailover(`${API}/api/public/offers?${q}`)).json()
         if (myReq !== reqId.current) return
         setOffers((data.data ?? []) as Offer[])
         setTotal(data.pagination?.total ?? 0)
@@ -214,7 +215,7 @@ export default function OffersPageClient({ initialOffers, initialTotal, defaultT
       let pages = 1
       for (let sp = 1; sp <= pages && sp <= 20; sp++) {
         const q = new URLSearchParams(base); q.set('limit', '24'); q.set('page', String(sp))
-        const data = await (await fetch(`${API}/api/public/offers?${q}`)).json()
+        const data = await (await fetchWithFailover(`${API}/api/public/offers?${q}`)).json()
         all = all.concat((data.data ?? []) as Offer[])
         pages = data.pagination?.pages ?? 1
       }

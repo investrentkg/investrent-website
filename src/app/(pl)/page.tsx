@@ -32,6 +32,7 @@ import Footer        from '@/components/Footer'
 import MortgageCalcSection from '@/components/MortgageCalcSection'
 import SocialSidebar from '@/components/SocialSidebar'
 import { getVerifiedRating } from '@/lib/schemaRating'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 import type { Office } from '@/types'
 import { HOME_TITLE, HOME_DESCRIPTION, pickHomeMeta } from '@/lib/homeMeta'
 import { buildPageMeta } from '@/lib/buildPageMeta'
@@ -94,7 +95,7 @@ export default async function Home() {
     getTeamWithOfferCounts(),
     getOffice(),
     getStats(),
-    fetch('https://api.investrent.com.pl/api/public/google-reviews')
+    fetchWithFailover('https://api.investrent.com.pl/api/public/google-reviews')
       .then(r => r.json()).catch(() => null),
   ])
   // NAPRAWA 17.07.2026: `reviewsData?.rating ?? 4.8` wyglądało bezpiecznie, ale

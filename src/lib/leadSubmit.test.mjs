@@ -1,9 +1,16 @@
 // Uruchom: node --test src/lib/leadSubmit.test.mjs   (Node >= 22.6, natywne strip-types)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
+import { LEAD_BACKUP_TIMEOUT_MS, LEAD_ERROR_MESSAGE, LEAD_TIMEOUT_MS, newSubmissionId, postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
+
+test('glowna proba ma 15 s, a zapas miesci sie w limicie ok. 30 s', () => {
+  assert.equal(LEAD_TIMEOUT_MS, 15000)
+  assert.equal(LEAD_BACKUP_TIMEOUT_MS, 7000)
+})
 
 const json = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+test('submission_id jest UUID', () => assert.match(newSubmissionId(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i))
 
 test('sukces: 200 + {ok:true}', async () => {
   assert.deepEqual(await postLead('http://x', { a: 1 }, { fetchImpl: json({ ok: true }) }), { ok: true })
@@ -18,7 +25,21 @@ test('400 JSON -> http', async () => {
 })
 test('502 z HTML -> http, bez wyjatku', async () => {
   const r = await postLead('http://x', {}, { fetchImpl: async () => new Response('<html>Bad Gateway</html>', { status: 502 }) })
-  assert.equal(r.ok, false); assert.equal(r.reason, 'http'); assert.equal(r.status, 502)
+  assert.deepEqual(r, { ok: false, reason: 'http', status: 502, error: LEAD_ERROR_MESSAGE })
+})
+test('HTML/text error body is hidden from the client; raw Forbidden is used only for backup selection', async () => {
+  const html = '<html>Forbidden internal proxy detail</html>'
+  let calls = 0
+  const result = await postLead('https://primary.test/leads', {}, {
+    backupUrl: 'https://backup.test/leads',
+    fetchImpl: async () => ++calls === 1
+      ? new Response('Forbidden', { status: 403 })
+      : new Response(html, { status: 502 }),
+  })
+  assert.equal(calls, 2)
+  assert.deepEqual(result, { ok: false, reason: 'http', status: 502, error: LEAD_ERROR_MESSAGE })
+  assert.equal(JSON.stringify(result).includes('Forbidden'), false)
+  assert.equal(JSON.stringify(result).includes('internal proxy detail'), false)
 })
 test('200 z HTML -> invalid_response', async () => {
   const r = await postLead('http://x', {}, { fetchImpl: async () => new Response('<html></html>', { status: 200 }) })
@@ -32,6 +53,96 @@ test('timeout -> timeout', async () => {
   const hang = (u, init) => new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))
   const r = await postLead('http://x', {}, { fetchImpl: hang, timeoutMs: 30 })
   assert.equal(r.ok, false); assert.equal(r.reason, 'timeout')
+})
+test('fallback po sieci ponawia ten sam payload i submission_id na serwerze zapasowym', async () => {
+  const calls = []
+  const body = { phone: '500600700', submission_id: 'c0d0a6b0-1f12-4aa3-8fbb-8dcb049ea140' }
+  const result = await postLead('https://primary.test/api/public/leads', body, {
+    backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+    fetchImpl: async (url, init) => {
+      calls.push([url, JSON.parse(init.body)])
+      if (calls.length === 1) throw new TypeError('network')
+      return new Response('{"ok":true}', { status: 200 })
+    },
+  })
+  assert.deepEqual(result, { ok: true })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1][0], 'https://srv2313953.hstgr.cloud/api/public/leads')
+  assert.deepEqual(calls[0][1], calls[1][1])
+})
+test('fallback po limicie czasu czeka na timeout pierwszej proby przed drugim POST', async () => {
+  const calls = []
+  const result = await postLead('https://primary.test/api/public/leads', { submission_id: 'c0d0a6b0-1f12-4aa3-8fbb-8dcb049ea140' }, {
+    timeoutMs: 8,
+    backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+    fetchImpl: (url, init) => {
+      calls.push(url)
+      if (calls.length === 1) return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
+      return Promise.resolve(new Response('{"ok":true}', { status: 200 }))
+    },
+  })
+  assert.deepEqual(result, { ok: true })
+  assert.deepEqual(calls, ['https://primary.test/api/public/leads', 'https://srv2313953.hstgr.cloud/api/public/leads'])
+})
+test('fallback: tylko 502/503/504 i 403 Forbidden ponawia; walidacja i limit nie ponawia', async () => {
+  for (const [status, text] of [[502, '<html>gateway</html>'], [503, 'unavailable'], [504, 'timeout'], [403, 'Forbidden']]) {
+    let calls = 0
+    const result = await postLead('https://primary.test/api/public/leads', {}, {
+      backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+      fetchImpl: async () => ++calls === 1 ? new Response(text, { status }) : new Response('{"ok":true}', { status: 200 }),
+    })
+    assert.deepEqual(result, { ok: true })
+    assert.equal(calls, 2, `status ${status}`)
+  }
+  for (const status of [400, 409, 422, 429]) {
+    let calls = 0
+    await postLead('https://primary.test/api/public/leads', {}, {
+      backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+      fetchImpl: async () => { calls++; return new Response('{"error":"rejected"}', { status }) },
+    })
+    assert.equal(calls, 1, `status ${status}`)
+  }
+  let forbiddenCalls = 0
+  await postLead('https://primary.test/api/public/leads', {}, {
+    backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+    fetchImpl: async () => { forbiddenCalls++; return new Response('{"error":"access denied"}', { status: 403 }) },
+  })
+  assert.equal(forbiddenCalls, 1, '403 bez treści Forbidden')
+})
+test('fallback Turnstile: druga proba pobiera nowy token, nie uzywa ponownie jednorazowego', async () => {
+  const priorWindow = globalThis.window
+  const priorDocument = globalThis.document
+  const priorKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const calls = []
+  let opts
+  globalThis.window = { turnstile: {
+    render: (_host, value) => { opts = value; return 'widget-1' },
+    execute: () => opts.callback('fresh-token'),
+    remove: () => {},
+  } }
+  globalThis.document = { createElement: () => ({ style: {}, remove: () => {} }), body: { appendChild: () => {} } }
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = 'public-test-site-key'
+  try {
+    const body = { phone: '500600700', turnstile_token: 'used-token', submission_id: 'c0d0a6b0-1f12-4aa3-8fbb-8dcb049ea140' }
+    const result = await postLead('https://primary.test/api/public/leads', body, {
+      backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+      fetchImpl: async (url, init) => {
+        calls.push([url, JSON.parse(init.body)])
+        return calls.length === 1 ? new Response('Forbidden', { status: 403 }) : new Response('{"ok":true}', { status: 200 })
+      },
+    })
+    assert.deepEqual(result, { ok: true })
+    assert.equal(calls[0][1].turnstile_token, 'used-token')
+    assert.equal(calls[1][1].turnstile_token, 'fresh-token')
+    assert.equal(calls[0][1].submission_id, calls[1][1].submission_id)
+  } finally {
+    if (priorWindow === undefined) delete globalThis.window
+    else globalThis.window = priorWindow
+    if (priorDocument === undefined) delete globalThis.document
+    else globalThis.document = priorDocument
+    if (priorKey === undefined) delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+    else process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = priorKey
+  }
 })
 test('GA: no-op bez gtag; event tylko z lead_source (bez danych osobowych)', () => {
   globalThis.window = {}
@@ -89,4 +200,21 @@ test('generate_lead_sprzedaz tylko dla zrodel sprzedazowych (ads_sprzedaj, hero_
     assert.equal(calls[0][1], 'generate_lead')
     delete globalThis.window
   }
+})
+
+test('403 JSON {error: Forbidden} z CRM (awaria 30.12) idzie na zapas i nigdy nie jest pokazane klientowi', async () => {
+  const urls = []
+  const ok = await postLead('https://primary.test/leads', { a: 1 }, {
+    backupUrl: 'https://backup.test/leads',
+    fetchImpl: async url => {
+      urls.push(url)
+      return urls.length === 1
+        ? new Response('{"error":"Forbidden"}', { status: 403, headers: { 'Content-Type': 'application/json' } })
+        : new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.deepEqual(urls, ['https://primary.test/leads', 'https://backup.test/leads'])
+  assert.deepEqual(ok, { ok: true })
+  const bad = await postLead('https://primary.test/leads', { a: 1 }, { backupUrl: 'https://backup.test/leads', fetchImpl: json({ error: 'Forbidden' }, 403) })
+  assert.deepEqual(bad, { ok: false, reason: 'http', status: 403, error: LEAD_ERROR_MESSAGE })
 })

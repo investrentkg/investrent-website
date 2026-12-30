@@ -37,6 +37,9 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: https://api.investrent.com.pl
+          # CI nie ma klucza serwer-serwer, wiec CRM odpowiada 429; jak w podgladzie Vercel budujemy wtedy z pustych danych.
+          # Produkcja (Vercel, z kluczem) nadal przerywa budowe, gdy oba serwery sa niedostepne.
+          VERCEL_ENV: preview
 
       - name: Node 24 do testów (testy importują .ts; Node 20 nie zdejmuje typów)
         uses: actions/setup-node@v4

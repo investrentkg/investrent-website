@@ -237,7 +237,7 @@ function BreadcrumbJsonLd({ offer }: { offer: any }) {
 export async function renderOfferPage(params: { id: string }, previewToken?: string) {
   const [result, officeData] = await Promise.all([
     getPublicOfferResult(params.id, previewToken),
-    getOffice(),
+    getOffice().catch(() => null),
   ])
   const office = officeData ?? FALLBACK_OFFICE
   if (result.status === 'not_found') notFound()
@@ -253,7 +253,7 @@ export async function renderOfferPage(params: { id: string }, previewToken?: str
       property_type: property_type || undefined,
       transaction_type: transaction_type || undefined,
       limit: 6,
-    })
+    }).catch(() => null)
     return (
       <>
         <Nav office={office} />

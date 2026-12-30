@@ -16,6 +16,7 @@ import { collectAllPages } from '@/lib/relatedOffers'
 import RolkiPasek from '@/components/RolkiPasek'
 import FilmSprzedaz from '@/components/FilmSprzedaz'
 import { getVerifiedRating } from '@/lib/schemaRating'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 import { DollarSign, Camera, Globe, FileCheck, Key, CheckCircle, ArrowRight, FileText, Building, Users, Shield } from 'lucide-react'
 import type { Metadata } from 'next'
 import { SPRZEDAZ_TITLE, SPRZEDAZ_H1, SPRZEDAZ_META_DESCRIPTION, FOREIGN_H2, FOREIGN_TEXT_B, VALUATION_CTA_LABEL, NEW_FAQ } from '@/lib/sprzedazSeo'
@@ -66,7 +67,7 @@ const FAQ: { q: string; a: string; linkLabel?: string; linkHref?: string }[] = [
 export default async function SprzedazPage() {
   const [officeData, reviewsData, contentData] = await Promise.all([
     getOffice(),
-    fetch('https://api.investrent.com.pl/api/public/google-reviews')
+    fetchWithFailover('https://api.investrent.com.pl/api/public/google-reviews')
       .then(r => r.json()).catch(() => null),
     getPageContent('sprzedaz'),
   ])

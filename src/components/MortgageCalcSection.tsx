@@ -6,6 +6,7 @@ import LiveNumber from '@/components/LiveNumber'
 import ScrollReveal from '@/components/ScrollReveal'
 import SuccessBadge from '@/components/SuccessBadge'
 import { LEAD_ERROR_MESSAGE } from '@/lib/leadSubmit'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 const DEFAULT_RATE = 7.5  // fallback gdy API niedostępne
 
@@ -21,7 +22,7 @@ export default function MortgageCalcSection() {
 
   // Pobierz stopę referencyjną NBP
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'}/api/public/nbp-rate`)
+    fetchWithFailover(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'}/api/public/nbp-rate`)
       .then(r => r.json())
       .then(data => {
         const val = data?.rate ?? null

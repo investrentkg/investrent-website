@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import KupujPage from './KupujPage'
 import { getVerifiedRating } from '@/lib/schemaRating'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 // Strona docelowa reklam Google Ads (kupno). noindex,nofollow, poza sitemap, bez menu.
 // Teksty zatwierdzone w makiecie M_k5 (Krytyk/Marketing/Prawnik; Daniel 11.11.2026).
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600
 
 export default async function Page() {
-  const reviewsData = await fetch('https://api.investrent.com.pl/api/public/google-reviews', { next: { revalidate: 3600 } })
+  const reviewsData = await fetchWithFailover('https://api.investrent.com.pl/api/public/google-reviews', { next: { revalidate: 3600 } })
     .then(r => r.json()).catch(() => null)
   return <KupujPage rating={getVerifiedRating(reviewsData)} />
 }

@@ -48,8 +48,8 @@ function priceLabel(p: number | null, t: string) {
 
 export default async function NotFound() {
   const [offersData, officeData] = await Promise.all([
-    getPublicOffers({ limit: 3 }),
-    getOffice(),
+    getPublicOffers({ limit: 3 }).catch(() => null),
+    getOffice().catch(() => null),
   ])
   const office = officeData ?? FALLBACK_OFFICE
   const offers = offersData?.data ?? []
