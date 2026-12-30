@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover } from './upstreamFetch.js'
+import { assertUpstreamAvailable, DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover, isUnavailableStatus } from './upstreamFetch.js'
 
 const MAIN = 'https://api.investrent.com.pl'
 const BACKUP = 'https://backup.example.test'
@@ -12,6 +12,17 @@ test('GET returns primary success without contacting backup', async () => {
   const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => { calls.push(String(input)); return response(200) } })
   assert.equal(result.status, 200)
   assert.deepEqual(calls, [url])
+})
+
+test('a successful response body is consumed once and returned readable', async () => {
+  let reads = 0
+  const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => {
+    const res = new Response('offers')
+    res.arrayBuffer = async () => { reads++; return new TextEncoder().encode('offers').buffer }
+    return res
+  } })
+  assert.equal(reads, 1)
+  assert.equal(await result.text(), 'offers')
 })
 
 test('GET falls back once for network errors and preserves path and query', async () => {
@@ -36,6 +47,22 @@ for (const status of [502, 503, 504]) {
     assert.equal(calls[1].startsWith(BACKUP), true)
   })
 }
+
+test('primary 502/503/504 bodies are cancelled before backup is requested', async () => {
+  for (const status of [502, 503, 504]) {
+    let cancelled = false
+    const calls = []
+    const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
+      calls.push(String(input))
+      if (calls.length > 1) return response(200)
+      const body = new ReadableStream({ cancel() { cancelled = true } }, { highWaterMark: 0 })
+      return new Response(body, { status })
+    } })
+    assert.equal(result.status, 200)
+    assert.equal(cancelled, true)
+    assert.equal(calls.length, 2)
+  }
+})
 
 test('GET timeout falls back once and backup failure is surfaced without a third request', async () => {
   const calls = []
@@ -68,6 +95,44 @@ test('400, 401, 404, 429 and 500 do not use backup', async () => {
     assert.equal(result.status, status)
     assert.equal(calls, 1)
   }
+})
+
+test('429 gets at most two short retries on the main host only', async () => {
+  const calls = []
+  const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
+    calls.push(String(input))
+    return new Response('', { status: 429, headers: { 'Retry-After': '0' } })
+  } })
+  assert.equal(result.status, 429)
+  assert.deepEqual(calls, [url, url, url])
+  assert.equal(isUnavailableStatus(result.status), true)
+})
+
+test('backup with the same origin as main is not requested twice', async () => {
+  let calls = 0
+  const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: `${MAIN}/different-path`, fetchImpl: async () => {
+    calls++
+    return response(503)
+  } })
+  assert.equal(result.status, 503)
+  assert.equal(calls, 1)
+})
+
+test('a URL input is supported', async () => {
+  const calls = []
+  await fetchWithFailover(new URL(url), {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
+    calls.push(String(input))
+    return calls.length === 1 ? response(503) : response(200)
+  } })
+  assert.deepEqual(calls, [url, `${BACKUP}/api/public/offers?page=2`])
+})
+
+test('429 and failed 5xx statuses remain unavailable after both hosts fail', async () => {
+  for (const status of [429, 502, 503, 504]) assert.equal(isUnavailableStatus(status), true)
+  for (const status of [200, 400, 404, 500]) assert.equal(isUnavailableStatus(status), false)
+  const failed = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => response(503) })
+  await assert.rejects(async () => assertUpstreamAvailable(failed), error => error.name === 'UpstreamUnavailableError')
+  assert.equal(assertUpstreamAvailable(response(200)).status, 200)
 })
 
 test('POST is sent once even when the network fails', async () => {

@@ -4,7 +4,7 @@ import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
 import { sortTeam } from '@/lib/teamOrder'
-import { fetchWithFailover } from '@/lib/upstreamFetch.js'
+import { assertUpstreamAvailable, fetchWithFailover } from '@/lib/upstreamFetch.js'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 
 // Zapytania z tej strony do CRM idą z serwera Next.js (SSR), nie z przeglądarki -
@@ -31,7 +31,7 @@ export class UpstreamUnavailableError extends Error {
 // wspólny dla helperów i bezpośrednich odczytów oferty oraz bloga.
 async function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Response> {
   try {
-    return await fetchWithFailover(url, init)
+    return assertUpstreamAvailable(await fetchWithFailover(url, init))
   } catch (err) {
     const reason = err instanceof Error ? err.name : 'błąd sieci'
     const path = new URL(url).pathname
@@ -45,7 +45,8 @@ async function apiFetch<T>(path: string, options?: RequestInit, signal?: AbortSi
     const res = await fetchWithRetry(`${API}${path}`, { ...options, signal, headers: { ...INTERNAL_HEADERS, ...(options?.headers || {}) } })
     if (!res.ok) return null
     return res.json() as Promise<T>
-  } catch {
+  } catch (err) {
+    if (err instanceof UpstreamUnavailableError) throw err
     return null
   }
 }

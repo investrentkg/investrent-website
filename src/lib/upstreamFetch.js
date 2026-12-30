@@ -2,6 +2,7 @@ export const UPSTREAM_TIMEOUT_MS = 4000
 export const DEFAULT_BACKUP_API_URL = 'https://srv2313953.hstgr.cloud'
 
 const FALLBACK_STATUSES = new Set([502, 503, 504])
+const UNAVAILABLE_STATUSES = new Set([429, 502, 503, 504])
 const MAIN_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL
   ?? (typeof window === 'undefined' ? process.env.BACKUP_API_URL : undefined)
@@ -9,11 +10,11 @@ const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL
 
 function backupUrlFor(input, mainApiUrl, backupApiUrl) {
   try {
-    const requested = new URL(typeof input === 'string' ? input : input.url)
+    const requested = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
     const main = new URL(mainApiUrl)
     if (requested.origin !== main.origin) return null
     const backup = new URL(backupApiUrl)
-    if (backup.protocol !== 'https:') return null
+    if (backup.protocol !== 'https:' || backup.origin === main.origin) return null
     return new URL(`${requested.pathname}${requested.search}${requested.hash}`, backup).toString()
   } catch {
     return null
@@ -33,9 +34,23 @@ async function fetchOnce(input, init, fetchImpl, timeoutMs) {
   }, timeoutMs)
   try {
     const response = await fetchImpl(input, { ...init, signal: controller.signal })
-    // Keep the timeout active through the response body, not only until headers arrive.
-    await response.clone().arrayBuffer()
-    return { response, timedOut: false }
+    if (FALLBACK_STATUSES.has(response.status)) {
+      // These response bodies are irrelevant; don't let a stalled error body delay failover.
+      void response.body?.cancel().catch(() => undefined)
+      return { response, timedOut: false }
+    }
+    // Consume a successful/non-failover response once while the timeout is active,
+    // then return a fresh Response for the caller to read normally.
+    const body = await response.arrayBuffer()
+    const emptyBodyStatus = response.status === 204 || response.status === 205 || response.status === 304
+    return {
+      response: new Response(emptyBodyStatus ? null : body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }),
+      timedOut: false,
+    }
   } catch (error) {
     return { error, timedOut }
   } finally {
@@ -55,8 +70,20 @@ export async function fetchWithFailover(input, init = {}, options = {}) {
   const mainApiUrl = options.mainApiUrl ?? MAIN_API_URL
   const backupApiUrl = options.backupApiUrl ?? BACKUP_API_URL
   const backupUrl = backupUrlFor(input, mainApiUrl, backupApiUrl)
-  const primary = await fetchOnce(input, init, fetchImpl, timeoutMs)
+  let primary = await fetchOnce(input, init, fetchImpl, timeoutMs)
   if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted', 'AbortError')
+
+  // Keep the historic short 429 retry on the main API only. A 429 from backup
+  // is returned as-is and is never retried against that host.
+  for (let retry = 0; retry < 2 && primary.response?.status === 429; retry++) {
+    const retryAfter = Number(primary.response.headers.get('retry-after'))
+    const delay = Number.isFinite(retryAfter) && retryAfter >= 0
+      ? Math.min(retryAfter * 1000, 2000)
+      : 300 * (retry + 1)
+    await new Promise(resolve => setTimeout(resolve, delay))
+    if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted', 'AbortError')
+    primary = await fetchOnce(input, init, fetchImpl, timeoutMs)
+  }
   if (primary.response && !FALLBACK_STATUSES.has(primary.response.status)) return primary.response
 
   const shouldFallback = primary.timedOut || primary.error || (primary.response && FALLBACK_STATUSES.has(primary.response.status))
@@ -69,4 +96,15 @@ export async function fetchWithFailover(input, init = {}, options = {}) {
   if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted', 'AbortError')
   if (backup.error) throw backup.error
   return backup.response
+}
+
+export const isUnavailableStatus = status => UNAVAILABLE_STATUSES.has(status)
+
+export function assertUpstreamAvailable(response) {
+  if (isUnavailableStatus(response.status)) {
+    const error = new Error(`Upstream unavailable: HTTP ${response.status}`)
+    error.name = 'UpstreamUnavailableError'
+    throw error
+  }
+  return response
 }
