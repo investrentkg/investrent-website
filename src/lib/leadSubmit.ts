@@ -42,6 +42,7 @@ export function newSubmissionId(): string {
 }
 
 function needsBackup(result: LeadResult): boolean {
+  if (result.ok === true) return false
   return result.reason === 'network' || result.reason === 'timeout'
     || result.status === 502 || result.status === 503 || result.status === 504
     || (result.status === 403 && result.error.trim().toLowerCase() === 'forbidden')
