@@ -1,4 +1,4 @@
-import { postLead, trackLeadSuccess } from '@/lib/leadSubmit'
+import { newSubmissionId, postLead, trackLeadSuccess } from '@/lib/leadSubmit'
 import { markFormLeadSent } from '@/lib/leadRepeat'
 import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
@@ -6,6 +6,7 @@ import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 import { sortTeam } from '@/lib/teamOrder'
 import { assertUpstreamAvailable, fetchWithFailover } from '@/lib/upstreamFetch.js'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
+const BACKUP_LEAD_API = 'https://srv2313953.hstgr.cloud/api/public/leads'
 
 // Zapytania z tej strony do CRM idą z serwera Next.js (SSR), nie z przeglądarki -
 // nigdy nie niosą nagłówka Origin, więc dotychczasowy mechanizm rozpoznawania
@@ -19,7 +20,7 @@ const INTERNAL_HEADERS: Record<string, string> = process.env.INTERNAL_SERVICE_AP
 
 // 404 i 410 nadal oznaczają wyłącznie brak/wycofanie zasobu. Błędy dostępności
 // są obsługiwane przez wspólny transport GET; POST-y formularzy idą osobną
-// funkcją postLead i nigdy nie są automatycznie powtarzane.
+// funkcją postLead i jedną sekwencyjną próbą awaryjną z tym samym submission_id.
 export class UpstreamUnavailableError extends Error {
   constructor(message: string) {
     super(message)
@@ -217,11 +218,11 @@ export async function submitLead(payload: {
   /** Meta data only when the existing Marketing category is accepted; consumed server-side only under META_CAPI_ENABLED. */
   meta_tracking?: WycenaMetaTracking
 }) {
-  // Nigdy nie rzuca (timeout 15 s, siec, odpowiedz nie-JSON) - zwraca { ok, reason? }.
+  // Nigdy nie rzuca (timeout 8 s na probę, sieć, odpowiedź nie-JSON) - zwraca { ok, reason? }.
   // Wywolujacy sprawdzaja tylko r?.ok, wiec dla nich nic sie nie zmienia poza tym,
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).
-  const result = await postLead(`${API}/api/public/leads`, withAttribution(payload))
+  const result = await postLead(`${API}/api/public/leads`, { ...withAttribution(payload), submission_id: newSubmissionId() }, { backupUrl: BACKUP_LEAD_API })
   // repeat: ten sam numer z kalkulatora wyslany ponownie (lib/leadRepeat.ts) - nie liczymy drugi raz. Inne formularze bez zmian.
   const repeat = result.ok && markFormLeadSent(payload.source, payload.phone)
   if (result.ok && !repeat) trackLeadSuccess(payload.source)

@@ -8,7 +8,7 @@
 
 import { withDetailsGrantCapture } from './wycenaDetails.ts'
 
-export const LEAD_TIMEOUT_MS = 15000
+export const LEAD_TIMEOUT_MS = 8000
 // Numer biura - ta sama wartosc zapasowa co w Contact.tsx.
 export const LEAD_FALLBACK_PHONE = '+48 731 554 341'
 export const LEAD_ERROR_MESSAGE = `Nie udało się wysłać — spróbuj ponownie lub zadzwoń: ${LEAD_FALLBACK_PHONE}`
@@ -22,6 +22,66 @@ export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown } | {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
+type TurnstileApi = {
+  render: (el: HTMLElement, opts: Record<string, unknown>) => string
+  execute: (id?: string) => void
+  remove: (id?: string) => void
+}
+
+export function newSubmissionId(): string {
+  const c = globalThis.crypto
+  if (typeof c?.randomUUID === 'function') return c.randomUUID()
+  const bytes = new Uint8Array(16)
+  if (typeof c?.getRandomValues === 'function') c.getRandomValues(bytes)
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = [...bytes].map(v => v.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+function needsBackup(result: LeadResult): boolean {
+  return result.reason === 'network' || result.reason === 'timeout'
+    || result.status === 502 || result.status === 503 || result.status === 504
+    || (result.status === 403 && result.error.trim().toLowerCase() === 'forbidden')
+}
+
+async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null
+  const api = (window as Window & { turnstile?: TurnstileApi }).turnstile
+  const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  if (!api || !sitekey) return null
+  const host = document.createElement('div')
+  host.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#fff'
+  document.body.appendChild(host)
+  let widgetId: string | null = null
+  return new Promise(resolve => {
+    let done = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (token: string | null) => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      try { if (widgetId) api.remove(widgetId) } catch { /* cleanup */ }
+      host.remove()
+      resolve(token)
+    }
+    timer = setTimeout(() => finish(null), timeoutMs)
+    try {
+      widgetId = api.render(host, {
+        sitekey,
+        appearance: 'interaction-only',
+        execution: 'execute',
+        callback: (token: string) => finish(typeof token === 'string' && token ? token : null),
+        'error-callback': () => finish(null),
+        'timeout-callback': () => finish(null),
+        'expired-callback': () => finish(null),
+      })
+      api.execute(widgetId)
+    } catch { finish(null) }
+  })
+}
+
 function fail(reason: LeadFailReason, status?: number, body?: { error?: unknown } | null): LeadResult {
   const serverMsg = body && typeof body.error === 'string' && body.error.trim() ? body.error : null
   return { ok: false, reason, status, error: serverMsg ?? LEAD_ERROR_MESSAGE }
@@ -30,34 +90,46 @@ function fail(reason: LeadFailReason, status?: number, body?: { error?: unknown 
 export async function postLead(
   url: string,
   payload: unknown,
-  opts: { timeoutMs?: number; fetchImpl?: FetchLike } = {}
+  opts: { timeoutMs?: number; fetchImpl?: FetchLike; backupUrl?: string } = {}
 ): Promise<LeadResult> {
   const doFetch: FetchLike = withDetailsGrantCapture(opts.fetchImpl ?? ((u, i) => fetch(u, i)))
-  const controller = new AbortController()
-  let timedOut = false
-  const timer = setTimeout(() => { timedOut = true; controller.abort() }, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
-  try {
-    const res = await doFetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    })
-    let data: { ok?: unknown; error?: unknown; meta_capi?: unknown } | null = null
+  const attempt = async (target: string, body: unknown): Promise<LeadResult> => {
+    const controller = new AbortController()
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; controller.abort() }, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
     try {
-      data = await res.json()
+      const res = await doFetch(target, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+      let data: { ok?: unknown; error?: unknown; meta_capi?: unknown } | null = null
+      const responseCopy = typeof res.clone === 'function' ? res.clone() : null
+      try { data = await res.json() }
+      catch {
+        const text = responseCopy && typeof responseCopy.text === 'function' ? await responseCopy.text().catch(() => '') : ''
+        if (!res.ok) return fail('http', res.status, text.trim() ? { error: text.trim() } : null)
+        return fail('invalid_response', res.status)
+      }
+      if (!res.ok) return fail('http', res.status, data)
+      if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
+      return fail('rejected', res.status, data)
     } catch {
-      // 502/504 z HTML-em albo pusta odpowiedz
-      return fail(res.ok ? 'invalid_response' : 'http', res.status)
-    }
-    if (!res.ok) return fail('http', res.status, data)
-    if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
-    return fail('rejected', res.status, data)
-  } catch {
-    return fail(timedOut ? 'timeout' : 'network')
-  } finally {
-    clearTimeout(timer)
+      return fail(timedOut ? 'timeout' : 'network')
+    } finally { clearTimeout(timer) }
   }
+
+  const first = await attempt(url, payload)
+  if (!opts.backupUrl || !needsBackup(first)) return first
+  const firstBody = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null
+  let backupBody: unknown = payload
+  if (typeof firstBody?.turnstile_token === 'string' && firstBody.turnstile_token) {
+    const token = await freshTurnstileToken(opts.timeoutMs ?? LEAD_TIMEOUT_MS)
+    if (!token) return first
+    backupBody = { ...firstBody, turnstile_token: token }
+  }
+  return attempt(opts.backupUrl, backupBody)
 }
 
 // Zdarzenie GA4 po UDANYM wyslaniu leada. Wysylamy WYLACZNIE zrodlo formularza -
