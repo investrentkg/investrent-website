@@ -22,8 +22,63 @@ export const ATTRIBUTION_STORAGE_KEY = 'ir_attr'
 export const ATTRIBUTION_MAX_LEN = 64
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const
 type UtmKey = (typeof UTM_KEYS)[number]
+export const LEAD_CHANNELS = ['google', 'bing', 'asystent-ai', 'facebook', 'instagram', 'bezposrednio', 'inne'] as const
+export type LeadChannel = (typeof LEAD_CHANNELS)[number]
 
-export type Attribution = Partial<Record<UtmKey, string>> & { fbclid_present?: true; gclid_present?: true; landing_page?: string; gclid?: string; gbraid?: string; wbraid?: string }
+export type Attribution = Partial<Record<UtmKey, string>> & { fbclid_present?: true; gclid_present?: true; landing_page?: string; gclid?: string; gbraid?: string; wbraid?: string; channel?: LeadChannel }
+
+let pageLeadChannel: LeadChannel | null = null
+const ASSISTANT_HOSTS = ['chatgpt.com', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com', 'claude.ai']
+const SEARCH_HOSTS = ['bing.com']
+const SOCIAL_HOSTS = ['facebook.com', 'instagram.com']
+
+function hostMatches(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`)
+}
+
+function isGoogleHost(host: string): boolean {
+  return /(^|\.)google\.(?:com(?:\.[a-z]{2})?|[a-z]{2}|co\.[a-z]{2})$/.test(host)
+}
+
+function channelFromUtmSource(raw: string): LeadChannel {
+  const source = raw.trim().toLowerCase().replace(/\s+/g, '-')
+  if (['google', 'google-ads', 'adwords'].includes(source)) return 'google'
+  if (source === 'bing' || source === 'microsoft-ads') return 'bing'
+  if (['chatgpt', 'chatgpt.com', 'openai', 'perplexity', 'perplexity.ai', 'gemini', 'gemini.google.com', 'copilot', 'copilot.microsoft.com', 'claude', 'claude.ai'].includes(source)) return 'asystent-ai'
+  if (['facebook', 'meta', 'fb'].includes(source)) return 'facebook'
+  if (['instagram', 'ig'].includes(source)) return 'instagram'
+  if (['direct', 'bezposrednio'].includes(source)) return 'bezposrednio'
+  if (ASSISTANT_HOSTS.some(domain => hostMatches(source, domain))) return 'asystent-ai'
+  if (hostMatches(source, 'bing.com')) return 'bing'
+  if (isGoogleHost(source)) return 'google'
+  if (SOCIAL_HOSTS.some(domain => hostMatches(source, domain))) return hostMatches(source, 'instagram.com') ? 'instagram' : 'facebook'
+  return 'inne'
+}
+
+/** Czyste przypisanie kanału. Zachowuje tylko enum, nigdy URL ani tekst UTM. */
+export function classifyLeadChannel(search: string, referrer: string): LeadChannel {
+  try {
+    const source = new URLSearchParams(search).get('utm_source')
+    if (source?.trim()) return channelFromUtmSource(source)
+  } catch { /* malformed search falls through to the referrer */ }
+  if (!referrer) return 'bezposrednio'
+  try {
+    const host = new URL(referrer).hostname.toLowerCase().replace(/\.$/, '')
+    if (ASSISTANT_HOSTS.some(domain => hostMatches(host, domain))) return 'asystent-ai'
+    if (hostMatches(host, 'bing.com')) return 'bing'
+    if (isGoogleHost(host)) return 'google'
+    if (SOCIAL_HOSTS.some(domain => hostMatches(host, domain))) return hostMatches(host, 'instagram.com') ? 'instagram' : 'facebook'
+    return 'inne'
+  } catch { return 'inne' }
+}
+
+/** Pierwszy kanał strony zostaje w pamięci bieżącego dokumentu; nie używa Web Storage ani cookies. */
+export function captureLeadChannel(search: string, referrer: string): LeadChannel {
+  if (!pageLeadChannel) pageLeadChannel = classifyLeadChannel(search, referrer)
+  return pageLeadChannel
+}
+
+export function getLeadChannel(): LeadChannel | null { return pageLeadChannel }
 
 // Strona wejscia w sesji (sciezka od "/", bez domeny, query, hasha). Kontrakt CRM: [a-z0-9/_.-], bez "//", max 80 znakow.
 // Sciezka z innymi znakami (np. polskie litery po kodowaniu) jest pomijana, zeby CRM nie dostal wartosci do odrzucenia.
@@ -168,6 +223,15 @@ export function getAttribution(storage?: StorageLike | null): Attribution | null
 
 // Dokleja `attribution` do payloadu tylko gdy istnieje i jest niepuste; nie nadpisuje juz ustawionego.
 export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution()): T | (T & { attribution: Attribution }) {
-  if ('attribution' in payload || isEmptyAttribution(attribution)) return payload
-  return { ...payload, attribution: attribution as Attribution }
+  let channel = getLeadChannel()
+  if (!channel && typeof window !== 'undefined' && typeof document !== 'undefined') {
+    channel = captureLeadChannel(window.location.search, document.referrer)
+  }
+  if ('attribution' in payload) {
+    const existing = (payload as { attribution?: Attribution }).attribution
+    if (!channel || existing?.channel === channel) return payload
+    return { ...payload, attribution: { ...(existing ?? {}), channel } }
+  }
+  if (isEmptyAttribution(attribution) && !channel) return payload
+  return { ...payload, attribution: { ...(isEmptyAttribution(attribution) ? {} : attribution), ...(channel ? { channel } : {}) } }
 }

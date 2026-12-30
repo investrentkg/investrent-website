@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ATTRIBUTION_STORAGE_KEY, captureAttribution, getAttribution, mergeAttribution,
+  ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck,
 } from './attribution.ts'
 import { attributionAllowed, adsAllowed, makeConsent } from './consent.ts'
@@ -28,6 +28,20 @@ test('normalizacja: male litery, trim, biala lista, max 64', () => {
   assert.equal(normalizeAttributionValue('żółw'), null)
   assert.equal(normalizeAttributionValue(''), null)
   assert.equal(normalizeAttributionValue(123), null)
+})
+
+test('kanał leada: utm_source i host referrera mapują do zamkniętej listy, asystenci przed Google', () => {
+  assert.equal(classifyLeadChannel('?utm_source=google', 'https://facebook.com/ads'), 'google')
+  assert.equal(classifyLeadChannel('?utm_source=bing', ''), 'bing')
+  assert.equal(classifyLeadChannel('', 'https://gemini.google.com/app'), 'asystent-ai')
+  assert.equal(classifyLeadChannel('', 'https://www.google.pl/search?q=x'), 'google')
+  assert.equal(classifyLeadChannel('', 'https://www.google.com.au/search?q=x'), 'google')
+  assert.equal(classifyLeadChannel('', 'https://www.bing.com/search?q=x'), 'bing')
+  assert.equal(classifyLeadChannel('', 'https://m.facebook.com/'), 'facebook')
+  assert.equal(classifyLeadChannel('', 'https://www.instagram.com/'), 'instagram')
+  assert.equal(classifyLeadChannel('', ''), 'bezposrednio')
+  assert.equal(classifyLeadChannel('', 'https://google.com.evil.example/'), 'inne')
+  assert.equal(classifyLeadChannel('?utm_source=unlisted-value', 'https://google.com'), 'inne')
 })
 
 test('parsowanie: cztery pola utm, nieznane parametry ignorowane, zle wartosci odrzucane', () => {
@@ -265,4 +279,11 @@ test('gbraid/wbraid: w URL tylko flaga gclid_present, bez wartosci', () => {
   assert.deepEqual(parseAttribution('?gbraid=SECRETBRAID'), { gclid_present: true })
   assert.deepEqual(parseAttribution('?wbraid=SECRETBRAID'), { gclid_present: true })
   assert.ok(!JSON.stringify(parseAttribution('?gbraid=SECRETBRAID')).includes('SECRETBRAID'))
+})
+
+test('pierwsze przypisanie kanału pozostaje w pamięci strony bez Web Storage', () => {
+  assert.equal(captureLeadChannel('', 'https://chatgpt.com/'), 'asystent-ai')
+  assert.equal(captureLeadChannel('', 'https://google.com/'), 'asystent-ai')
+  assert.equal(withAttribution({ source: 'contact_form' }).attribution.channel, 'asystent-ai')
+  assert.deepEqual(withAttribution({ source: 'contact_form', attribution: null }).attribution, { channel: 'asystent-ai' })
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { captureAttribution, registerMarketingConsentCheck } from '@/lib/attribution'
+import { captureAttribution, captureLeadChannel, registerMarketingConsentCheck } from '@/lib/attribution'
 import { hasAttributionConsent, hasGoogleAdsConsent, onConsentChange } from '@/lib/consentStore'
 import { captureGclid } from '@/lib/gclid'
 
@@ -13,6 +13,7 @@ registerMarketingConsentCheck(hasAttributionConsent)
 
 export default function AttributionCapture() {
   useEffect(() => {
+    captureLeadChannel(window.location.search, document.referrer)
     if (hasAttributionConsent()) captureAttribution(window.location.search, undefined, window.location.pathname)
     // Pelna wartosc gclid: osobna kategoria "Reklamowe" v5 (Meta + Google Ads), nie "Marketingowe".
     captureGclid(window.location.search, hasGoogleAdsConsent())
