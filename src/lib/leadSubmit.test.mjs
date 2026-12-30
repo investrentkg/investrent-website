@@ -83,6 +83,12 @@ test('fallback: tylko 502/503/504 i 403 Forbidden ponawia; walidacja i limit nie
     })
     assert.equal(calls, 1, `status ${status}`)
   }
+  let forbiddenCalls = 0
+  await postLead('https://primary.test/api/public/leads', {}, {
+    backupUrl: 'https://srv2313953.hstgr.cloud/api/public/leads',
+    fetchImpl: async () => { forbiddenCalls++; return new Response('{"error":"access denied"}', { status: 403 }) },
+  })
+  assert.equal(forbiddenCalls, 1, '403 bez treści Forbidden')
 })
 test('fallback Turnstile: druga proba pobiera nowy token, nie uzywa ponownie jednorazowego', async () => {
   const priorWindow = globalThis.window
