@@ -12,7 +12,7 @@ import PrivacyNote from '@/components/PrivacyNote'
 import MapEmbed, { ConsentGate } from '@/components/ConsentEmbed'
 import { OFFER_INQUIRY_ANCHOR } from '@/components/OfferStickyBar'
 import { offerConditionLabel } from '@/lib/offerLabels'
-import { areaLabel } from '@/lib/offerTitle'
+import { areaLabel, offerCardTitle, cityLabel } from '@/lib/offerTitle'
 import { floorOfTotalLabel, placeLabel, pricePerM2Label } from '@/lib/offerFormat'
 import { formatPricePl } from '@/lib/formatNumbers'
 import { priceDigits } from '@/lib/rolki'
@@ -430,8 +430,14 @@ export default function OfferDetailClient({ offer, rolka }: { offer: OfferDetail
   // zero szansy na ruch z wyszukiwania obrazow Google, i zero kontekstowego
   // sygnalu o czym jest strona. Budujemy opisowa etykiete raz, na podstawie
   // prawdziwych danych oferty (nie wymyslonej tresci).
-  const photoLabel = offer.title
-    ?? `${offer.property_type === 'mieszkanie' ? 'Mieszkanie' : offer.property_type === 'dom' ? 'Dom' : 'Nieruchomość'} ${offer.transaction_type === 'wynajem' ? 'na wynajem' : 'na sprzedaż'}, ${offer.address_city}`
+  // 30.12.2026 (SEO): etykieta zdjęć = typ, pokoje, metraż i miejscowość z danych oferty (np. „Mieszkanie 3 pokoje, 62 m², Kołobrzeg”),
+  // zamiast reklamowego tytułu z portalu, który bywa bez miejscowości i typu. Gdy brak danych, wraca poprzedni tytuł.
+  const altCore = offerCardTitle(offer)
+  const altCity = cityLabel(offer.address_city)
+  const photoLabel = altCore && altCity
+    ? `${altCore}, ${altCity}`
+    : (offer.title
+      ?? `${offer.property_type === 'mieszkanie' ? 'Mieszkanie' : offer.property_type === 'dom' ? 'Dom' : 'Nieruchomość'} ${offer.transaction_type === 'wynajem' ? 'na wynajem' : 'na sprzedaż'}, ${offer.address_city}`)
 
   // NAPRAWA TRESCI (Weronika, feedback 01.08, ze zrzutem ekranu): dzialka
   // (IVST-GS-54) pokazywala "Lazienki: 1" i "Stan: do_zamieszkania" - pola
