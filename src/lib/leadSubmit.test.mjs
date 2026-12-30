@@ -1,7 +1,12 @@
 // Uruchom: node --test src/lib/leadSubmit.test.mjs   (Node >= 22.6, natywne strip-types)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newSubmissionId, postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
+import { LEAD_BACKUP_TIMEOUT_MS, LEAD_TIMEOUT_MS, newSubmissionId, postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
+
+test('glowna proba ma 15 s, a zapas 8 s', () => {
+  assert.equal(LEAD_TIMEOUT_MS, 15000)
+  assert.equal(LEAD_BACKUP_TIMEOUT_MS, 8000)
+})
 
 const json = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 

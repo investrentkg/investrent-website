@@ -218,7 +218,7 @@ export async function submitLead(payload: {
   /** Meta data only when the existing Marketing category is accepted; consumed server-side only under META_CAPI_ENABLED. */
   meta_tracking?: WycenaMetaTracking
 }) {
-  // Nigdy nie rzuca (timeout 8 s na probę, sieć, odpowiedź nie-JSON) - zwraca { ok, reason? }.
+  // Nigdy nie rzuca (timeout 15 s glownego i 8 s zapasowego, siec, odpowiedz nie-JSON) - zwraca { ok, reason? }.
   // Wywolujacy sprawdzaja tylko r?.ok, wiec dla nich nic sie nie zmienia poza tym,
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).

@@ -8,7 +8,8 @@
 
 import { withDetailsGrantCapture } from './wycenaDetails.ts'
 
-export const LEAD_TIMEOUT_MS = 8000
+export const LEAD_TIMEOUT_MS = 15000
+export const LEAD_BACKUP_TIMEOUT_MS = 8000
 // Numer biura - ta sama wartosc zapasowa co w Contact.tsx.
 export const LEAD_FALLBACK_PHONE = '+48 731 554 341'
 export const LEAD_ERROR_MESSAGE = `Nie udało się wysłać — spróbuj ponownie lub zadzwoń: ${LEAD_FALLBACK_PHONE}`
@@ -36,7 +37,7 @@ export function newSubmissionId(): string {
   else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
   bytes[6] = (bytes[6] & 0x0f) | 0x40
   bytes[8] = (bytes[8] & 0x3f) | 0x80
-  const hex = [...bytes].map(v => v.toString(16).padStart(2, '0')).join('')
+  const hex = Array.from(bytes, v => v.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
@@ -90,13 +91,13 @@ function fail(reason: LeadFailReason, status?: number, body?: { error?: unknown 
 export async function postLead(
   url: string,
   payload: unknown,
-  opts: { timeoutMs?: number; fetchImpl?: FetchLike; backupUrl?: string } = {}
+  opts: { timeoutMs?: number; backupTimeoutMs?: number; fetchImpl?: FetchLike; backupUrl?: string } = {}
 ): Promise<LeadResult> {
   const doFetch: FetchLike = withDetailsGrantCapture(opts.fetchImpl ?? ((u, i) => fetch(u, i)))
-  const attempt = async (target: string, body: unknown): Promise<LeadResult> => {
+  const attempt = async (target: string, body: unknown, timeoutMs: number): Promise<LeadResult> => {
     const controller = new AbortController()
     let timedOut = false
-    const timer = setTimeout(() => { timedOut = true; controller.abort() }, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
+    const timer = setTimeout(() => { timedOut = true; controller.abort() }, timeoutMs)
     try {
       const res = await doFetch(target, {
         method: 'POST',
@@ -120,16 +121,16 @@ export async function postLead(
     } finally { clearTimeout(timer) }
   }
 
-  const first = await attempt(url, payload)
+  const first = await attempt(url, payload, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
   if (!opts.backupUrl || !needsBackup(first)) return first
   const firstBody = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null
   let backupBody: unknown = payload
   if (typeof firstBody?.turnstile_token === 'string' && firstBody.turnstile_token) {
-    const token = await freshTurnstileToken(opts.timeoutMs ?? LEAD_TIMEOUT_MS)
+    const token = await freshTurnstileToken(opts.backupTimeoutMs ?? LEAD_BACKUP_TIMEOUT_MS)
     if (!token) return first
     backupBody = { ...firstBody, turnstile_token: token }
   }
-  return attempt(opts.backupUrl, backupBody)
+  return attempt(opts.backupUrl, backupBody, opts.backupTimeoutMs ?? LEAD_BACKUP_TIMEOUT_MS)
 }
 
 // Zdarzenie GA4 po UDANYM wyslaniu leada. Wysylamy WYLACZNIE zrodlo formularza -

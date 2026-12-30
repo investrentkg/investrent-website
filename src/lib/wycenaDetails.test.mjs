@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { WYCENA_DETAILS_ON, detailsPayload, takeDetailsGrant, visibleQuestions, withDetailsGrantCapture } from './wycenaDetails.ts'
+import { WYCENA_DETAILS_ON, detailsPayload, takeDetailsApiBaseUrl, takeDetailsGrant, visibleQuestions, withDetailsGrantCapture } from './wycenaDetails.ts'
 import { postLead } from './leadSubmit.ts'
 import { marketCardShowsPrices, resultShowsPrices } from './wycenaPricesShown.ts'
 
@@ -20,8 +20,24 @@ test('uprawnienie z odpowiedzi /leads; kolejna wysylka bez pola je kasuje', asyn
   const post = body => postLead(url, {}, { fetchImpl: withDetailsGrantCapture(reply(body), true) })
   assert.deepEqual(await post({ ok: true, details_grant: 'g1' }), { ok: true })
   assert.equal(takeDetailsGrant(), 'g1')
+  assert.equal(takeDetailsApiBaseUrl(), 'https://x')
   await post({ ok: true })
   assert.equal(takeDetailsGrant(), null)
+  assert.equal(takeDetailsApiBaseUrl(), null)
+})
+
+test('uprawnienie i host po failoverze pochodza z serwera, ktory przyjal lead', async () => {
+  const primary = 'https://primary.test/api/public/leads'
+  const backup = 'https://backup.test/api/public/leads'
+  const result = await postLead(primary, {}, {
+    backupUrl: backup,
+    fetchImpl: withDetailsGrantCapture(async input => String(input) === primary
+      ? new Response('', { status: 503 })
+      : new Response('{"ok":true,"details_grant":"backup-grant"}', { status: 200 }), true),
+  })
+  assert.deepEqual(result, { ok: true })
+  assert.equal(takeDetailsGrant(), 'backup-grant')
+  assert.equal(takeDetailsApiBaseUrl(), 'https://backup.test')
 })
 
 test('odpowiedz bez clone nie psuje zapisu', async () => {
