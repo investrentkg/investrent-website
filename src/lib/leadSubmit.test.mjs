@@ -201,3 +201,20 @@ test('generate_lead_sprzedaz tylko dla zrodel sprzedazowych (ads_sprzedaj, hero_
     delete globalThis.window
   }
 })
+
+test('403 JSON {error: Forbidden} z CRM (awaria 30.12) idzie na zapas i nigdy nie jest pokazane klientowi', async () => {
+  const urls = []
+  const ok = await postLead('https://primary.test/leads', { a: 1 }, {
+    backupUrl: 'https://backup.test/leads',
+    fetchImpl: async url => {
+      urls.push(url)
+      return urls.length === 1
+        ? new Response('{"error":"Forbidden"}', { status: 403, headers: { 'Content-Type': 'application/json' } })
+        : new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.deepEqual(urls, ['https://primary.test/leads', 'https://backup.test/leads'])
+  assert.deepEqual(ok, { ok: true })
+  const bad = await postLead('https://primary.test/leads', { a: 1 }, { backupUrl: 'https://backup.test/leads', fetchImpl: json({ error: 'Forbidden' }, 403) })
+  assert.deepEqual(bad, { ok: false, reason: 'http', status: 403, error: LEAD_ERROR_MESSAGE })
+})

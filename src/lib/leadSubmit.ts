@@ -21,7 +21,7 @@ export type LeadFailReason = 'timeout' | 'network' | 'http' | 'invalid_response'
 // metaCapi: surowe pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil); interpretuje je shouldFireBrowserLead (wycenaMetaPixel.ts).
 export type LeadFailure = { ok: false; reason: LeadFailReason; status?: number; error: string }
 export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown } | LeadFailure
-type InternalLeadResult = LeadResult | (LeadFailure & { rawBody?: string })
+type InternalLeadResult = Extract<LeadResult, { ok: true }> | (LeadFailure & { rawBody?: string })
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -43,11 +43,11 @@ export function newSubmissionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-function needsBackup(result: LeadResult): boolean {
+function needsBackup(result: InternalLeadResult): boolean {
   if (result.ok === true) return false
   return result.reason === 'network' || result.reason === 'timeout'
     || result.status === 502 || result.status === 503 || result.status === 504
-    || (result.status === 403 && 'rawBody' in result && result.rawBody?.trim().toLowerCase() === 'forbidden')
+    || (result.status === 403 && result.rawBody?.trim().toLowerCase() === 'forbidden')
 }
 
 async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
@@ -121,7 +121,11 @@ export async function postLead(
         if (!res.ok) return fail('http', res.status, null, text)
         return fail('invalid_response', res.status)
       }
-      if (!res.ok) return fail('http', res.status, data)
+      if (!res.ok) {
+        // CRM odrzuca nieznane zrodlo JSON-em { error: 'Forbidden' } (awaria 30.12): sygnal do proby na zapasie, nigdy tekst dla klienta
+        const forbidden = res.status === 403 && typeof data?.error === 'string' && data.error.trim().toLowerCase() === 'forbidden'
+        return fail('http', res.status, forbidden ? null : data, forbidden ? 'forbidden' : undefined)
+      }
       if (data && data.ok === true) return { ok: true, ...(data.meta_capi !== undefined ? { metaCapi: data.meta_capi } : {}) }
       return fail('rejected', res.status, data)
     } catch {
