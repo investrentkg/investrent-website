@@ -556,3 +556,69 @@ test('payload: stan deweloperski -> slownik backendu stan_deweloperski', () => {
   assert.equal(buildPayload({ ...ok, condition: 'deweloperski' }).condition, 'stan_deweloperski')
   assert.equal(buildPayload(ok).condition, 'dobry')
 })
+
+// ── Ponowienie na serwerze zapasowym (30.12): tylko siec, czas, 502-504, 403 "Forbidden"; z nowym tokenem; nigdy po 200/4xx/429 ──
+const BK = 'http://backup'
+const mkCalls = (responder) => { const calls = []; const fetchImpl = async (u, i) => { calls.push({ u, body: JSON.parse(i.body) }); return responder(u, calls.length) }; return { calls, fetchImpl } }
+const okBody = { ok: true, mode: 'no_numbers' }
+const withBackup = (fetchImpl, extra = {}) => ({ fetchImpl, backupUrl: BK, freshToken: async () => 'fresh-token', retryDelayMs: 1, ...extra })
+const primaryDown = {
+  siec: () => { throw new TypeError('network down') },
+  '502': () => new Response('<html>bad gateway</html>', { status: 502 }),
+  '503 bez JSON': () => new Response('', { status: 503 }),
+  '504': () => new Response('', { status: 504 }),
+  '403 Forbidden': () => new Response('Forbidden', { status: 403 }),
+}
+for (const [name, down] of Object.entries(primaryDown)) {
+  test(`zapas: ${name} na glownym -> dokladnie jedna proba na zapasie z nowym tokenem`, async () => {
+    const { calls, fetchImpl } = mkCalls((u) => (u === BK ? new Response(JSON.stringify(okBody), { status: 200 }) : down()))
+    const r = await requestEstimate('http://main', buildPayload(ok, '', 'old-token'), withBackup(fetchImpl))
+    assert.equal(r.kind, 'no_numbers')
+    assert.deepEqual(calls.map(c => c.u), ['http://main', BK])
+    assert.equal(calls[0].body.turnstile_token, 'old-token')
+    assert.equal(calls[1].body.turnstile_token, 'fresh-token')
+  })
+}
+test('zapas: przekroczenie czasu na glownym -> proba na zapasie', async () => {
+  const calls = []
+  const fetchImpl = (u, i) => { calls.push(u); if (u === BK) return Promise.resolve(new Response(JSON.stringify(okBody), { status: 200 })); return new Promise((_, rej) => i.signal.addEventListener('abort', () => rej(new Error('abort')))) }
+  const r = await requestEstimate('http://main', buildPayload(ok), withBackup(fetchImpl, { timeoutMs: 20 }))
+  assert.equal(r.kind, 'no_numbers'); assert.deepEqual(calls, ['http://main', BK])
+})
+const noBackup = {
+  '200': () => new Response(JSON.stringify(okBody), { status: 200 }),
+  '429': () => new Response(JSON.stringify({ error: 'rate_limited', retry_after_seconds: 60 }), { status: 429 }),
+  '429 bez JSON': () => new Response('', { status: 429 }),
+  '400': () => new Response(JSON.stringify({ error: 'validation_error' }), { status: 400 }),
+  '403 JSON (captcha)': () => new Response(JSON.stringify({ error: 'captcha_failed' }), { status: 403 }),
+  '403 inny tekst': () => new Response('Access denied', { status: 403 }),
+  '503 disabled': () => new Response(JSON.stringify({ ok: false, error: 'disabled' }), { status: 503 }),
+  '500': () => new Response('', { status: 500 }),
+}
+for (const [name, res] of Object.entries(noBackup)) {
+  test(`zapas: ${name} na glownym -> ZERO prob na zapasie`, async () => {
+    const { calls, fetchImpl } = mkCalls(res)
+    await requestEstimate('http://main', buildPayload(ok), withBackup(fetchImpl))
+    assert.ok(!calls.some(c => c.u === BK), 'nie wolno wolac zapasu')
+  })
+}
+test('zapas: brak swiezego tokenu -> bez proby na zapasie, dotychczasowe zachowanie (503 = jedno ponowienie na glownym)', async () => {
+  const { calls, fetchImpl } = mkCalls(() => new Response('', { status: 503 }))
+  const r = await requestEstimate('http://main', buildPayload(ok), withBackup(fetchImpl, { freshToken: async () => null }))
+  assert.equal(r.reason, 'unavailable'); assert.deepEqual(calls.map(c => c.u), ['http://main', 'http://main'])
+})
+test('zapas: freshToken rzuca wyjatek -> bez proby na zapasie, bez wyjatku na zewnatrz', async () => {
+  const { calls, fetchImpl } = mkCalls(() => { throw new TypeError('x') })
+  const r = await requestEstimate('http://main', buildPayload(ok), withBackup(fetchImpl, { freshToken: async () => { throw new Error('widget') } }))
+  assert.equal(r.reason, 'network'); assert.deepEqual(calls.map(c => c.u), ['http://main'])
+})
+test('zapas: bez backupUrl zachowanie jak dotad (siec = jedna proba)', async () => {
+  const { calls, fetchImpl } = mkCalls(() => { throw new TypeError('x') })
+  const r = await requestEstimate('http://main', buildPayload(ok), { fetchImpl, freshToken: async () => 't' })
+  assert.equal(r.reason, 'network'); assert.equal(calls.length, 1)
+})
+test('zapas: zapas tez pada -> wynik zapasu, bez trzeciej proby', async () => {
+  const { calls, fetchImpl } = mkCalls(() => new Response('', { status: 502 }))
+  const r = await requestEstimate('http://main', buildPayload(ok), withBackup(fetchImpl))
+  assert.equal(r.kind, 'error'); assert.deepEqual(calls.map(c => c.u), ['http://main', BK])
+})

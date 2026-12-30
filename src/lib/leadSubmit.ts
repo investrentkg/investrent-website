@@ -50,7 +50,7 @@ function needsBackup(result: InternalLeadResult): boolean {
     || (result.status === 403 && result.rawBody?.trim().toLowerCase() === 'forbidden')
 }
 
-async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
+export async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null
   const api = (window as Window & { turnstile?: TurnstileApi }).turnstile
   const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
