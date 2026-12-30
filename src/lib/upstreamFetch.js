@@ -1,7 +1,7 @@
-export const UPSTREAM_TIMEOUT_MS = 4000
+export const UPSTREAM_TIMEOUT_MS = 8000
 export const DEFAULT_BACKUP_API_URL = 'https://srv2313953.hstgr.cloud'
 
-const FALLBACK_STATUSES = new Set([502, 503, 504])
+const FALLBACK_STATUSES = new Set([429, 502, 503, 504])
 const UNAVAILABLE_STATUSES = new Set([429, 502, 503, 504])
 const MAIN_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL
@@ -59,7 +59,7 @@ async function fetchOnce(input, init, fetchImpl, timeoutMs) {
   }
 }
 
-/** GET data uses one 4-second attempt per host; non-GET requests are never replayed. */
+/** GET data uses bounded attempts per host; non-GET requests are never replayed. */
 export async function fetchWithFailover(input, init = {}, options = {}) {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   const timeoutMs = options.timeoutMs ?? UPSTREAM_TIMEOUT_MS

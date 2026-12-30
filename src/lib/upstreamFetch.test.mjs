@@ -88,8 +88,8 @@ test('GET timeout also covers a response body that never finishes', async () => 
   assert.equal(calls.length, 2)
 })
 
-test('400, 401, 404, 429 and 500 do not use backup', async () => {
-  for (const status of [400, 401, 404, 429, 500]) {
+test('400, 401, 404 and 500 do not use backup', async () => {
+  for (const status of [400, 401, 404, 500]) {
     let calls = 0
     const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => { calls++; return response(status) } })
     assert.equal(result.status, status)
@@ -97,15 +97,16 @@ test('400, 401, 404, 429 and 500 do not use backup', async () => {
   }
 })
 
-test('429 gets at most two short retries on the main host only', async () => {
+test('429 gets two short primary retries then uses the backup', async () => {
   const calls = []
   const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
     calls.push(String(input))
-    return new Response('', { status: 429, headers: { 'Retry-After': '0' } })
+    return calls.length <= 3
+      ? new Response('', { status: 429, headers: { 'Retry-After': '0' } })
+      : response(200)
   } })
-  assert.equal(result.status, 429)
-  assert.deepEqual(calls, [url, url, url])
-  assert.equal(isUnavailableStatus(result.status), true)
+  assert.equal(result.status, 200)
+  assert.deepEqual(calls, [url, url, url, `${BACKUP}/api/public/offers?page=2`])
 })
 
 test('backup with the same origin as main is not requested twice', async () => {
@@ -145,7 +146,7 @@ test('POST is sent once even when the network fails', async () => {
 
 test('configured backup URL overrides the default', async () => {
   assert.equal(DEFAULT_BACKUP_API_URL, 'https://srv2313953.hstgr.cloud')
-  assert.equal(UPSTREAM_TIMEOUT_MS, 4000)
+  assert.equal(UPSTREAM_TIMEOUT_MS, 8000)
   let backupUrl = ''
   await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
     if (String(input).startsWith(BACKUP)) backupUrl = String(input)
