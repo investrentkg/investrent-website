@@ -1,4 +1,4 @@
-export const UPSTREAM_TIMEOUT_MS = 8000
+export const UPSTREAM_TIMEOUT_MS = 5000
 export const DEFAULT_BACKUP_API_URL = 'https://srv2313953.hstgr.cloud'
 
 const FALLBACK_STATUSES = new Set([429, 502, 503, 504])
@@ -107,4 +107,13 @@ export function assertUpstreamAvailable(response) {
     throw error
   }
   return response
+}
+
+export function handleApiFetchError(error, vercelEnv, warn = console.warn) {
+  if (vercelEnv === 'preview') {
+    warn('[api] backend niedostępny podczas budowania podglądu; używam pustej odpowiedzi')
+    return null
+  }
+  if (error?.name === 'UpstreamUnavailableError') throw error
+  return null
 }

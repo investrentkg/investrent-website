@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assertUpstreamAvailable, DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover, isUnavailableStatus } from './upstreamFetch.js'
+import { assertUpstreamAvailable, DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover, handleApiFetchError, isUnavailableStatus } from './upstreamFetch.js'
 
 const MAIN = 'https://api.investrent.com.pl'
 const BACKUP = 'https://backup.example.test'
@@ -146,11 +146,23 @@ test('POST is sent once even when the network fails', async () => {
 
 test('configured backup URL overrides the default', async () => {
   assert.equal(DEFAULT_BACKUP_API_URL, 'https://srv2313953.hstgr.cloud')
-  assert.equal(UPSTREAM_TIMEOUT_MS, 8000)
+  assert.equal(UPSTREAM_TIMEOUT_MS, 5000)
   let backupUrl = ''
   await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async input => {
     if (String(input).startsWith(BACKUP)) backupUrl = String(input)
     return backupUrl ? response(200) : response(503)
   } })
   assert.equal(backupUrl, `${BACKUP}/api/public/offers?page=2`)
+})
+
+test('preview returns null and warns once for upstream failures', () => {
+  const error = Object.assign(new Error('upstream unavailable'), { name: 'UpstreamUnavailableError' })
+  const warnings = []
+  assert.equal(handleApiFetchError(error, 'preview', message => warnings.push(message)), null)
+  assert.equal(warnings.length, 1)
+})
+
+test('production rethrows upstream failures', () => {
+  const error = Object.assign(new Error('upstream unavailable'), { name: 'UpstreamUnavailableError' })
+  assert.throws(() => handleApiFetchError(error, 'production'), caught => caught === error)
 })
