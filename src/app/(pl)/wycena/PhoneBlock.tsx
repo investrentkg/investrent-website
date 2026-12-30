@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
+import { LEAD_BACKUP_TIMEOUT_MS, LEAD_TIMEOUT_MS } from '@/lib/leadSubmit'
 import { getAttribution } from '@/lib/attribution'
 import { leadSendFailCode, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import {
@@ -68,14 +69,14 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
   useEffect(() => { if (queued && tsToken) void attempt(true) }, [queued, tsToken]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'ok') onDone?.(counted.current) }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz. Po TS_STUCK_MS wysylamy bez tokenu -
+  // nowy token na zapis awaryjny: reset widzetu i czekanie na jego odpowiedz do limitu przekazanego przez adapter -
   // backend taki zapis odrzuca (wycena_lp wymaga Turnstile), formularz pokazuje blad i mozna ponowic. Bez anulowania po
   // odmontowaniu: numer zostal juz wyslany przez uzytkownika, zgloszenie ma dojsc.
-  function freshToken(): Promise<string | null> {
+  function freshToken(timeoutMs: number): Promise<string | null> {
     if (!TURNSTILE_SITE_KEY) return Promise.resolve(null)
     return new Promise(resolve => {
       const done = (t: string | null) => { clearTimeout(timer); tokenWaiter.current = null; resolve(t) }
-      const timer = setTimeout(() => done(null), TS_STUCK_MS)
+      const timer = setTimeout(() => done(null), timeoutMs)
       tokenWaiter.current = done
       setTsToken(null)
       setTsReset(n => n + 1)
@@ -118,8 +119,11 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
         { phone, valuationToken: token, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION, values, outcome, utm, turnstileToken: tsToken, honeypot: hp, contactWindow: mc && win ? win : null, metaTracking },
         {
           callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL, freshToken,
-          submitLeadFallback: async fallbackToken => {
-            const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: fallbackToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) })
+          submitLeadFallback: async (fallbackToken, remainingTimeoutMs = 30000) => {
+            const timeoutMs = Math.min(LEAD_TIMEOUT_MS, remainingTimeoutMs)
+            const retryBudgetMs = Math.max(0, remainingTimeoutMs - timeoutMs)
+            const backupTimeoutMs = Math.min(LEAD_BACKUP_TIMEOUT_MS, fallbackToken ? Math.floor(retryBudgetMs / 2) : retryBudgetMs)
+            const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: fallbackToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) }, { timeoutMs, backupTimeoutMs })
             return res.ok ? { ok: true, metaCapi: res.metaCapi, repeat: res.repeat } : { ok: false, reason: res.reason }
           },
         },

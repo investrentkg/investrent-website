@@ -216,12 +216,12 @@ export async function submitLead(payload: {
   heard_from?: string // opcjonalne "Skąd o nas wiesz?" (lista zamknięta, patrz lib/heardFrom.ts); poza attribution, bez zgody marketingowej
   /** Meta data only when the existing Marketing category is accepted; consumed server-side only under META_CAPI_ENABLED. */
   meta_tracking?: WycenaMetaTracking
-}) {
-  // Nigdy nie rzuca (timeout 15 s glownego i 8 s zapasowego, siec, odpowiedz nie-JSON) - zwraca { ok, reason? }.
+}, transportOptions: { timeoutMs?: number; backupTimeoutMs?: number } = {}) {
+  // Nigdy nie rzuca (timeout 15 s glownego i do 7 s zapasowego, siec, odpowiedz nie-JSON) - zwraca { ok, reason? }.
   // Wywolujacy sprawdzaja tylko r?.ok, wiec dla nich nic sie nie zmienia poza tym,
   // ze formularz juz nie wisi na "Wysylanie...".
   // UTM z sessionStorage (tylko gdy istnieja i niepuste; bez nich cialo zadania bez zmian).
-  const result = await postLead(`${API}/api/public/leads`, { ...withAttribution(payload), submission_id: newSubmissionId() }, { backupUrl: BACKUP_LEAD_API })
+  const result = await postLead(`${API}/api/public/leads`, { ...withAttribution(payload), submission_id: newSubmissionId() }, { backupUrl: BACKUP_LEAD_API, ...transportOptions })
   // repeat: ten sam numer z kalkulatora wyslany ponownie (lib/leadRepeat.ts) - nie liczymy drugi raz. Inne formularze bez zmian.
   const repeat = result.ok && markFormLeadSent(payload.source, payload.phone)
   if (result.ok && !repeat) trackLeadSuccess(payload.source)

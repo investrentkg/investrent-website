@@ -9,7 +9,7 @@
 import { withDetailsGrantCapture } from './wycenaDetails.ts'
 
 export const LEAD_TIMEOUT_MS = 15000
-export const LEAD_BACKUP_TIMEOUT_MS = 8000
+export const LEAD_BACKUP_TIMEOUT_MS = 7000
 // Numer biura - ta sama wartosc zapasowa co w Contact.tsx.
 export const LEAD_FALLBACK_PHONE = '+48 731 554 341'
 export const LEAD_ERROR_MESSAGE = `Nie udało się wysłać — spróbuj ponownie lub zadzwoń: ${LEAD_FALLBACK_PHONE}`
@@ -19,7 +19,9 @@ export type LeadFailReason = 'timeout' | 'network' | 'http' | 'invalid_response'
 // znanego bledu walidacji albo ogolny LEAD_ERROR_MESSAGE) - MortgageMiniCalculator
 // czyta res.error, wiec porazka bez tego pola bylaby tam wzieta za sukces.
 // metaCapi: surowe pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil); interpretuje je shouldFireBrowserLead (wycenaMetaPixel.ts).
-export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown } | { ok: false; reason: LeadFailReason; status?: number; error: string }
+export type LeadFailure = { ok: false; reason: LeadFailReason; status?: number; error: string }
+export type LeadResult = { ok: true; error?: undefined; metaCapi?: unknown } | LeadFailure
+type InternalLeadResult = LeadResult | (LeadFailure & { rawBody?: string })
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -45,7 +47,7 @@ function needsBackup(result: LeadResult): boolean {
   if (result.ok === true) return false
   return result.reason === 'network' || result.reason === 'timeout'
     || result.status === 502 || result.status === 503 || result.status === 504
-    || (result.status === 403 && result.error.trim().toLowerCase() === 'forbidden')
+    || (result.status === 403 && 'rawBody' in result && result.rawBody?.trim().toLowerCase() === 'forbidden')
 }
 
 async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
@@ -84,9 +86,14 @@ async function freshTurnstileToken(timeoutMs: number): Promise<string | null> {
   })
 }
 
-function fail(reason: LeadFailReason, status?: number, body?: { error?: unknown } | null): LeadResult {
+function fail(reason: LeadFailReason, status?: number, body?: { error?: unknown } | null, rawBody?: string): InternalLeadResult {
   const serverMsg = body && typeof body.error === 'string' && body.error.trim() ? body.error : null
-  return { ok: false, reason, status, error: serverMsg ?? LEAD_ERROR_MESSAGE }
+  return { ok: false, reason, status, error: serverMsg ?? LEAD_ERROR_MESSAGE, ...(rawBody ? { rawBody } : {}) }
+}
+
+function publicResult(result: InternalLeadResult): LeadResult {
+  if (result.ok) return result
+  return { ok: false, reason: result.reason, status: result.status, error: result.error }
 }
 
 export async function postLead(
@@ -95,7 +102,7 @@ export async function postLead(
   opts: { timeoutMs?: number; backupTimeoutMs?: number; fetchImpl?: FetchLike; backupUrl?: string } = {}
 ): Promise<LeadResult> {
   const doFetch: FetchLike = withDetailsGrantCapture(opts.fetchImpl ?? ((u, i) => fetch(u, i)))
-  const attempt = async (target: string, body: unknown, timeoutMs: number): Promise<LeadResult> => {
+  const attempt = async (target: string, body: unknown, timeoutMs: number): Promise<InternalLeadResult> => {
     const controller = new AbortController()
     let timedOut = false
     const timer = setTimeout(() => { timedOut = true; controller.abort() }, timeoutMs)
@@ -111,7 +118,7 @@ export async function postLead(
       try { data = await res.json() }
       catch {
         const text = responseCopy && typeof responseCopy.text === 'function' ? await responseCopy.text().catch(() => '') : ''
-        if (!res.ok) return fail('http', res.status, text.trim() ? { error: text.trim() } : null)
+        if (!res.ok) return fail('http', res.status, null, text)
         return fail('invalid_response', res.status)
       }
       if (!res.ok) return fail('http', res.status, data)
@@ -123,15 +130,15 @@ export async function postLead(
   }
 
   const first = await attempt(url, payload, opts.timeoutMs ?? LEAD_TIMEOUT_MS)
-  if (!opts.backupUrl || !needsBackup(first)) return first
+  if (!opts.backupUrl || !needsBackup(first)) return publicResult(first)
   const firstBody = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null
   let backupBody: unknown = payload
   if (typeof firstBody?.turnstile_token === 'string' && firstBody.turnstile_token) {
     const token = await freshTurnstileToken(opts.backupTimeoutMs ?? LEAD_BACKUP_TIMEOUT_MS)
-    if (!token) return first
+    if (!token) return publicResult(first)
     backupBody = { ...firstBody, turnstile_token: token }
   }
-  return attempt(opts.backupUrl, backupBody, opts.backupTimeoutMs ?? LEAD_BACKUP_TIMEOUT_MS)
+  return publicResult(await attempt(opts.backupUrl, backupBody, opts.backupTimeoutMs ?? LEAD_BACKUP_TIMEOUT_MS))
 }
 
 // Zdarzenie GA4 po UDANYM wyslaniu leada. Wysylamy WYLACZNIE zrodlo formularza -

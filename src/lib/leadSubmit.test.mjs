@@ -1,11 +1,11 @@
 // Uruchom: node --test src/lib/leadSubmit.test.mjs   (Node >= 22.6, natywne strip-types)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LEAD_BACKUP_TIMEOUT_MS, LEAD_TIMEOUT_MS, newSubmissionId, postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
+import { LEAD_BACKUP_TIMEOUT_MS, LEAD_ERROR_MESSAGE, LEAD_TIMEOUT_MS, newSubmissionId, postLead, trackLeadSuccess, buildOfferInquiryPayload } from './leadSubmit.ts'
 
-test('glowna proba ma 15 s, a zapas 8 s', () => {
+test('glowna proba ma 15 s, a zapas miesci sie w limicie ok. 30 s', () => {
   assert.equal(LEAD_TIMEOUT_MS, 15000)
-  assert.equal(LEAD_BACKUP_TIMEOUT_MS, 8000)
+  assert.equal(LEAD_BACKUP_TIMEOUT_MS, 7000)
 })
 
 const json = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -25,7 +25,21 @@ test('400 JSON -> http', async () => {
 })
 test('502 z HTML -> http, bez wyjatku', async () => {
   const r = await postLead('http://x', {}, { fetchImpl: async () => new Response('<html>Bad Gateway</html>', { status: 502 }) })
-  assert.equal(r.ok, false); assert.equal(r.reason, 'http'); assert.equal(r.status, 502)
+  assert.deepEqual(r, { ok: false, reason: 'http', status: 502, error: LEAD_ERROR_MESSAGE })
+})
+test('HTML/text error body is hidden from the client; raw Forbidden is used only for backup selection', async () => {
+  const html = '<html>Forbidden internal proxy detail</html>'
+  let calls = 0
+  const result = await postLead('https://primary.test/leads', {}, {
+    backupUrl: 'https://backup.test/leads',
+    fetchImpl: async () => ++calls === 1
+      ? new Response('Forbidden', { status: 403 })
+      : new Response(html, { status: 502 }),
+  })
+  assert.equal(calls, 2)
+  assert.deepEqual(result, { ok: false, reason: 'http', status: 502, error: LEAD_ERROR_MESSAGE })
+  assert.equal(JSON.stringify(result).includes('Forbidden'), false)
+  assert.equal(JSON.stringify(result).includes('internal proxy detail'), false)
 })
 test('200 z HTML -> invalid_response', async () => {
   const r = await postLead('http://x', {}, { fetchImpl: async () => new Response('<html></html>', { status: 200 }) })

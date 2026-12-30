@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { sendPhoneRequest, shouldCountPhoneRequest, utmObject } from './phoneBlockSubmit.ts'
+import { sendPhoneRequest, shouldCountPhoneRequest, utmObject, PHONE_CALLBACK_TIMEOUT_MS, PHONE_REQUEST_TIMEOUT_MS, PHONE_REFRESH_TOKEN_TIMEOUT_MS } from './phoneBlockSubmit.ts'
 import { sendFunnelStep, utmFromSearch, FUNNEL_URL } from './funnel.ts'
 import { interpretResponse, buildLeadRequest, EMPTY_FORM } from './valuation.ts'
 
@@ -166,6 +166,8 @@ test('strona: blok telefonu tylko za flaga, pod przedzialem (leadSlot przed noty
   assert.ok((block.match(/type="checkbox"/g) ?? []).length <= 1 && (!block.includes('type="checkbox"') || block.indexOf('type="checkbox"') > block.indexOf('{mc && (')), 'checkbox tylko w galezi mc')
   assert.ok(block.includes('{L.clickNotice}') && block.includes('{L.clauseBeforeLink}') && block.includes('{L.notAppraisal}'))
   assert.ok(block.includes('CALLBACK_ON') && block.includes('sendPhoneRequest'))
+  assert.ok(block.includes('Math.min(LEAD_TIMEOUT_MS, remainingTimeoutMs)'), 'fallback keeps the 15 s first-attempt cap')
+  assert.ok(block.includes('Math.floor(retryBudgetMs / 2)'), 'token refresh and backup request share the remaining deadline')
 })
 
 test('adapter: meta_capi z odpowiedzi callbacku i z leada awaryjnego trafia do wyniku (metaCapi); bez pola wynik bez zmian', async () => {
@@ -193,6 +195,28 @@ test('callback bez odpowiedzi wygasa i przechodzi do awaryjnego leada', async ()
   })
   assert.deepEqual(result, { ok: true, via: 'lead' })
   assert.equal(fallbackCalls, 1)
+})
+
+test('callback i odświeżenie tokenu mieszczą się w 30 s, pozostawiając 15 s na pierwszy zapis leada', async () => {
+  assert.equal(PHONE_CALLBACK_TIMEOUT_MS, 7000)
+  assert.equal(PHONE_REFRESH_TOKEN_TIMEOUT_MS, 7000)
+  assert.equal(PHONE_REQUEST_TIMEOUT_MS, 30000)
+  let refreshTimeout = 0
+  let fallbackBudget = 0
+  const result = await sendPhoneRequest(base, {
+    callbackEnabled: true,
+    callbackUrl: 'https://api.test/callback',
+    callbackTimeoutMs: 8,
+    totalTimeoutMs: 20,
+    fetchImpl: (_url, init) => new Promise((_, reject) => {
+      init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'TimeoutError')), { once: true })
+    }),
+    freshToken: async timeoutMs => { refreshTimeout = timeoutMs; return 'fresh-token' },
+    submitLeadFallback: async (_token, remainingTimeoutMs) => { fallbackBudget = remainingTimeoutMs; return { ok: true } },
+  })
+  assert.deepEqual(result, { ok: true, via: 'lead' })
+  assert.ok(refreshTimeout <= 12, `token refresh budget ${refreshTimeout}ms`)
+  assert.ok(fallbackBudget <= 12 && fallbackBudget >= 10, `fallback budget ${fallbackBudget}ms`)
 })
 
 test('konwersja: nie liczymy powtorki ani wypelnionej pulapki (honeypot)', () => {
