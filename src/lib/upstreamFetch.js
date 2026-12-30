@@ -1,12 +1,14 @@
 export const UPSTREAM_TIMEOUT_MS = 5000
 export const DEFAULT_BACKUP_API_URL = 'https://srv2313953.hstgr.cloud'
 
-const FALLBACK_STATUSES = new Set([429, 502, 503, 504])
-const UNAVAILABLE_STATUSES = new Set([429, 502, 503, 504])
+const FALLBACK_STATUSES = new Set([401, 403, 429])
+const UNAVAILABLE_STATUSES = new Set([401, 403, 429])
 const MAIN_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL
   ?? (typeof window === 'undefined' ? process.env.BACKUP_API_URL : undefined)
   ?? DEFAULT_BACKUP_API_URL
+
+const isFallbackStatus = status => FALLBACK_STATUSES.has(status) || (status >= 500 && status <= 599)
 
 function backupUrlFor(input, mainApiUrl, backupApiUrl) {
   try {
@@ -34,7 +36,7 @@ async function fetchOnce(input, init, fetchImpl, timeoutMs) {
   }, timeoutMs)
   try {
     const response = await fetchImpl(input, { ...init, signal: controller.signal })
-    if (FALLBACK_STATUSES.has(response.status)) {
+    if (isFallbackStatus(response.status)) {
       // These response bodies are irrelevant; don't let a stalled error body delay failover.
       void response.body?.cancel().catch(() => undefined)
       return { response, timedOut: false }
@@ -84,9 +86,9 @@ export async function fetchWithFailover(input, init = {}, options = {}) {
     if (init.signal?.aborted) throw init.signal.reason ?? new DOMException('Aborted', 'AbortError')
     primary = await fetchOnce(input, init, fetchImpl, timeoutMs)
   }
-  if (primary.response && !FALLBACK_STATUSES.has(primary.response.status)) return primary.response
+  if (primary.response && !isFallbackStatus(primary.response.status)) return primary.response
 
-  const shouldFallback = primary.timedOut || primary.error || (primary.response && FALLBACK_STATUSES.has(primary.response.status))
+  const shouldFallback = primary.timedOut || primary.error || (primary.response && isFallbackStatus(primary.response.status))
   if (!shouldFallback || !backupUrl) {
     if (primary.error) throw primary.error
     return primary.response
@@ -98,7 +100,7 @@ export async function fetchWithFailover(input, init = {}, options = {}) {
   return backup.response
 }
 
-export const isUnavailableStatus = status => UNAVAILABLE_STATUSES.has(status)
+export const isUnavailableStatus = status => UNAVAILABLE_STATUSES.has(status) || (status >= 500 && status <= 599)
 
 export function assertUpstreamAvailable(response) {
   if (isUnavailableStatus(response.status)) {

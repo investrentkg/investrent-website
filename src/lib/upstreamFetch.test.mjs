@@ -88,8 +88,8 @@ test('GET timeout also covers a response body that never finishes', async () => 
   assert.equal(calls.length, 2)
 })
 
-test('400, 401, 404 and 500 do not use backup', async () => {
-  for (const status of [400, 401, 404, 500]) {
+test('400, 404 and 410 do not use backup', async () => {
+  for (const status of [400, 404, 410]) {
     let calls = 0
     const result = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => { calls++; return response(status) } })
     assert.equal(result.status, status)
@@ -128,12 +128,35 @@ test('a URL input is supported', async () => {
   assert.deepEqual(calls, [url, `${BACKUP}/api/public/offers?page=2`])
 })
 
-test('429 and failed 5xx statuses remain unavailable after both hosts fail', async () => {
-  for (const status of [429, 502, 503, 504]) assert.equal(isUnavailableStatus(status), true)
-  for (const status of [200, 400, 404, 500]) assert.equal(isUnavailableStatus(status), false)
-  const failed = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => response(503) })
-  await assert.rejects(async () => assertUpstreamAvailable(failed), error => error.name === 'UpstreamUnavailableError')
+test('401, 403, 429 and 5xx remain unavailable after both hosts fail', async () => {
+  for (const status of [401, 403, 429, 500, 502, 503, 504, 520, 521, 522, 599]) assert.equal(isUnavailableStatus(status), true)
+  for (const status of [200, 400, 404, 410, 499]) assert.equal(isUnavailableStatus(status), false)
+  for (const status of [401, 403, 429, 500, 502, 503, 504, 520, 521, 522]) {
+    let calls = 0
+    const failed = await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: BACKUP, fetchImpl: async () => {
+      calls++
+      return calls === 1 ? response(503) : response(status)
+    } })
+    assert.throws(() => assertUpstreamAvailable(failed), error => error.name === 'UpstreamUnavailableError')
+    assert.equal(calls, 2)
+  }
+  for (const status of [404, 410]) assert.equal(assertUpstreamAvailable(response(status)).status, status)
   assert.equal(assertUpstreamAvailable(response(200)).status, 200)
+})
+
+test('offer detail hides related-offer failures while /oferty and 404 keep their page chrome', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const related = await readFile('src/components/RelatedOffers.tsx', 'utf8')
+  const offersPage = await readFile('src/app/(pl)/oferty/page.tsx', 'utf8')
+  const notFound = await readFile('src/app/(pl)/not-found.tsx', 'utf8')
+  const api = await readFile('src/lib/api.ts', 'utf8')
+  assert.match(related, /try \{[\s\S]*?collectAllPages\([\s\S]*?catch \{\s*return null\s*\}/)
+  assert.match(offersPage, /getPublicOffers\([\s\S]*?\.catch\(\(\) => null\)/)
+  assert.match(offersPage, /getOffice\(\)\.catch\(\(\) => null\)/)
+  assert.match(offersPage, /getPageContent\('oferty'\)\.catch\(\(\) => null\)/)
+  assert.match(notFound, /getPublicOffers\(\{ limit: 3 \}\)\.catch\(\(\) => null\)/)
+  assert.match(notFound, /getOffice\(\)\.catch\(\(\) => null\)/)
+  assert.match(api, /getPublicOffers\(\{ agent_id: m\.id, limit: 1 \}\)\.catch\(\(\) => null\)/)
 })
 
 test('POST is sent once even when the network fails', async () => {
