@@ -13,7 +13,8 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export function withDetailsGrantCapture(f: FetchLike, enabled: boolean = WYCENA_DETAILS_ON): FetchLike {
   if (!enabled) return f // flaga OFF: zadnego klonowania ani czytania odpowiedzi formularzy
   return async (input, init) => {
-    const requestUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    const target: unknown = input
+    const requestUrl = typeof target === 'string' ? target : target instanceof URL ? target.toString() : (target as Request).url
     const isLead = requestUrl.endsWith('/api/public/leads')
     if (isLead) lastGrantRoute = null
     const res = await f(input, init)
