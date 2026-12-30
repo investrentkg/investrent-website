@@ -141,7 +141,7 @@ export async function getTeamWithOfferCounts() {
   const team = await getTeam()
   if (!team?.data?.length) return team
   const data = await Promise.all(team.data.map(async (m) => {
-    const list = await getPublicOffers({ agent_id: m.id, limit: 1 })
+    const list = await getPublicOffers({ agent_id: m.id, limit: 1 }).catch(() => null)
     const total = list?.pagination?.total
     return typeof total === 'number' ? { ...m, offer_count: total } : m
   }))
