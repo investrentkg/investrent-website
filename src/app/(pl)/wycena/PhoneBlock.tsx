@@ -9,7 +9,7 @@ import {
   OFFICE_PHONE, TS_STUCK_MS, buildLeadRequest, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
   type EstimateOutcome, type FormValues,
 } from '@/lib/valuation'
-import { sendPhoneRequest, shouldCountPhoneRequest } from '@/lib/phoneBlockSubmit'
+import { leadAttemptBudget, sendPhoneRequest, shouldCountPhoneRequest } from '@/lib/phoneBlockSubmit'
 import { CALLBACK_ON, MARKET_CARD_ACTIVE, WYCENA_FUNNEL_EVENTS_V2, WYCENA_LAYOUT_V4_ACTIVE, WYCENA_META_TRACKING_ON } from '@/lib/wycenaFlags'
 import { CONSENT_TEXT, CONSENT_VERSION } from '@/lib/wycenaConsentText'
 import { CONTACT_WINDOWS, CONTACT_WINDOW_LABELS, type ContactWindow } from '@/lib/marketCard'
@@ -120,9 +120,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
         {
           callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL, freshToken,
           submitLeadFallback: async (fallbackToken, remainingTimeoutMs = 30000) => {
-            const timeoutMs = Math.min(LEAD_TIMEOUT_MS, remainingTimeoutMs)
-            const retryBudgetMs = Math.max(0, remainingTimeoutMs - timeoutMs)
-            const backupTimeoutMs = Math.min(LEAD_BACKUP_TIMEOUT_MS, fallbackToken ? Math.floor(retryBudgetMs / 2) : retryBudgetMs)
+            const { timeoutMs, backupTimeoutMs } = leadAttemptBudget(remainingTimeoutMs, !!fallbackToken, LEAD_TIMEOUT_MS, LEAD_BACKUP_TIMEOUT_MS)
             const res = await submitLead({ ...buildLeadRequest({ name: '', phone, values, outcome, utm, attribution, turnstileToken: fallbackToken, honeypot: hp, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION }), ...(metaTracking ? { meta_tracking: metaTracking } : {}) }, { timeoutMs, backupTimeoutMs })
             return res.ok ? { ok: true, metaCapi: res.metaCapi, repeat: res.repeat } : { ok: false, reason: res.reason }
           },

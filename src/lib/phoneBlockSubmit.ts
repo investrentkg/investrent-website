@@ -23,11 +23,18 @@ export type PhoneRequestInput = {
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
 export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
-export const PHONE_CALLBACK_TIMEOUT_MS = 7000
-export const PHONE_REQUEST_TIMEOUT_MS = 30000
+export const PHONE_CALLBACK_TIMEOUT_MS = 15000 // krocej grozi drugim zgloszeniem: callback trwajacy 8-15 s zapisuje sie w CRM, a strona wyslalaby jeszcze leada
+export const PHONE_REQUEST_TIMEOUT_MS = 40000
 export const PHONE_REFRESH_TOKEN_TIMEOUT_MS = 7000
 /** Konwersja liczy sie tylko dla zapisanego zgloszenia: nie dla powtorki tego samego numeru i nie dla wypelnionej pulapki (honeypot). */
 export const shouldCountPhoneRequest = (result: PhoneRequestResult, honeypotFilled = false): boolean => result.ok && !result.repeat && !honeypotFilled
+/** Podzial pozostalego czasu miedzy probe na glownym a zapas (zapas z nowym tokenem potrzebuje dwoch okien), zeby zapas zawsze dostal realna szanse. */
+export function leadAttemptBudget(remainingMs: number, needsToken: boolean, mainMaxMs: number, backupMaxMs: number): { timeoutMs: number; backupTimeoutMs: number } {
+  const reserveMs = needsToken ? 12000 : 6000
+  const timeoutMs = Math.min(mainMaxMs, Math.max(4000, remainingMs - reserveMs), remainingMs)
+  const left = Math.max(0, remainingMs - timeoutMs)
+  return { timeoutMs, backupTimeoutMs: Math.min(backupMaxMs, needsToken ? Math.floor(left / 2) : left) }
+}
 export type PhoneRequestDeps = {
   callbackEnabled: boolean
   callbackUrl: string
