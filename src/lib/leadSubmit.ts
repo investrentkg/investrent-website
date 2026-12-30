@@ -114,7 +114,7 @@ export async function postLead(
         signal: controller.signal,
       })
       let data: { ok?: unknown; error?: unknown; meta_capi?: unknown } | null = null
-      const responseCopy = typeof res.clone === 'function' ? res.clone() : null
+      const responseCopy = !res.ok && typeof res.clone === 'function' ? res.clone() : null
       try { data = await res.json() }
       catch {
         const text = responseCopy && typeof responseCopy.text === 'function' ? await responseCopy.text().catch(() => '') : ''
