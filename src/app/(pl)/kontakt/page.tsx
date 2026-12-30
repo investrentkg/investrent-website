@@ -8,6 +8,7 @@ import { getOffice } from '@/lib/api'
 import { getVerifiedRating } from '@/lib/schemaRating'
 import type { Metadata } from 'next'
 import { buildPageMeta } from '@/lib/buildPageMeta'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 // ZMIANA (04.10.2026): fetch opinii bez opcji = force-cache - strona mogla zamarznac do
 // kolejnego deployu, a swiezosc oceny (getVerifiedRating) liczy sie tylko w momencie
@@ -32,7 +33,7 @@ export default async function KontaktPage() {
   // te strone z wizytowka Google Business Profile.
   const [officeData, reviewsData] = await Promise.all([
     getOffice(),
-    fetch('https://api.investrent.com.pl/api/public/google-reviews')
+    fetchWithFailover('https://api.investrent.com.pl/api/public/google-reviews')
       .then(r => r.json()).catch(() => null),
   ])
   const office = officeData ?? FALLBACK_OFFICE

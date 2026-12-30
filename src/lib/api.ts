@@ -4,6 +4,7 @@ import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
 import { sortTeam } from '@/lib/teamOrder'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 
 // Zapytania z tej strony do CRM idą z serwera Next.js (SSR), nie z przeglądarki -
@@ -16,26 +17,9 @@ const INTERNAL_HEADERS: Record<string, string> = process.env.INTERNAL_SERVICE_AP
   ? { 'x-internal-service-key': process.env.INTERNAL_SERVICE_API_KEY, 'x-tenant-slug': 'investrent' }
   : {}
 
-// ═══════════════════════════════════════════════════════════════════
-// ODPORNOŚĆ NA BŁĘDY BACKENDU (08.10.2026, SEO: 30 z 63 adresów z sitemap.xml
-// dawało na przemian 200 i 404). PRZYCZYNA (potwierdzona w logach Railway):
-// backend odpowiadał na zapytania serwera Next.js kodem 429 (limit 100/min z
-// jednego IP, a cały ruch SSR idzie z jednego adresu Vercela), a ta warstwa
-// traktowała KAŻDY błąd jak „brak zasobu" -> notFound() -> prawdziwe HTTP 404
-// widziane przez Google (i potencjalnie zapisane w cache ISR).
-//
-// ZASADA: 404 oznacza WYŁĄCZNIE jednoznaczne „nie istnieje" od backendu
-// (HTTP 404/410). Każdy inny problem (429, 5xx, timeout, błąd sieci) to
-// „serwer danych chwilowo niedostępny" i NIE może skończyć się 404:
-//  - najpierw krótkie ponowienia (cold start Railway, chwilowe 5xx),
-//  - potem UpstreamUnavailableError -> Next.js nie zapisuje 404; przy
-//    odświeżaniu ISR dalej serwuje ostatnią poprawną wersję strony, a przy
-//    pierwszym renderze zwraca 5xx (Google ponowi próbę, zamiast uznać
-//    stronę za usuniętą).
-// UWAGA: ponowienia NIE pomogą przy wyczerpanym limicie 429 (okno 60 s) -
-// to wymaga zwolnienia zaufanych wywołań serwer-serwer z limitu po stronie
-// backendu (osobny PR w investrent-crm).
-// ═══════════════════════════════════════════════════════════════════
+// 404 i 410 nadal oznaczają wyłącznie brak/wycofanie zasobu. Błędy dostępności
+// są obsługiwane przez wspólny transport GET; POST-y formularzy idą osobną
+// funkcją postLead i nigdy nie są automatycznie powtarzane.
 export class UpstreamUnavailableError extends Error {
   constructor(message: string) {
     super(message)
@@ -43,41 +27,17 @@ export class UpstreamUnavailableError extends Error {
   }
 }
 
-const RETRY_STATUSES = new Set([429, 502, 503, 504])
-const MAX_ATTEMPTS = 3
-const ATTEMPT_TIMEOUT_MS = 8000
-const MAX_RETRY_WAIT_MS = 2000 // renderowanie SSR nie może czekać na reset całego okna limitu
-
-function retryWaitMs(attempt: number, retryAfter: string | null): number {
-  const fromHeader = retryAfter ? Number(retryAfter) * 1000 : NaN
-  const base = Number.isFinite(fromHeader) ? fromHeader : 300 * 2 ** (attempt - 1) // 300 ms, 600 ms
-  const jitter = Math.floor(Math.random() * 150)
-  return Math.min(base + jitter, MAX_RETRY_WAIT_MS)
-}
-
-function sleep(ms: number) {
-  return new Promise<void>(resolve => setTimeout(resolve, ms))
-}
-
-// Zwraca Response (także 4xx, w tym 404/410 - decyzja po stronie wywołującego).
-// Dla 429/502/503/504 i błędów sieci ponawia; po wyczerpaniu prób rzuca
-// UpstreamUnavailableError (nigdy nie „udaje" braku zasobu).
+// Jedyny serwerowy punkt pobierania danych z API. Retry/failover GET jest
+// wspólny dla helperów i bezpośrednich odczytów oferty oraz bloga.
 async function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Response> {
-  let lastReason = 'brak odpowiedzi'
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    let retryAfter: string | null = null
-    try {
-      const res = await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) })
-      if (!RETRY_STATUSES.has(res.status)) return res
-      lastReason = `HTTP ${res.status}`
-      retryAfter = res.headers.get('retry-after')
-    } catch (err) {
-      lastReason = err instanceof Error ? err.name : 'błąd sieci'
-    }
-    if (attempt < MAX_ATTEMPTS) await sleep(retryWaitMs(attempt, retryAfter))
+  try {
+    return await fetchWithFailover(url, init)
+  } catch (err) {
+    const reason = err instanceof Error ? err.name : 'błąd sieci'
+    const path = new URL(url).pathname
+    console.error(`[api] backend niedostępny (serwer główny i ewentualny zapasowy): ${path}`)
+    throw new UpstreamUnavailableError(`${reason}: ${path}`)
   }
-  console.error(`[api] backend niedostępny po ${MAX_ATTEMPTS} próbach (${lastReason}): ${url.replace(API, '')}`)
-  throw new UpstreamUnavailableError(`${lastReason}: ${url.replace(API, '')}`)
 }
 
 async function apiFetch<T>(path: string, options?: RequestInit, signal?: AbortSignal): Promise<T | null> {

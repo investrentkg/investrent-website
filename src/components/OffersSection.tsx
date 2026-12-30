@@ -7,6 +7,7 @@ import type { Offer, PaginatedOffers } from '@/types'
 import { areaLabel, offerCardTitle } from '@/lib/offerTitle'
 import { placeLabel, pricePerM2Label } from '@/lib/offerFormat'
 import { formatPricePl } from '@/lib/formatNumbers'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 
 const TABS = [
@@ -126,7 +127,7 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
   useEffect(() => {
     if (offers.length === 0) {
       setLoading(true)
-      fetch(`${API}/api/public/offers?limit=6&page=1`)
+      fetchWithFailover(`${API}/api/public/offers?limit=6&page=1`)
         .then(r => r.json())
         .then(d => { if (d.data?.length > 0) setOffers(d.data) })
         .catch(() => {})
@@ -209,7 +210,7 @@ export default function OffersSection({ initialOffers }: { initialOffers: Pagina
     setLoading(true); setCur(0); setAtEnd(false)
     if (scrollerRef.current) scrollerRef.current.scrollLeft = 0
     try {
-      const res = await fetch(`${API}/api/public/offers?tab=${newTab}&limit=9`)
+      const res = await fetchWithFailover(`${API}/api/public/offers?tab=${newTab}&limit=9`)
       const data = await res.json()
       if (data.data?.length > 0) {
         setOffers(data.data)

@@ -19,6 +19,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import MapEmbed from '@/components/ConsentEmbed'
 import { getTeamWithOfferCounts, getStats, getOffice, getPageContent } from '@/lib/api'
 import { getVerifiedRating } from '@/lib/schemaRating'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 import { MapPin, Phone, Mail, Shield, Heart, TrendingUp, Users, CheckCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 import { buildPageMeta } from '@/lib/buildPageMeta'
@@ -43,7 +44,7 @@ const VALUES = [
 export default async function ONasPage() {
   const [teamData, statsData, officeData, reviewsData, contentData] = await Promise.all([
     getTeamWithOfferCounts(), getStats(), getOffice(),
-    fetch('https://api.investrent.com.pl/api/public/google-reviews')
+    fetchWithFailover('https://api.investrent.com.pl/api/public/google-reviews')
       .then(r => r.json()).catch(() => null),
     // NOWE (Daniel 03.08): edytowalna tresc z CRM - bezpieczny fallback do
     // dotychczasowego, zaszytego tekstu ponizej, jesli nikt nic nie
