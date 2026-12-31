@@ -281,9 +281,39 @@ test('gbraid/wbraid: w URL tylko flaga gclid_present, bez wartosci', () => {
   assert.ok(!JSON.stringify(parseAttribution('?gbraid=SECRETBRAID')).includes('SECRETBRAID'))
 })
 
-test('pierwsze przypisanie kanału pozostaje w pamięci strony bez Web Storage', () => {
-  assert.equal(captureLeadChannel('', 'https://chatgpt.com/'), 'asystent-ai')
-  assert.equal(captureLeadChannel('', 'https://google.com/'), 'asystent-ai')
-  assert.equal(withAttribution({ source: 'contact_form' }).attribution.channel, 'asystent-ai')
-  assert.deepEqual(withAttribution({ source: 'contact_form', attribution: null }).attribution, { channel: 'asystent-ai' })
+test('pierwsze przypisanie kanału pozostaje w pamięci strony bez Web Storage (za zgodą Marketingowe)', () => {
+  registerMarketingConsentCheck(() => true)
+  try {
+    assert.equal(captureLeadChannel('', 'https://chatgpt.com/'), 'asystent-ai')
+    assert.equal(captureLeadChannel('', 'https://google.com/'), 'asystent-ai')
+    assert.equal(withAttribution({ source: 'contact_form' }).attribution.channel, 'asystent-ai')
+    assert.deepEqual(withAttribution({ source: 'contact_form', attribution: null }).attribution, { channel: 'asystent-ai' })
+  } finally { registerMarketingConsentCheck(null) }
+})
+
+test('bez zgody Marketingowe brak attribution i kanału (także gdy kanał jest już w pamięci strony)', () => {
+  // pamięć strony ma już kanał z poprzedniego testu; bez zgody nie może wyjść w żadnej formie
+  registerMarketingConsentCheck(() => false)
+  try {
+    assert.equal('attribution' in withAttribution({ source: 'contact_form' }), false)
+    assert.deepEqual(withAttribution({ source: 'contact_form' }), { source: 'contact_form' })
+    assert.deepEqual(withAttribution({ source: 'contact_form', attribution: null }), { source: 'contact_form', attribution: null })
+  } finally { registerMarketingConsentCheck(null) }
+  // brak zarejestrowanej bramki = odmowa
+  assert.deepEqual(withAttribution({ source: 'contact_form' }), { source: 'contact_form' })
+})
+
+test('własna domena nie ustawia kanału: referrer investrent.com.pl i utm_source z własnej domeny dają null', () => {
+  assert.equal(classifyLeadChannel('', 'https://www.investrent.com.pl/oferty'), null)
+  assert.equal(classifyLeadChannel('', 'https://investrent.com.pl/'), null)
+  assert.equal(classifyLeadChannel('?utm_source=www.investrent.com.pl', ''), null)
+  // obca domena z podobną końcówką to nie nasza domena
+  assert.equal(classifyLeadChannel('', 'https://investrent.com.pl.evil.example/'), 'inne')
+  assert.equal(classifyLeadChannel('', 'https://notinvestrent.com.pl/'), 'inne')
+})
+
+test('błędny referrer nie przerywa klasyfikacji (inne), a pusty daje bezposrednio', () => {
+  assert.equal(classifyLeadChannel('', 'to nie jest adres'), 'inne')
+  assert.equal(classifyLeadChannel('?utm_source=%E0%A4%A', ''), 'inne')
+  assert.equal(classifyLeadChannel('', ''), 'bezposrednio')
 })
