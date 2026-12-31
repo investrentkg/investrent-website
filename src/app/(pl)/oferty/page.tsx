@@ -24,7 +24,7 @@ import { normalizeTransactionType, offersHeading, offersAllLinksHeading } from '
 const DEFAULT_TITLE = 'Oferty nieruchomości Kołobrzeg'
 const DEFAULT_DESCRIPTION = 'Przeglądaj aktualne oferty mieszkań, domów i działek na sprzedaż i wynajem w Kołobrzegu i okolicach nadmorskich.'
 export async function generateMetadata({ searchParams }: { searchParams: { [k: string]: string } }): Promise<Metadata> {
-  const content = await getPageContent('oferty')
+  const content = await getPageContent('oferty').catch(() => null)
   // NOWE (24.09.2026, paczka SEO - "strony-smieci w indeksie"): widok ofert
   // pojedynczego agenta (?agent_id=...) to cienka, duplikujaca strona bez wartosci
   // wyszukiwawczej - noindex,follow (linki do ofert nadal sa sledzone).
@@ -57,8 +57,8 @@ export default async function OffersPage({ searchParams }: { searchParams: { [k:
   // Pozostale filtry z adresu (np. ?city= z wyszukiwarki na stronie glownej) - lista stosuje je od pierwszego renderu.
   const urlFilters = offersFilterFromUrl(searchParams)
   const [data, officeData] = await Promise.all([
-    getPublicOffers({ limit: 9, ...(property_type && { property_type }), ...(transaction_type && { transaction_type }), ...(agent_id && { agent_id }) } as any),
-    getOffice(),
+    getPublicOffers({ limit: 9, ...(property_type && { property_type }), ...(transaction_type && { transaction_type }), ...(agent_id && { agent_id }) } as any).catch(() => null),
+    getOffice().catch(() => null),
   ])
   const office = officeData ?? FALLBACK_OFFICE
   const title = offersHeading(transaction_type)

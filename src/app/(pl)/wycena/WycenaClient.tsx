@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Calculator, CheckCircle, MessageCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
+import { freshTurnstileToken } from '@/lib/leadSubmit'
 import { getAttribution } from '@/lib/attribution'
 import { trackContactEvent } from '@/lib/track'
 import Breadcrumb from '@/components/Breadcrumb'
@@ -45,10 +46,15 @@ import { WYCENA_V4_TEXTS as V4 } from './wycenaV4Texts'
 import { WYCENA_V2_TEXTS as V2 } from './wycenaV2Texts'
 import { WYCENA_RESULT_V4F_TEXTS as R4 } from './wycenaResultV4fTexts'
 import { CITY_LIST, KOLOBRZEG_DISTRICTS, OTHER_CITY, OTHER_DISTRICT } from '@/lib/localities'
+import { DEFAULT_BACKUP_API_URL } from '@/lib/upstreamFetch.js'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
 const ESTIMATE_URL = `${API}/api/public/valuation/estimate`
+// Serwer zapasowy: wspolne ustawienie NEXT_PUBLIC_BACKUP_API_URL (domyslnie ten sam adres co w upstreamFetch). Jedno ponowienie tylko przy awarii glownego, patrz requestEstimate.
+const BACKUP_API = process.env.NEXT_PUBLIC_BACKUP_API_URL ?? DEFAULT_BACKUP_API_URL
+const BACKUP_ESTIMATE_URL = `${BACKUP_API}/api/public/valuation/estimate`
+const ESTIMATE_BACKUP_TOKEN_WAIT_MS = 7000
 
 const card: React.CSSProperties = { background: 'white', borderRadius: 20, padding: 'clamp(20px, 4vw, 32px)', boxShadow: '0 8px 32px rgba(13,42,92,.08)', border: '1px solid #e2e8f0' }
 // v2: blok numeru bez zagnieżdżonej karty (jest już w karcie wyniku) - tylko linia oddzielająca, bez własnego tła/cienia/paddingu
@@ -273,7 +279,7 @@ export default function WycenaClient({ initialEnabled = true }: { initialEnabled
     setTsNotice(null)
     inFlight.current = true
     setPhase('loading')
-    const res = await requestEstimate(ESTIMATE_URL, buildPayload(sendValues, honeypot, tsToken, getAttribution()))
+    const res = await requestEstimate(ESTIMATE_URL, buildPayload(sendValues, honeypot, tsToken, getAttribution()), TURNSTILE_SITE_KEY ? { backupUrl: BACKUP_ESTIMATE_URL, freshToken: () => freshTurnstileToken(ESTIMATE_BACKUP_TOKEN_WAIT_MS) } : undefined)
     inFlight.current = false
     if (TURNSTILE_SITE_KEY) { setTsToken(null); setTsReset(n => n + 1) } // token jest jednorazowy
     if (res.kind === 'invalid') {

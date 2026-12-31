@@ -15,6 +15,8 @@ const stubs = {
   // Sucrase nie zna aliasu '@/': te same moduły podane wprost.
   '@/lib/offerTitle': await import('../lib/offerTitle.ts'),
   '@/lib/offerFormat': await import('../lib/offerFormat.ts'),
+  '@/lib/formatNumbers': await import('../lib/formatNumbers.ts'),
+  '@/lib/upstreamFetch.js': await import('../lib/upstreamFetch.js'),
   'next/link': { __esModule: true, default: (p) => React.createElement('a', { href: p.href }, p.children) },
 }
 const mod = { exports: {} }

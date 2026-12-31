@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Star, ExternalLink } from 'lucide-react'
 import ScrollReveal from '@/components/ScrollReveal'
 import { getVerifiedRating, type VerifiedRating } from '@/lib/schemaRating'
 import { truncateAtWord } from '@/lib/truncateAtWord'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
 const GOOGLE_URL = 'https://www.google.com/maps/place/Invest+Rent+Nieruchomo%C5%9Bci/@54.1770073,15.5744432,17z/#reviews'
@@ -77,7 +78,7 @@ export default function Reviews({ initial }: { initial?: InitialData | null }) {
 
   useEffect(() => {
     if (hasInitial) return // mamy juz prawdziwe dane z serwera - fetch niepotrzebny przy pierwszym renderze
-    fetch(`${API}/api/public/google-reviews`)
+    fetchWithFailover(`${API}/api/public/google-reviews`)
       .then(r => r.json())
       .then(d => {
         if (d.ok && d.reviews?.length >= 2) {
