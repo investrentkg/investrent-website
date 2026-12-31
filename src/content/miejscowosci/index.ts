@@ -94,7 +94,7 @@ export const LOCALITIES: LocalityContent[] = [
     school: 'w Ustroniu Morskim',
     // RCN, obręb Sianożęty od 2024-10-01: 3 transakcje -> brak mediany
     rcn: null,
-    status: 'draft',
+    status: 'approved',
     summary:
       'Sianożęty leżą w gminie Ustronie Morskie, tuż obok Ustronia Morskiego, z którym łączy je zabudowa, choć formalnie to osobna, mniejsza miejscowość. Przeważają apartamenty, hotele i pensjonaty; latem jest tu turystycznie, poza sezonem cicho.',
     sections: [
@@ -145,7 +145,7 @@ export const LOCALITIES: LocalityContent[] = [
     school: 'w miejscowości',
     // RCN, obręb Dźwirzyno od 2024-10-01: 7 transakcji -> brak mediany (próba < 10)
     rcn: null,
-    status: 'draft',
+    status: 'approved',
     summary:
       'Dźwirzyno to miejscowość w gminie Kołobrzeg, położona między morzem a jeziorem Resko Przymorskie. W sezonie przybywa tu wyraźnie osób, poza nim jest cicho; dominują apartamenty, hotele i pensjonaty.',
     sections: [
