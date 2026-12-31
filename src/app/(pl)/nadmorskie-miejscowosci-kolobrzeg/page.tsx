@@ -12,7 +12,7 @@ import SocialSidebar from '@/components/SocialSidebar'
 import Breadcrumb from '@/components/Breadcrumb'
 import { getOffice } from '@/lib/api'
 import { loadAllOffers } from '@/lib/allOffers'
-import { HUB, LOCALITIES, BEACH_RANGE, isLocalityVisible } from '@/content/miejscowosci'
+import { HUB, LOCALITIES, isLocalityVisible } from '@/content/miejscowosci'
 import { summarizeCity, formatOffersCount, formatPriceCell, formatRcnCell } from '@/lib/localityOffers'
 import type { Metadata } from 'next'
 import { buildPageMeta } from '@/lib/buildPageMeta'
@@ -68,7 +68,6 @@ export default async function HubPage() {
                   {rows.some(({ l }) => l.residents) && (<tr><th style={{ ...td, fontWeight: 600 }} scope="row">Mieszkańcy (spis 2021)</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.residents ?? '—'}</td>)}</tr>)}
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Autobus</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.bus}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Szkoła podstawowa</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{l.school ?? '—'}</td>)}</tr>
-                  <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Odległość od plaży</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{BEACH_RANGE}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Aktualne oferty w naszym katalogu</th>{rows.map(({ l, s }) => <td key={l.slug} style={td}>{complete ? formatOffersCount(s.count) : 'zapytaj w biurze'}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Ceny ofertowe z naszej bazy</th>{rows.map(({ l, s }) => <td key={l.slug} style={td}>{complete ? formatPriceCell(s) : '—'}</td>)}</tr>
                   <tr><th style={{ ...td, fontWeight: 600 }} scope="row">Ceny transakcyjne (RCN, dane do 01.2026)</th>{rows.map(({ l }) => <td key={l.slug} style={td}>{formatRcnCell(l.rcn)}</td>)}</tr>
