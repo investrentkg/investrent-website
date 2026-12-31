@@ -1,6 +1,7 @@
 // Uruchom: node --test src/lib/attribution.test.mjs   (Node >= 22.6, natywne strip-types)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
 import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
@@ -352,4 +353,21 @@ test('utmForLead: utm z adresu do leada tylko za zgodą Marketingowe (cofnięta,
     assert.equal(utmForLead(q, read), 'utm_source=meta utm_campaign=wycena')
     assert.equal(utmForLead('', read), '')
   } finally { registerMarketingConsentCheck(null) }
+})
+
+// Test źródła: utm w formularzach kalkulatora wyceny pochodzi wyłącznie z utmForLead (zgoda Marketingowe); nikt nie wraca do surowego readUtm.
+test('wycena: utm do leada tylko przez utmForLead, bez bezpośredniego readUtm(window.location.search)', () => {
+  const dir = new URL('../app/(pl)/wycena/', import.meta.url)
+  const walk = (u) => readdirSync(u, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(new URL(e.name + '/', u)) : /\.(ts|tsx)$/.test(e.name) ? [new URL(e.name, u)] : [])
+  const files = walk(dir)
+  assert.ok(files.length > 0)
+  for (const f of files) {
+    assert.doesNotMatch(readFileSync(f, 'utf8'), /readUtm\(\s*window\.location\.search\s*\)/, f.pathname)
+  }
+  for (const name of ['WycenaClient.tsx', 'PhoneBlock.tsx', 'AnalizaForm.tsx']) {
+    const src = readFileSync(new URL(name, dir), 'utf8')
+    assert.match(src, /import \{[^}]*\butmForLead\b[^}]*\} from '@\/lib\/attribution'/, name)
+    assert.match(src, /utm(: |\s*=\s*)utmForLead\(window\.location\.search, readUtm\)/, name)
+  }
 })
