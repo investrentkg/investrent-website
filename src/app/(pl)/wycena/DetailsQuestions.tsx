@@ -1,10 +1,9 @@
 "use client"
 import { useState } from 'react'
-import { WYCENA_DETAILS_ON, detailsPayload, sendDetails, takeDetailsGrant, visibleQuestions, type DetailsAnswers, type DetailsKey } from '@/lib/wycenaDetails'
+import { WYCENA_DETAILS_ON, detailsPayload, sendDetails, takeDetailsApiBaseUrl, takeDetailsGrant, visibleQuestions, type DetailsAnswers, type DetailsKey } from '@/lib/wycenaDetails'
 import { DETAILS_TEXTS as D } from './detailsTexts'
 
 // Pytania pod potwierdzeniem "otrzymalismy Twoj numer" (renderowane dopiero po potwierdzonym zapisie). Teksty 1:1 z makiety v2.
-const URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'}/api/public/valuation/details`
 
 const label: React.CSSProperties = { display: 'block', fontWeight: 600, fontSize: 14, color: '#0d2a5c', margin: '14px 0 6px' }
 const chip = (on: boolean): React.CSSProperties => ({
@@ -14,9 +13,10 @@ const chip = (on: boolean): React.CSSProperties => ({
 
 export default function DetailsQuestions({ phone, pricesShown }: { phone: string; pricesShown: boolean }) {
   const [grant] = useState(() => (WYCENA_DETAILS_ON ? takeDetailsGrant() : null))
+  const [apiBaseUrl] = useState(() => (WYCENA_DETAILS_ON ? takeDetailsApiBaseUrl() : null))
   const [answers, setAnswers] = useState<DetailsAnswers>({})
   const [step, setStep] = useState<'ask' | 'sent' | 'skipped'>('ask')
-  if (!grant || step === 'skipped') return null
+  if (!grant || !apiBaseUrl || step === 'skipped') return null
   if (step === 'sent') return <p role="status" style={{ margin: '12px 0 0', color: '#374151', fontSize: 15 }}>{D.thanks}</p>
 
   const note = pricesShown ? (answers.property_type === 'dom' ? D.notHouses : answers.property_type === 'dzialka' ? D.notPlots : null) : null
@@ -25,7 +25,7 @@ export default function DetailsQuestions({ phone, pricesShown }: { phone: string
     const payload = detailsPayload(answers)
     if (!payload || !grant) return
     setStep('sent')
-    void sendDetails(URL, { grant, phone: phone.trim(), answers: payload })
+    void sendDetails(`${apiBaseUrl}/api/public/valuation/details`, { grant, phone: phone.trim(), answers: payload })
   }
 
   function group(key: DetailsKey) {

@@ -11,9 +11,14 @@ export default async function RelatedOffers({ offer }: { offer: { id: string; sl
   // Wybór po cenie i rotacja wymagają całej listy danego typu, więc pobieramy wszystkie strony po 100 (maksimum API).
   // Do 100 ofert danego typu to jedno zapytanie, wspólne w pamięci podręcznej (60 s) dla wszystkich ofert tego typu.
   const { property_type, transaction_type } = offer
-  const candidates = property_type && transaction_type
-    ? await collectAllPages(page => getPublicOffers({ property_type, transaction_type, limit: 100, page }))
-    : []
+  let candidates: import('@/types').Offer[] = []
+  if (property_type && transaction_type) {
+    try {
+      candidates = await collectAllPages(page => getPublicOffers({ property_type, transaction_type, limit: 100, page }))
+    } catch {
+      return null
+    }
+  }
   const related = pickRelated(offer, candidates, RELATED_OFFERS_LIMIT)
   return (
     <section className="container" style={{ margin: '8px auto 40px', maxWidth: 1100 }} aria-labelledby="podobne-heading">

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Calculator, Phone, CheckCircle2 } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import PrivacyNote from '@/components/PrivacyNote'
+import { fetchWithFailover } from '@/lib/upstreamFetch.js'
 
 // NAPRAWA (audyt webmasterski, Daniel 30.07.2026): ten mini-kalkulator mial
 // wczesniej sztywne oprocentowanie 7.5% i wlasny, inny tag zrodla leada
@@ -30,7 +31,7 @@ export default function MortgageMiniCalculator({ price, refNumber, offerId }: { 
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'}/api/public/nbp-rate`)
+    fetchWithFailover(`${process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'}/api/public/nbp-rate`)
       .then(r => r.json())
       .then(data => {
         if (data?.rate && typeof data.rate === 'number') {

@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
-  const [post, officeData] = await Promise.all([getPublicBlogPost(params.slug), getOffice()])
+  const [post, officeData] = await Promise.all([getPublicBlogPost(params.slug), getOffice().catch(() => null)])
   if (!post) notFound()
   const office = officeData ?? FALLBACK_OFFICE
 

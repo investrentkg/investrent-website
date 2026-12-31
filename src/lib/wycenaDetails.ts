@@ -3,8 +3,9 @@
 // Bez zdarzen GA4/Pixel i bez drugiego leada.
 export const WYCENA_DETAILS_ON: boolean = process.env.NEXT_PUBLIC_WYCENA_DETAILS === 'on'
 
-let lastGrant: string | null = null
-export const takeDetailsGrant = (): string | null => lastGrant
+let lastGrantRoute: { grant: string; apiBaseUrl: string } | null = null
+export const takeDetailsGrant = (): string | null => lastGrantRoute?.grant ?? null
+export const takeDetailsApiBaseUrl = (): string | null => lastGrantRoute?.apiBaseUrl ?? null
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -12,13 +13,17 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export function withDetailsGrantCapture(f: FetchLike, enabled: boolean = WYCENA_DETAILS_ON): FetchLike {
   if (!enabled) return f // flaga OFF: zadnego klonowania ani czytania odpowiedzi formularzy
   return async (input, init) => {
-    const isLead = input.endsWith('/api/public/leads')
-    if (isLead) lastGrant = null
+    const target: unknown = input
+    const requestUrl = typeof target === 'string' ? target : target instanceof URL ? target.toString() : (target as Request).url
+    const isLead = requestUrl.endsWith('/api/public/leads')
+    if (isLead) lastGrantRoute = null
     const res = await f(input, init)
     if (isLead && res.ok) {
       try {
         const data = await res.clone().json()
-        if (typeof data?.details_grant === 'string') lastGrant = data.details_grant
+        if (typeof data?.details_grant === 'string') {
+          lastGrantRoute = { grant: data.details_grant, apiBaseUrl: new URL(requestUrl).origin }
+        }
       } catch { /* brak uprawnienia = bez pytan */ }
     }
     return res

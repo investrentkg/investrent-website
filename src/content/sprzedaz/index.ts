@@ -15,6 +15,7 @@ export type SaleListingContent = {
   sections: SaleSection[]
   faq: { q: string; a: string }[]
   breadcrumb: string
+  cta?: string
 }
 
 export const MIESZKANIA: SaleListingContent = {
@@ -65,42 +66,44 @@ export const DOMY: SaleListingContent = {
   propertyType: 'dom',
   path: '/domy-na-sprzedaz-kolobrzeg',
   title: 'Domy na sprzedaż Kołobrzeg – oferty',
-  description: 'Domy na sprzedaż w Kołobrzegu i okolicach nad Bałtykiem: aktualne oferty biura InvestRent, wskazówki przed zakupem i pomoc w wyborze.',
-  h1: 'Domy na sprzedaż w Kołobrzegu',
+  description: 'Domy nad morzem na sprzedaż w Kołobrzegu i okolicy. Aktualne oferty Invest Rent, lista kontrolna przed zakupem i pomoc w wyborze.',
+  h1: 'Domy na sprzedaż w Kołobrzegu i nad morzem',
   breadcrumb: 'Domy na sprzedaż',
-  lead: 'Aktualne oferty domów w Kołobrzegu i okolicznych miejscowościach nad morzem. Pomagamy wybrać dom pod Twoje potrzeby: do stałego zamieszkania, na wypoczynek lub jako inwestycję.',
+  lead: 'Domy nad morzem na sprzedaż w Kołobrzegu i pobliskich miejscowościach. Dobierzemy oferty pod Twoje potrzeby i zorganizujemy prezentację nieruchomości.',
   sections: [
     {
-      heading: 'Domy w Kołobrzegu i okolicy',
+      heading: 'Domy nad morzem w Kołobrzegu i okolicy',
       paragraphs: [
-        'W samym Kołobrzegu domów jest mniej niż mieszkań, dlatego warto brać pod uwagę także pobliskie miejscowości nad morzem. Bliskość plaży, charakter zabudowy i dojazd do miasta różnią się w zależności od miejsca, a to przekłada się na dopasowanie do stylu życia: od cichych osiedli po okolice z rozwiniętą infrastrukturą turystyczną.',
-        'Wartość domu zależy od działki, powierzchni użytkowej, stanu technicznego i położenia, więc nie podajemy jednej „typowej” ceny. Aktualne ceny ofertowe widzisz przy ogłoszeniach, a ogólne zestawienie cen ofertowych i transakcyjnych znajdziesz w naszym wpisie o cenach nieruchomości w Kołobrzegu.',
+        'W samym Kołobrzegu domów jest mniej niż mieszkań, dlatego warto spojrzeć też na okoliczne miejscowości nad morzem, takie jak Grzybowo, Dźwirzyno, Ustronie Morskie czy Sianożęty. Miejscowość widać przy każdej ofercie, a aktualne ceny ofertowe przy ogłoszeniach.',
       ],
     },
     {
-      heading: 'Na co zwrócić uwagę przy zakupie domu',
-      paragraphs: ['Dom to większa decyzja niż mieszkanie, dlatego sprawdź:'],
+      heading: 'Co sprawdzić przed zakupem domu',
+      paragraphs: [],
       bullets: [
-        'stan prawny działki i budynku oraz przeznaczenie terenu w planie miejscowym,',
-        'media: przyłącza, źródło ogrzewania, koszty eksploatacji,',
-        'stan techniczny konstrukcji, dachu i instalacji,',
-        'dostęp do drogi i sąsiedztwo (hałas, ruch turystyczny w sezonie),',
-        'możliwości dalszej adaptacji lub rozbudowy.',
+        '**Zagrożenie powodziowe.** Urzędowe mapy w Hydroportalu Wód Polskich pokazują zagrożenie od strony morza i rzek.',
+        '**Pas nadbrzeżny.** Przy brzegu morza obowiązują pasy techniczny i ochronny. Sprawdź w urzędzie morskim, czy działka leży w którymś z nich.',
+        '**Strefy uzdrowiskowe.** Kołobrzeg jest uzdrowiskiem ze strefami ochrony A, B i C. Co wolno w każdej z nich, określa statut uzdrowiska w BIP miasta.',
+        '**Przeznaczenie terenu.** Sprawdź plan miejscowy, a gdy go nie ma, warunki zabudowy. Dotyczy to także domu, który ma służyć turystom.',
+        '**Media i stan techniczny.** Przyłącza, ogrzewanie, dach, instalacje i koszty utrzymania.',
+        '**Stan prawny.** Księga wieczysta działki i budynku: właściciel, obciążenia, służebności.',
       ],
     },
     {
-      heading: 'Jak możemy pomóc',
+      heading: 'Co dla Ciebie robimy',
       paragraphs: [
-        'Znamy lokalny rynek, przedstawiamy dopasowane oferty, umawiamy oglądanie i towarzyszymy w negocjacjach. Dla kupującego nasza pomoc jest bezpłatna. Jeśli dom ma stan prawny lub techniczny wymagający szczególnej uwagi, przeczytaj o nietypowych sprawach na stronie o trudnych nieruchomościach. Więcej o samym mieście znajdziesz na stronie o nieruchomościach w Kołobrzegu.',
+        'Dobieramy oferty do Twoich potrzeb, organizujemy prezentacje nieruchomości, pomagamy przy dokumentach i negocjacjach. Dla kupującego nasza pomoc jest bezpłatna. Dom z nietypowym stanem prawnym lub technicznym? Zajrzyj na stronę o trudnych nieruchomościach.',
       ],
     },
   ],
   faq: [
-    { q: 'Czy w ofertach są tylko domy z Kołobrzegu?', a: 'Pokazujemy domy z Kołobrzegu i okolicznych miejscowości nadmorskich. Miejscowość widać przy każdej ofercie.' },
-    { q: 'Czy dom z działką jest w jednej ofercie?', a: 'Zwykle tak, a opis oferty podaje powierzchnię działki i budynku. Szczegóły potwierdzamy przed oglądaniem.' },
+    { q: 'Czy w ofertach są tylko domy z Kołobrzegu?', a: 'Nie. Pokazujemy też domy z okolicznych miejscowości nadmorskich. Miejscowość widać przy każdej ofercie.' },
+    { q: 'Czy dom nad morzem można wynajmować turystom?', a: 'Zależy to od przeznaczenia terenu i formy najmu. Obiekt, w którym świadczy się usługi noclegowe, zgłasza się do ewidencji prowadzonej przez gminę. Kwestie podatkowe najlepiej omówić z doradcą podatkowym przed zakupem.' },
+    { q: 'Czy dom z działką jest w jednej ofercie?', a: 'Zwykle tak. Opis podaje powierzchnię działki i budynku, a szczegóły potwierdzamy przed prezentacją.' },
     { q: 'Czy sprawdzacie stan prawny przed transakcją?', a: 'Zwracamy uwagę na dokumenty i księgę wieczystą oraz wskazujemy, co warto zweryfikować. W sprawach prawnych zalecamy konsultację z notariuszem lub prawnikiem.' },
     { q: 'Jak szybko dostanę odpowiedź po zgłoszeniu?', a: 'Odpowiadamy najpóźniej w ciągu 24 godzin od zgłoszenia.' },
   ],
+  cta: 'Napisz lub zadzwoń i powiedz, jakiego domu szukasz, a my wskażemy pasujące oferty.',
 }
 
 export const DZIALKI: SaleListingContent = {

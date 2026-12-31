@@ -39,7 +39,7 @@ function formatDate(iso: string) {
 }
 
 export default async function BlogPage() {
-  const [posts, officeData] = await Promise.all([getPublicBlogPosts(), getOffice()])
+  const [posts, officeData] = await Promise.all([getPublicBlogPosts().catch(() => null), getOffice().catch(() => null)])
   const office = officeData ?? FALLBACK_OFFICE
 
   return (
