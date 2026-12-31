@@ -227,12 +227,19 @@ export function getAttribution(storage?: StorageLike | null): Attribution | null
 // Dokleja `attribution` do payloadu tylko gdy istnieje i jest niepuste; nie nadpisuje juz ustawionego.
 export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution()): T | (T & { attribution: Attribution }) {
   // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" (sprawdzana w chwili wysylki), tak jak UTM; /rodo i /de/datenschutz mowia to samo.
-  let channel: LeadChannel | null = consentOk() ? getLeadChannel() : null
-  if (!channel && consentOk() && typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const consent = consentOk()
+  let channel: LeadChannel | null = consent ? getLeadChannel() : null
+  if (!channel && consent && typeof window !== 'undefined' && typeof document !== 'undefined') {
     channel = captureLeadChannel(window.location.search, document.referrer)
   }
   if ('attribution' in payload) {
     const existing = (payload as { attribution?: Attribution }).attribution
+    if (!consent) {
+      // Bez zgody "Marketingowe" kanal nie wychodzi nawet wtedy, gdy payload ma go juz ustawionego; reszta pol bez zmian.
+      if (!existing || typeof existing !== 'object' || !('channel' in existing)) return payload
+      const { channel: _dropped, ...rest } = existing
+      return { ...payload, attribution: Object.keys(rest).length ? rest : null }
+    }
     if (!channel || existing?.channel === channel) return payload
     return { ...payload, attribution: { ...(existing ?? {}), channel } }
   }

@@ -317,3 +317,26 @@ test('błędny referrer nie przerywa klasyfikacji (inne), a pusty daje bezposred
   assert.equal(classifyLeadChannel('?utm_source=%E0%A4%A', ''), 'inne')
   assert.equal(classifyLeadChannel('', ''), 'bezposrednio')
 })
+
+test('payload z już ustawionym kanałem: bez zgody Marketingowe kanał jest usuwany, reszta pól bez zmian; za zgodą zostaje', () => {
+  const withChannel = () => ({ source: 'contact_form', attribution: { utm_source: 'facebook', channel: 'facebook' } })
+  const onlyChannel = () => ({ source: 'contact_form', attribution: { channel: 'google' } })
+  // zgoda cofnięta
+  registerMarketingConsentCheck(() => false)
+  try {
+    assert.deepEqual(withAttribution(withChannel()), { source: 'contact_form', attribution: { utm_source: 'facebook' } })
+    assert.deepEqual(withAttribution(onlyChannel()), { source: 'contact_form', attribution: null })
+    // payload bez kanału lub bez attribution zostaje bez zmian
+    assert.deepEqual(withAttribution({ source: 'x', attribution: { utm_source: 'a' } }), { source: 'x', attribution: { utm_source: 'a' } })
+    assert.deepEqual(withAttribution({ source: 'x', attribution: null }), { source: 'x', attribution: null })
+  } finally { registerMarketingConsentCheck(null) }
+  // brak zarejestrowanej bramki = odmowa
+  assert.deepEqual(withAttribution(withChannel()), { source: 'contact_form', attribution: { utm_source: 'facebook' } })
+  // zgoda udzielona: kanał z payloadu zostaje
+  registerMarketingConsentCheck(() => true)
+  try {
+    const out = withAttribution(withChannel())
+    assert.equal(out.attribution.utm_source, 'facebook')
+    assert.ok(out.attribution.channel)
+  } finally { registerMarketingConsentCheck(null) }
+})
