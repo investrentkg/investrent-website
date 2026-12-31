@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
-  normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck,
+  normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
 } from './attribution.ts'
 import { attributionAllowed, adsAllowed, makeConsent } from './consent.ts'
 import { postLead } from './leadSubmit.ts'
@@ -338,5 +338,18 @@ test('payload z już ustawionym kanałem: bez zgody Marketingowe kanał jest usu
     const out = withAttribution(withChannel())
     assert.equal(out.attribution.utm_source, 'facebook')
     assert.ok(out.attribution.channel)
+  } finally { registerMarketingConsentCheck(null) }
+})
+
+test('utmForLead: utm z adresu do leada tylko za zgodą Marketingowe (cofnięta, brak bramki, udzielona)', () => {
+  const read = (s) => (s.includes('utm_source') ? 'utm_source=meta utm_campaign=wycena' : '')
+  const q = '?utm_source=meta&utm_campaign=wycena'
+  registerMarketingConsentCheck(() => false)
+  try { assert.equal(utmForLead(q, read), '') } finally { registerMarketingConsentCheck(null) }
+  assert.equal(utmForLead(q, read), '')
+  registerMarketingConsentCheck(() => true)
+  try {
+    assert.equal(utmForLead(q, read), 'utm_source=meta utm_campaign=wycena')
+    assert.equal(utmForLead('', read), '')
   } finally { registerMarketingConsentCheck(null) }
 })

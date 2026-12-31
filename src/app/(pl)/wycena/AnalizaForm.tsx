@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
-import { getAttribution } from '@/lib/attribution'
+import { getAttribution, utmForLead } from '@/lib/attribution'
 import { leadSendFailCode, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import {
   OFFICE_PHONE, TS_STUCK_MS, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
@@ -106,7 +106,7 @@ export default function AnalizaForm({ outcome, values, onDone, funnelVariant }: 
         variant: WYCENA_FUNNEL_EVENTS_V2 ? funnelVariant : undefined,
       })
       const r = await submitLead({
-        ...buildAnalizaRequest({ name, phone, values, outcome, utm: readUtm(window.location.search), attribution, turnstileToken: tsToken, honeypot: hp, marketing: MARKETING && marketing }),
+        ...buildAnalizaRequest({ name, phone, values, outcome, utm: utmForLead(window.location.search, readUtm), attribution, turnstileToken: tsToken, honeypot: hp, marketing: MARKETING && marketing }),
         ...(metaTracking ? { meta_tracking: metaTracking } : {}),
       })
       if (r.ok) {

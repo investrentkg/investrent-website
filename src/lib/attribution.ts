@@ -177,6 +177,11 @@ function consentOk(): boolean {
   try { return !!marketingConsentCheck && marketingConsentCheck() === true } catch { return false }
 }
 
+/** Jeden wspolny warunek: parametry utm_* z adresu trafiaja do leada (notatki) tylko za zgoda "Marketingowe", sprawdzana w chwili wysylki. */
+export function utmForLead(search: string, read: (search: string) => string): string {
+  return consentOk() ? read(search) : ''
+}
+
 function getSessionStorage(): StorageLike | null {
   try {
     return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : null
