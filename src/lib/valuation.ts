@@ -209,22 +209,42 @@ export function interpretResponse(status: number, body: unknown): EstimateOutcom
 export const ESTIMATE_RETRY_DELAY_MS = 2000
 
 /** Jedno ponowienie po ~2 s, gdy API chwilowo niedostepne (503 inne niz 'disabled': restart/deploy). Inne bledy bez ponowien. */
+/** Wynik jednej proby + informacja, czy awaria kwalifikuje sie do proby na serwerze zapasowym (siec, czas, 502-504, 403 "Forbidden"; nigdy 200, 4xx z trescia ani 429). */
+type EstimateAttempt = { outcome: EstimateOutcome; failover: boolean }
+
+export const ESTIMATE_BACKUP_TIMEOUT_MS = 20000
+
 export async function requestEstimate(
   url: string,
   payload: EstimatePayload,
-  opts: { timeoutMs?: number; fetchImpl?: FetchLike; retryDelayMs?: number } = {}
+  opts: {
+    timeoutMs?: number; fetchImpl?: FetchLike; retryDelayMs?: number
+    /** Adres zapasu (ten sam kontrakt co `url`). Bez niego zachowanie jak dotad. */
+    backupUrl?: string
+    /** Swiezy (jednorazowy) token Turnstile dla proby na zapasie; null = brak tokenu = nie probujemy zapasu. */
+    freshToken?: () => Promise<string | null>
+    backupTimeoutMs?: number
+  } = {}
 ): Promise<EstimateOutcome> {
-  const first = await requestEstimateOnce(url, payload, opts)
-  if (first.kind !== 'error' || first.reason !== 'unavailable') return first
+  const first = await requestEstimateAttempt(url, payload, opts)
+  if (first.failover && opts.backupUrl && opts.freshToken) {
+    let token: string | null = null
+    try { token = await opts.freshToken() } catch { token = null }
+    if (token) {
+      // jedno ponowienie na zapasie; wynik zapasu jest ostateczny (bez dalszych prob)
+      return (await requestEstimateAttempt(opts.backupUrl, { ...payload, turnstile_token: token }, { fetchImpl: opts.fetchImpl, timeoutMs: opts.backupTimeoutMs ?? ESTIMATE_BACKUP_TIMEOUT_MS })).outcome
+    }
+  }
+  if (first.outcome.kind !== 'error' || first.outcome.reason !== 'unavailable') return first.outcome
   await new Promise(r => setTimeout(r, opts.retryDelayMs ?? ESTIMATE_RETRY_DELAY_MS))
-  return requestEstimateOnce(url, payload, opts)
+  return (await requestEstimateAttempt(url, payload, opts)).outcome
 }
 
-async function requestEstimateOnce(
+async function requestEstimateAttempt(
   url: string,
   payload: EstimatePayload,
   opts: { timeoutMs?: number; fetchImpl?: FetchLike } = {}
-): Promise<EstimateOutcome> {
+): Promise<EstimateAttempt> {
   const doFetch: FetchLike = opts.fetchImpl ?? ((u, i) => fetch(u, i))
   const controller = new AbortController()
   let timedOut = false
@@ -236,15 +256,24 @@ async function requestEstimateOnce(
       body: JSON.stringify(payload),
       signal: controller.signal,
     })
+    const failover = res.status === 502 || res.status === 503 || res.status === 504
+    let raw = ''
+    try { raw = await res.text() } catch { /* pusta odpowiedz */ }
     let data: unknown = null
-    try { data = await res.json() } catch {
+    let parsed = false
+    try { data = JSON.parse(raw); parsed = true } catch { /* nie JSON */ }
+    if (!parsed) {
+      // 403 "Forbidden" (golowy tekst z warstwy przed serwerem, awaria 30.12) kwalifikuje sie do zapasu
+      if (res.status === 403 && raw.trim().toLowerCase() === 'forbidden') return { outcome: { kind: 'error', reason: 'http' }, failover: true }
       // 502/504 z HTML-em albo pusta odpowiedz
-      if (res.status === 503 || res.status === 429) return interpretResponse(res.status, null) // 503 bez JSON = 'unavailable' (nie 'disabled')
-      return { kind: 'error', reason: res.ok ? 'invalid_response' : 'http' }
+      if (res.status === 503 || res.status === 429) return { outcome: interpretResponse(res.status, null), failover } // 503 bez JSON = 'unavailable' (nie 'disabled')
+      return { outcome: { kind: 'error', reason: res.ok ? 'invalid_response' : 'http' }, failover }
     }
-    return interpretResponse(res.status, data)
+    const outcome = interpretResponse(res.status, data)
+    // 503 z jawnym error='disabled' to decyzja serwera, nie awaria: bez zapasu
+    return { outcome, failover: failover && outcome.kind !== 'disabled' }
   } catch {
-    return { kind: 'error', reason: timedOut ? 'timeout' : 'network' }
+    return { outcome: { kind: 'error', reason: timedOut ? 'timeout' : 'network' }, failover: true }
   } finally {
     clearTimeout(timer)
   }
