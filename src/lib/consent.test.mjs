@@ -72,8 +72,8 @@ test('nazwy cookies do usunięcia po wycofaniu zgody (GA: _ga, _ga_<ID>, _gid, _
   assert.deepEqual(metaCookieNames(undefined), [])
 })
 
-test('wersja zgody 4: zapisy ze starą wersją (v1, v2) = brak zgody, ponowne pytanie; domyślnie oba marketingowe wyłączone', () => {
-  assert.equal(CONSENT_VERSION, 4)
+test('wersja zgody 5: zapisy ze starą wersją (v1, v2) = brak zgody, ponowne pytanie; domyślnie oba marketingowe wyłączone', () => {
+  assert.equal(CONSENT_VERSION, 5)
   for (const old of [JSON.stringify({ v: 1, analytics: true, marketing: true, ts: NOW }), JSON.stringify({ v: 2, analytics: true, marketing: true, ts: NOW }),
     JSON.stringify({ v: 2, analytics: true, attribution: true, ads: true, ts: NOW }),
     JSON.stringify({ v: 3, analytics: true, attribution: true, ads: true, ts: NOW })]) {
@@ -230,7 +230,7 @@ test('Google Ads Consent Mode za flaga NEXT_PUBLIC_GOOGLE_ADS_CONSENT: OFF = ad_
 
 test('v5 zgody za flaga NEXT_PUBLIC_GOOGLE_ADS_CONSENT: OFF = wersja 4 i teksty bez zmian; ON = wersja 5, Reklamowe z Google Ads i cookies _gcl_*, zdanie o modelu konwersji, ads dostepne', async () => {
   const offCopy = JSON.stringify(CONSENT_COPY)
-  assert.equal(CONSENT_VERSION, 4)
+  assert.equal(CONSENT_VERSION, 5)
   assert.ok(!offCopy.includes('_gcl_aw'))
   assert.ok(!offCopy.includes('model konwersji'))
   const prev = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONSENT
@@ -238,9 +238,9 @@ test('v5 zgody za flaga NEXT_PUBLIC_GOOGLE_ADS_CONSENT: OFF = wersja 4 i teksty 
   try {
     const c = await import('./consent.ts?v5-on')
     const copy = await import('./consentCopy.ts?v5-on')
-    assert.equal(c.CONSENT_VERSION, 5)
+    assert.equal(c.CONSENT_VERSION, 6)
     assert.equal(c.ADS_AVAILABLE, true)
-    assert.equal(c.makeConsent(c.ACCEPT_ALL, NOW).v, 5)
+    assert.equal(c.makeConsent(c.ACCEPT_ALL, NOW).v, 6)
     assert.equal(c.makeConsent(c.ACCEPT_ALL, NOW).ads, true)
     // zapis z v4 = ponowne pytanie
     assert.equal(c.parseConsent(JSON.stringify({ v: 4, analytics: true, attribution: true, ads: false, ts: NOW }), NOW), null)
