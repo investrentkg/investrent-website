@@ -38,11 +38,19 @@ export interface LocalityContent {
   /** Akapit w sekcji miejscowości na hubie i na podstronie. */
   summary: string
   /** Rozszerzony, unikalny tekst podstrony (sekcje H2 + akapity); wymagany do awansu na 'approved'. */
-  sections?: { heading: string; paragraphs: string[] }[]
+  sections?: { heading: string; paragraphs: string[]; bullets?: string[] }[]
+  /** Miejscowości w pobliżu (address_city), z których pokazujemy nasze oferty, gdy w samej miejscowości jest ich mało. */
+  nearby?: string[]
+  /** Wyłącznie prawdziwe, nasze zdjęcia miejsca (bez zdjęć z sieci i grafik AI); brak = brak zdjęcia. */
+  heroImage?: { src: string; alt: string }
+  contentImage?: { src: string; alt: string }
   faq?: { q: string; a: string }[]
+  /** Jedno zdanie wezwania pod treścią (telefon i przycisk dodaje szablon). */
+  closing?: string
 }
 
-export const BEACH_RANGE = 'od ok. 100 m do ok. 1 km (zależnie od oferty)'
+/** Źródło dojazdu (km i minuty) w polach distanceKm/driveMin: trasa samochodem z centrum Kołobrzegu, OpenStreetMap/OSRM, pomiar 15.10.2026. */
+export const DISTANCE_SOURCE = 'OpenStreetMap (OSRM), pomiar 15.10.2026'
 
 export const LOCALITIES: LocalityContent[] = [
   {
@@ -78,16 +86,23 @@ export const LOCALITIES: LocalityContent[] = [
     name: 'Sianożęty',
     cityNames: ['Sianożęty', 'Sianozety'],
     gmina: 'Ustronie Morskie',
+    nearby: ['Ustronie Morskie', 'Bagicz', 'Podczele'],
     distanceKm: 'ok. 13 km',
     driveMin: 'ok. 16 min',
     residents: null,
     bus: 'linia Ustronie – Kołobrzeg',
     school: 'w Ustroniu Morskim',
     // RCN, obręb Sianożęty od 2024-10-01: 3 transakcje -> brak mediany
-    rcn: { n: 3, medianPerM2: null, period: 'od 10.2024' },
-    status: 'draft',
+    rcn: null,
+    status: 'approved',
     summary:
-      'Sianożęty to niewielka miejscowość w gminie Ustronie Morskie, ok. 13 km od centrum Kołobrzegu (ok. 16 minut autem), sąsiadująca z Ustroniem Morskim. Dominuje zabudowa apartamentowa, hotele i pensjonaty. Najbliższa szkoła podstawowa jest w Ustroniu Morskim; przynależność do obwodu potwierdza gmina.',
+      'Sianożęty leżą w gminie Ustronie Morskie, tuż obok Ustronia Morskiego, z którym łączy je zabudowa, choć formalnie to osobna, mniejsza miejscowość. Przeważają apartamenty, hotele i pensjonaty; latem jest tu turystycznie, poza sezonem cicho.',
+    sections: [
+      { heading: 'Dojazd i okolica', paragraphs: ['Do Kołobrzegu jest stąd nieco bliżej niż z Ustronia Morskiego. Dojedziesz autem albo autobusem z Ustronia Morskiego przez Sianożęty, Bagicz i Podczele. Szkoła podstawowa jest w Ustroniu Morskim, liceum w Kołobrzegu.'] },
+      { heading: 'Co sprawdzić przed zakupem', paragraphs: [], bullets: ['**Plan miejscowy.** To inna gmina niż Kołobrzeg: plan, podatek od nieruchomości i opłaty lokalne ustala urząd gminy Ustronie Morskie, więc nie przenoś zasad z Kołobrzegu.', '**Rozkład autobusu.** To linia prywatna, więc sprawdź rozkład poza sezonem u przewoźnika i porównaj go z godzinami pracy lub lekcji.', '**Apartament w obiekcie z recepcją.** Zapytaj o zarządcę i o rozliczanie kosztów w miesiącach bez gości.'] },
+    ],
+    faq: [],
+    closing: 'Jeśli chcesz kupić albo sprzedać nieruchomość w Sianożętach, zadzwoń lub napisz do biura Invest Rent.',
   },
   {
     slug: 'ustronie-morskie',
@@ -122,16 +137,23 @@ export const LOCALITIES: LocalityContent[] = [
     name: 'Dźwirzyno',
     cityNames: ['Dźwirzyno', 'Dzwirzyno'],
     gmina: 'Kołobrzeg',
+    nearby: ['Grzybowo', 'Mrzeżyno'],
     distanceKm: 'ok. 14 km',
     driveMin: 'ok. 22 min',
     residents: null,
     bus: 'Express Bus, PKS',
     school: 'w miejscowości',
     // RCN, obręb Dźwirzyno od 2024-10-01: 7 transakcji -> brak mediany (próba < 10)
-    rcn: { n: 7, medianPerM2: null, period: 'od 10.2024' },
-    status: 'draft',
+    rcn: null,
+    status: 'approved',
     summary:
-      'Dźwirzyno leży w gminie Kołobrzeg, ok. 14 km od centrum miasta (ok. 22 minuty autem), między morzem a jeziorem Resko Przymorskie. Latem miejscowość żyje turystyką. Do Kołobrzegu kursują autobusy Express Bus i PKS; w miejscowości są szkoła podstawowa i sklepy. W ofercie bywa apartament w kameralnym kompleksie, kilka minut spacerem od plaży.',
+      'Dźwirzyno to miejscowość w gminie Kołobrzeg, położona między morzem a jeziorem Resko Przymorskie. W sezonie przybywa tu wyraźnie osób, poza nim jest cicho; dominują apartamenty, hotele i pensjonaty.',
+    sections: [
+      { heading: 'Dojazd i okolica', paragraphs: ['Do Kołobrzegu dojedziesz autem albo autobusem: kursują Express Bus i PKS Gryfice, a rozkłady podają przewoźnicy. Na miejscu są sklepy i szkoła podstawowa, liceum jest w Kołobrzegu.'] },
+      { heading: 'Co sprawdzić przed zakupem', paragraphs: [], bullets: ['**Dwie odległości.** Do plaży i do jeziora. W ogłoszeniu nie zawsze podano obie, więc dopytaj o każdą i przejdź obie trasy pieszo.', '**Apartament w obiekcie z obsługą.** Przeczytaj umowę z operatorem i regulamin wspólnoty: kto prowadzi najem i jakie są koszty poza sezonem.', '**Plan miejscowy.** Dla działki, na której stoi budynek, sprawdzasz go w gminie Kołobrzeg.'] },
+    ],
+    faq: [],
+    closing: 'Jeśli myślisz o kupnie lub sprzedaży w Dźwirzynie, zadzwoń lub napisz do biura Invest Rent.',
   },
   {
     // SZKIC 10.11.2026 (SEO): status 'hidden' - nic publicznego do czasu: Krytyk >= 9 + Prawnik + niezależny recenzent faktów + zgoda Daniela.
