@@ -13,7 +13,7 @@ import Breadcrumb from '@/components/Breadcrumb'
 import { getOffice } from '@/lib/api'
 import { loadAllOffers } from '@/lib/allOffers'
 import { HUB, LOCALITIES, getLocality, isLocalityVisible } from '@/content/miejscowosci'
-import { foldCity, summarizeCity, formatOffersCount, formatPriceCell, formatRcnCell } from '@/lib/localityOffers'
+import { MIN_SAMPLE_FOR_PRICE, foldCity, summarizeCity, formatOffersCount, formatPriceCell, formatRcnCell } from '@/lib/localityOffers'
 import { serializeJsonLd } from '@/lib/jsonLd'
 import type { Metadata } from 'next'
 import { buildBreadcrumbJsonLd } from '@/lib/seoSchemas'
@@ -51,8 +51,10 @@ export default async function LocalityPage({ params }: { params: { slug: string 
   const office = await getOffice()
   const { offers, complete } = await loadAllOffers()
   const s = summarizeCity(offers, l.cityNames)
-  const showOffersCount = complete && s.count > 0
-  const showPrices = complete && formatPriceCell(s) !== '—'
+  // Wiersze o ofertach i cenach (oraz przypis o cenach) pokazujemy razem, dopiero od MIN_SAMPLE_FOR_PRICE ofert; przy mniejszej liczbie znikają oba.
+  const enoughOffers = complete && s.count >= MIN_SAMPLE_FOR_PRICE
+  const showOffersCount = enoughOffers
+  const showPrices = enoughOffers && !!s.price
   const showRcn = l.rcn?.medianPerM2 != null
   const local = new Set(l.cityNames.map(foldCity))
   const near = new Set((l.nearby ?? []).map(foldCity))
@@ -62,7 +64,9 @@ export default async function LocalityPage({ params }: { params: { slug: string 
   const p: React.CSSProperties = { fontSize: 15, color: '#374151', lineHeight: 1.8, marginBottom: 12 }
   const h2: React.CSSProperties = { fontFamily: 'var(--font-montserrat)', fontWeight: 800, fontSize: 22, color: '#0d2a5c', margin: '28px 0 10px' }
   const o = office ?? { name: '', logo_url: '/logo.png', address: '', phone: '', email: '', website: null, working_hours: null }
-  const telLabel = (o.phone || '+48 731 554 341').replace(/^\+48\s?/, '')
+  // Telefon zawsze w zapisie „731 554 341”, także gdy dane biura mają go bez spacji (np. +48731554341).
+  const telDigits = (o.phone || '731554341').replace(/\D/g, '').replace(/^48(?=\d{9}$)/, '')
+  const telLabel = telDigits.length === 9 ? `${telDigits.slice(0, 3)} ${telDigits.slice(3, 6)} ${telDigits.slice(6)}` : (o.phone || '731 554 341')
   const telHref = (o.phone || '+48731554341').replace(/[^\d+]/g, '')
 
   return (
