@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { areaLabel, cityLabel, offerPageTitle, roomsLabel, OFFER_TITLE_MAX } from './offerTitle.ts'
+import { offerPhotoAlt, areaLabel, cityLabel, offerPageTitle, roomsLabel, OFFER_TITLE_MAX } from './offerTitle.ts'
 
 const flat = { title: 'Przykład', property_type: 'mieszkanie', transaction_type: 'sprzedaz', address_city: 'Kołobrzeg', rooms_count: 2, area: 43.69 }
 
@@ -78,4 +78,24 @@ test('strona oferty: ten sam tytuł w title, og i twitter, H1 bez zmian', () => 
   assert.match(page, /: buildPageMeta\(\{ title: \{ absolute: pageTitle \}, description, path: `\/oferty\//)
   const client = readFileSync(new URL('../app/(pl)/oferty/[id]/OfferDetailClient.tsx', import.meta.url), 'utf8')
   assert.match(client, /<h1 className="offer-title"[\s\S]{0,200}\{offer\.title \?\?/)
+})
+
+test('offerPhotoAlt: tylko typ, pokoje, metraż i miejscowość; brak danych nie daje null ani ulicy z tytułu', () => {
+  const full = { title: 'Apartament Rezydencja Morska, ul. Kwiatowa 10', property_type: 'mieszkanie', rooms_count: 3, area: 62, address_city: 'Kołobrzeg' }
+  assert.equal(offerPhotoAlt(full), 'Mieszkanie 3 pokoje, 62 m², Kołobrzeg')
+  // brak miejscowości: bez przecinka na końcu, bez „null"
+  assert.equal(offerPhotoAlt({ ...full, address_city: null }), 'Mieszkanie 3 pokoje, 62 m²')
+  assert.equal(offerPhotoAlt({ ...full, address_city: '  , ' }), 'Mieszkanie 3 pokoje, 62 m²')
+  // brak wszystkich danych: sam bezpieczny typ ogólny
+  assert.equal(offerPhotoAlt({ title: 'Przy ul. Długiej 5', property_type: null, address_city: null }), 'Nieruchomość')
+  for (const o of [full, { ...full, address_city: undefined }, { title: 'x' }]) {
+    const s = offerPhotoAlt(o)
+    assert.ok(!/null|undefined|Kwiatowa|Rezydencja|Długiej/i.test(s), s)
+  }
+})
+
+test('strona oferty: opis zdjęć z offerPhotoAlt, bez awaryjnego tytułu ogłoszenia i interpolacji miejscowości', () => {
+  const client = readFileSync(new URL('../app/(pl)/oferty/[id]/OfferDetailClient.tsx', import.meta.url), 'utf8')
+  assert.match(client, /const photoLabel = offerPhotoAlt\(offer\)/)
+  assert.doesNotMatch(client, /photoLabel = [\s\S]{0,200}offer\.title/)
 })

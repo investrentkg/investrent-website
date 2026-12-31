@@ -63,6 +63,11 @@ export function offerCardTitle(offer: TitleOffer): string {
   return [[typeLabel(offer), roomsPartOf(offer)].filter(Boolean).join(' '), areaLabel(offer.area)].filter(Boolean).join(', ')
 }
 
+/** Opis zdjęć oferty (alt): typ, pokoje, metraż i miejscowość; składany tylko z dostępnych, oczyszczonych członów, bez ulicy, nazwy inwestycji i tytułu ogłoszenia. */
+export function offerPhotoAlt(offer: TitleOffer): string {
+  return [offerCardTitle(offer), cityLabel(offer.address_city)].filter(Boolean).join(', ')
+}
+
 export function offerPageTitle(offer: TitleOffer): string {
   const head = [typeLabel(offer), TRANSACTION_LABEL[offer.transaction_type ?? '']].filter(Boolean).join(' ')
   const city = cityLabel(offer.address_city)
