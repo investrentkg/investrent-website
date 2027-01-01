@@ -6,7 +6,7 @@ import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
   clearLeadChannel, getLeadChannel, readStoredLeadChannel, rememberLeadChannel, UTM_SOURCE_CHANNEL, LEAD_CHANNELS,
-  registerChannelConsentCheck, clearStoredAttribution,
+  registerChannelConsentCheck, clearStoredAttribution, gateChannel,
 } from './attribution.ts'
 import { CHANNEL_CONSENT_FROM, channelConsentOk } from './consent.ts'
 import { UTM_SLOWNIK } from './utmSlownik.ts'
@@ -567,4 +567,89 @@ test('AttributionCapture: ir_attr kasowany zawsze, gdy brak zgody Marketingowe (
   assert.ok(/clearLeadChannel\(\)[^\n]*\n\s*clearStoredAttribution\(\)/.test(src))
   const store = readFileSync(new URL('./consentStore.ts', import.meta.url), 'utf8')
   assert.ok(/export function hasChannelConsent\(\): boolean \{ return channelConsentOk\(getConsent\(\)\) \}/.test(store))
+})
+
+// ---- PR 294, recenzja Codexa na b14d6183: jedna bramka kanalu (gateChannel) w dwoch waskich gardlach; test tabelaryczny ----
+function gates(marketing, channel) { registerMarketingConsentCheck(() => marketing); registerChannelConsentCheck(() => channel) }
+function resetGates() { clearLeadChannel(); registerMarketingConsentCheck(null); registerChannelConsentCheck(null) }
+
+test('gateChannel: bramka zamknieta usuwa tylko channel, otwarta zostawia obiekt bez zmian', () => {
+  gates(true, false)
+  try {
+    const o = { utm_source: 'meta', channel: 'google' }
+    assert.deepEqual(gateChannel(o), { utm_source: 'meta' })
+    assert.deepEqual(o, { utm_source: 'meta', channel: 'google' }) // nie mutuje
+    assert.equal(gateChannel(null), null)
+    assert.equal(gateChannel(undefined), undefined)
+    const noCh = { utm_source: 'meta' }
+    assert.equal(gateChannel(noCh), noCh)
+  } finally { resetGates() }
+  gates(true, true)
+  try { const o = { channel: 'google' }; assert.equal(gateChannel(o), o) } finally { resetGates() }
+  // marketing zamkniete = bramka kanalu zamknieta, nawet gdy druga bramka mowi tak
+  gates(false, true)
+  try { assert.deepEqual(gateChannel({ channel: 'google', utm_source: 'a' }), { utm_source: 'a' }) } finally { resetGates() }
+})
+
+// Kazda droga, ktora kanal moze wejsc na wyjscie: pamiec strony, ir_attr, payload, jawny argument.
+const PATHS = {
+  'pamiec strony': { setup: () => { clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/') }, storage: () => memStorage(), payload: () => ({ source: 'x' }), arg: () => ({ utm_source: 'meta' }) },
+  'ir_attr': { setup: () => clearLeadChannel(), storage: () => memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'meta', channel: 'google' }) }), payload: () => ({ source: 'x' }), arg: () => ({ utm_source: 'meta' }) },
+  'payload': { setup: () => clearLeadChannel(), storage: () => memStorage(), payload: () => ({ source: 'x', attribution: { utm_source: 'meta', channel: 'google' } }), arg: () => ({ utm_source: 'meta' }) },
+  'jawny argument': { setup: () => clearLeadChannel(), storage: () => memStorage(), payload: () => ({ source: 'x' }), arg: () => ({ utm_source: 'meta', channel: 'google' }) },
+}
+for (const [name, path] of Object.entries(PATHS)) {
+  test(`kanal: droga "${name}" x bramka zamknieta = brak kanalu na wyjsciu i w zapisie, UTM zostaje`, () => {
+    for (const [marketing, channel] of [[true, false], [false, false], [false, true]]) {
+      gates(marketing, channel)
+      try {
+        path.setup()
+        const st = path.storage()
+        const out = withAttribution(path.payload(), path.arg(), st)
+        assert.ok(!JSON.stringify(out).includes('"channel"'), `wyjscie: ${JSON.stringify(out)}`)
+        // zapisy do ir_attr przez oba zapisujace wejscia
+        if (marketing) {
+          captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
+          rememberLeadChannel(st)
+          const raw = st.getItem(ATTRIBUTION_STORAGE_KEY)
+          assert.ok(raw === null || !raw.includes('channel'), `zapis: ${raw}`)
+          assert.equal(readStoredLeadChannel(st), null)
+          assert.equal(getLeadChannel(st), null)
+        }
+      } finally { resetGates() }
+    }
+    // UTM zostaje na wyjsciu przy bramce kanalu zamknietej (zgoda Marketingowe otwarta)
+    gates(true, false)
+    try {
+      path.setup()
+      const out = withAttribution(path.payload(), path.arg(), path.storage())
+      assert.equal(out.attribution?.utm_source, 'meta')
+    } finally { resetGates() }
+  })
+  test(`kanal: droga "${name}" x bramka otwarta = kanal jest`, () => {
+    gates(true, true)
+    try {
+      path.setup()
+      const st = path.storage()
+      const out = withAttribution(path.payload(), path.arg(), st)
+      assert.equal(out.attribution?.channel, 'google', `wyjscie: ${JSON.stringify(out)}`)
+    } finally { resetGates() }
+  })
+}
+
+test('captureAttribution przy bramce zamknietej nie przepisuje starego kanalu z ir_attr, UTM zapisuje', () => {
+  gates(true, false)
+  try {
+    const st = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'a', channel: 'google' }) })
+    captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
+    const o = JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY))
+    assert.equal(o.utm_source, 'meta')
+    assert.equal('channel' in o, false)
+  } finally { resetGates() }
+  gates(true, true)
+  try {
+    const st = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'a', channel: 'google' }) })
+    captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
+    assert.equal(JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY)).channel, 'google')
+  } finally { resetGates() }
 })

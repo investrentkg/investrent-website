@@ -127,6 +127,7 @@ function readRawStored(storage: StorageLike | null): Record<string, unknown> {
 
 /** Zapisany kanał (sama kategoria z zamkniętej listy, walidowana przy odczycie). */
 export function readStoredLeadChannel(storage: StorageLike | null = getSessionStorage()): LeadChannel | null {
+  if (!channelConsentOkHere()) return null
   const v = readRawStored(storage).channel
   return isLeadChannel(v) ? v : null
 }
@@ -145,7 +146,7 @@ export function rememberLeadChannel(storage?: StorageLike | null): LeadChannel |
   try {
     const o = readRawStored(storage ?? null)
     o.channel = mem
-    storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(o))
+    writeAttrStore(storage, o)
   } catch { /* storage niedostepny: kanal zostaje w pamieci strony */ }
   return mem
 }
@@ -258,6 +259,24 @@ function channelConsentOkHere(): boolean {
   try { return consentOk() && !!channelConsentCheck && channelConsentCheck() === true } catch { return false }
 }
 
+/**
+ * JEDNA funkcja bramkujaca kanal: gdy zgoda na kanal jest zamknieta (channelConsentOk = false), zwraca kopie obiektu BEZ pola channel
+ * (reszta, m.in. UTM, zostaje). Wolana w dwoch waskich gardlach: tuz przed kazdym zapisem do ir_attr (writeAttrStore) i tuz przed kazdym
+ * zwroceniem danych do wysylki (withAttribution, wszystkie galezie). Bramka otwarta = obiekt bez zmian.
+ */
+export function gateChannel<T extends object>(o: T): T
+export function gateChannel<T extends object>(o: T | null | undefined): T | null | undefined
+export function gateChannel<T extends object>(o: T | null | undefined): T | null | undefined {
+  if (!o || typeof o !== 'object' || !('channel' in o) || channelConsentOkHere()) return o
+  const { channel: _dropped, ...rest } = o as T & { channel?: unknown }
+  return rest as unknown as T
+}
+
+/** Jedyny zapis do ir_attr: kanal przechodzi przez bramke tuz przed zapisem. */
+function writeAttrStore(storage: StorageLike | null | undefined, obj: Record<string, unknown>): void {
+  try { storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(gateChannel(obj))) } catch { /* storage niedostepny - trudno */ }
+}
+
 /** Usuwa zapis atrybucji (ir_attr) z przegladarki. Wolane zawsze, gdy brak zgody Marketingowe (takze po wycofaniu w innej karcie). Nigdy nie rzuca. */
 export function clearStoredAttribution(storage: (StorageLike & Partial<Pick<Storage, 'removeItem'>>) | null = getSessionStorage()): void {
   try { storage?.removeItem?.(ATTRIBUTION_STORAGE_KEY) } catch { /* storage niedostepny */ }
@@ -306,7 +325,7 @@ export function captureAttribution(search: string, storage?: StorageLike | null,
   if (merged && merged !== stored) {
     // Zapisany kanal (channel) nie jest czescia Attribution z readStoredAttribution: dokladamy go z powrotem, zeby zapis UTM go nie skasowal.
     const ch = readStoredLeadChannel(storage ?? null)
-    try { storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(ch ? { ...merged, channel: ch } : merged)) } catch { /* storage niedostepny - trudno */ }
+    writeAttrStore(storage, ch ? { ...merged, channel: ch } : { ...merged })
   }
   return merged
 }
@@ -319,24 +338,22 @@ export function getAttribution(storage?: StorageLike | null): Attribution | null
 
 // Dokleja `attribution` do payloadu tylko gdy istnieje i jest niepuste; nie nadpisuje juz ustawionego.
 export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution(), channelStorage?: StorageLike | null): T | (T & { attribution: Attribution }) {
-  // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" (sprawdzana w chwili wysylki), tak jak UTM; tekst w /rodo, /de/datenschutz i tabeli cookies (ir_attr) opisuje takze kanal wejscia (zob. ZRODLO_klienta_tekst_rodo).
-  const consent = channelConsentOkHere()
-  let channel: LeadChannel | null = consent ? getLeadChannel(channelStorage) : null
-  if (!channel && consent && typeof window !== 'undefined' && typeof document !== 'undefined') {
+  // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" udzielona pod nowym tekstem (channelConsentOkHere), sprawdzana w chwili wysylki.
+  // Kazda galaz konczy sie przez gateChannel: kanal z pamieci, ir_attr, payloadu i jawnego argumentu znika z wyjscia, gdy bramka jest zamknieta; UTM zostaje.
+  const allowed = channelConsentOkHere()
+  let channel: LeadChannel | null = allowed ? getLeadChannel(channelStorage) : null
+  if (!channel && allowed && typeof window !== 'undefined' && typeof document !== 'undefined') {
     channel = captureLeadChannel(window.location.search, document.referrer)
     if (channel) rememberLeadChannel(channelStorage)
   }
   if ('attribution' in payload) {
-    const existing = (payload as { attribution?: Attribution }).attribution
-    if (!consent) {
-      // Bez zgody "Marketingowe" kanal nie wychodzi nawet wtedy, gdy payload ma go juz ustawionego; reszta pol bez zmian.
-      if (!existing || typeof existing !== 'object' || !('channel' in existing)) return payload
-      const { channel: _dropped, ...rest } = existing
-      return { ...payload, attribution: Object.keys(rest).length ? rest : null }
-    }
+    const existing = (payload as { attribution?: Attribution | null }).attribution
+    const gated = gateChannel(existing)
+    if (gated !== existing) return { ...payload, attribution: gated && Object.keys(gated).length ? gated : null } as T
     if (!channel || existing?.channel === channel) return payload
-    return { ...payload, attribution: { ...(existing ?? {}), channel } }
+    return { ...payload, attribution: gateChannel({ ...(existing ?? {}), channel }) }
   }
-  if (isEmptyAttribution(attribution) && !channel) return payload
-  return { ...payload, attribution: { ...(isEmptyAttribution(attribution) ? {} : attribution), ...(channel ? { channel } : {}) } }
+  const attr = gateChannel(attribution)
+  if (isEmptyAttribution(attr) && !channel) return payload
+  return { ...payload, attribution: gateChannel({ ...(isEmptyAttribution(attr) ? {} : attr), ...(channel ? { channel } : {}) }) as Attribution }
 }
