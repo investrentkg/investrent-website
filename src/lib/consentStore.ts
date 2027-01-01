@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { clearGclid } from './gclid'
 import {
-  CONSENT_STORAGE_KEY, CONSENT_CHANGE_EVENT, applyChoice, analyticsAllowed, attributionAllowed, adsAllowed, readStoredConsent, writeStoredConsent, gaCookieNames, metaCookieNames, googleAdsCookieNames, cookieDomainCandidates, ATTRIBUTION_SESSION_KEY, GOOGLE_ADS_CONSENT_ENABLED, GCLID_DISCLOSURE_ENABLED,
+  CONSENT_STORAGE_KEY, CONSENT_CHANGE_EVENT, applyChoice, analyticsAllowed, attributionAllowed, adsAllowed, readStoredConsent, writeStoredConsent, gaCookieNames, metaCookieNames, googleAdsCookieNames, cookieDomainCandidates, ATTRIBUTION_SESSION_KEY, GOOGLE_ADS_CONSENT_ENABLED, GCLID_DISCLOSURE_ENABLED, channelConsentOk,
   type ConsentChoice, type ConsentState,
 } from './consent'
 
@@ -81,6 +81,8 @@ export function useConsent(): ConsentState | null | undefined {
 export function hasAnalyticsConsent(): boolean { return analyticsAllowed(getConsent()) }
 /** Marketingowe: zapis atrybucji UTM (dane wyłącznie wewnętrzne). Rozłączne z hasAdsConsent. */
 export function hasAttributionConsent(): boolean { return attributionAllowed(getConsent()) }
+/** Zgoda Marketingowe obejmujaca kanal wejscia (udzielona pod nowym tekstem, ts >= CHANNEL_CONSENT_FROM). */
+export function hasChannelConsent(): boolean { return channelConsentOk(getConsent()) }
 /** Reklamowe: Meta Pixel/CAPI (udostępnianie danych Meta). Do wdrożenia piksela zawsze false. */
 export function hasAdsConsent(): boolean { return adsAllowed(getConsent()) }
 /** Reklamowe w wersji 5 (Meta + Google Ads): tylko przy fladze GOOGLE_ADS_CONSENT_ENABLED (wersja zgody 5) ORAZ zgodzie Reklamowe. Bramka dla pelnego gclid (lib/gclid.ts). */

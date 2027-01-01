@@ -135,6 +135,23 @@ export function googleAdsCookieNames(cookieString: string): string[] {
 /** Utrzymać zgodnie z #42. */
 export const ATTRIBUTION_SESSION_KEY = 'ir_attr'
 
+/**
+ * Kanal wejscia (kategoria: google, facebook, bezposrednio...) to NOWY, szerszy cel zgody "Marketingowe" (opinia Prawnika 1.01.2027):
+ * zgoda udzielona pod starym tekstem go nie obejmuje. Kategorie zapisujemy i wysylamy tylko, gdy zgoda ma znacznik czasu (ts) >= tej stalej
+ * (moment wdrozenia nowych tekstow: baner, /rodo, /de/datenschutz, tabela cookies). null = kanal wylaczony dla wszystkich (bezpieczne ustawienie
+ * do czasu wdrozenia nowych tekstow). UTM dziala jak dotad, CONSENT_VERSION bez zmian.
+ */
+export const CHANNEL_CONSENT_FROM: number | null = null
+
+/** Czy zgoda obejmuje kanal wejscia: zgoda Marketingowe + ts >= from. Brak, uszkodzony lub nieskonczony ts, from=null => false. Nigdy nie rzuca. */
+export function channelConsentOk(state: { attribution?: unknown; ts?: unknown } | null | undefined, from: number | null = CHANNEL_CONSENT_FROM): boolean {
+  try {
+    if (from === null || typeof from !== 'number' || !Number.isFinite(from)) return false
+    if (!state || state.attribution !== true) return false
+    return typeof state.ts === 'number' && Number.isFinite(state.ts) && state.ts >= from
+  } catch { return false }
+}
+
 /** Zdarzenie okna wysyłane po KAŻDEJ zmianie wyboru (detail: ConsentState). Inne moduły (np. atrybucja UTM) mogą nasłuchiwać zamiast odpytywać. */
 export const CONSENT_CHANGE_EVENT = 'ir-consent-change'
 

@@ -6,7 +6,9 @@ import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
   clearLeadChannel, getLeadChannel, readStoredLeadChannel, rememberLeadChannel, UTM_SOURCE_CHANNEL, LEAD_CHANNELS,
+  registerChannelConsentCheck, clearStoredAttribution,
 } from './attribution.ts'
+import { CHANNEL_CONSENT_FROM, channelConsentOk } from './consent.ts'
 import { UTM_SLOWNIK } from './utmSlownik.ts'
 import { attributionAllowed, adsAllowed, makeConsent } from './consent.ts'
 import { postLead } from './leadSubmit.ts'
@@ -285,7 +287,7 @@ test('gbraid/wbraid: w URL tylko flaga gclid_present, bez wartosci', () => {
 })
 
 test('pierwsze przypisanie kanału pozostaje w pamięci strony bez Web Storage (za zgodą Marketingowe)', () => {
-  registerMarketingConsentCheck(() => true)
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
   try {
     assert.equal(captureLeadChannel('', 'https://chatgpt.com/'), 'asystent-ai')
     assert.equal(captureLeadChannel('', 'https://google.com/'), 'asystent-ai')
@@ -336,7 +338,7 @@ test('payload z już ustawionym kanałem: bez zgody Marketingowe kanał jest usu
   // brak zarejestrowanej bramki = odmowa
   assert.deepEqual(withAttribution(withChannel()), { source: 'contact_form', attribution: { utm_source: 'facebook' } })
   // zgoda udzielona: kanał z payloadu zostaje
-  registerMarketingConsentCheck(() => true)
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
   try {
     const out = withAttribution(withChannel())
     assert.equal(out.attribution.utm_source, 'facebook')
@@ -350,7 +352,7 @@ test('utmForLead: utm z adresu do leada tylko za zgodą Marketingowe (cofnięta,
   registerMarketingConsentCheck(() => false)
   try { assert.equal(utmForLead(q, read), '') } finally { registerMarketingConsentCheck(null) }
   assert.equal(utmForLead(q, read), '')
-  registerMarketingConsentCheck(() => true)
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
   try {
     assert.equal(utmForLead(q, read), 'utm_source=meta utm_campaign=wycena')
     assert.equal(utmForLead('', read), '')
@@ -376,7 +378,7 @@ test('wycena: utm do leada tylko przez utmForLead, bez bezpośredniego readUtm(w
 
 // ---- PR 294, recenzja 1.01: kanal przezywa przeladowanie, kategorie zrodel, wycofanie zgody ----
 test('kanal: wejscie z Google -> przeladowanie z wlasnym adresem -> zrodlo zostaje (za zgoda)', () => {
-  registerMarketingConsentCheck(() => true)
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
   const st = memStorage()
   try {
     clearLeadChannel()
@@ -399,13 +401,15 @@ test('kanal: wejscie z Google -> przeladowanie z wlasnym adresem -> zrodlo zosta
 
 test('kanal: "bezposrednio" ustepuje realnemu zrodlu z pozniejszego wejscia, odwrotnie nie', () => {
   const st = memStorage()
-  clearLeadChannel(); captureLeadChannel('', '')
-  assert.equal(rememberLeadChannel(st), 'bezposrednio')
-  clearLeadChannel(); captureLeadChannel('', 'https://www.bing.com/')
-  assert.equal(rememberLeadChannel(st), 'bing')
-  clearLeadChannel(); captureLeadChannel('', 'https://www.facebook.com/')
-  assert.equal(rememberLeadChannel(st), 'bing')
-  clearLeadChannel()
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
+  try {
+    clearLeadChannel(); captureLeadChannel('', '')
+    assert.equal(rememberLeadChannel(st), 'bezposrednio')
+    clearLeadChannel(); captureLeadChannel('', 'https://www.bing.com/')
+    assert.equal(rememberLeadChannel(st), 'bing')
+    clearLeadChannel(); captureLeadChannel('', 'https://www.facebook.com/')
+    assert.equal(rememberLeadChannel(st), 'bing')
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null); registerChannelConsentCheck(null) }
 })
 
 test('kanal: brak zgody = nic w sessionStorage i nic w wysylce', () => {
@@ -426,7 +430,7 @@ test('kanal: zgoda po wejsciu zapisuje kanal z pamieci, UTM go nie kasuje, wycof
   const st = memStorage()
   clearLeadChannel(); captureLeadChannel('', 'https://chatgpt.com/')
   assert.equal(st._m.size, 0) // przed zgoda storage pusty
-  registerMarketingConsentCheck(() => true)
+  registerMarketingConsentCheck(() => true); registerChannelConsentCheck(() => true)
   try {
     assert.equal(rememberLeadChannel(st), 'asystent-ai')
     assert.equal(JSON.parse(st._m.get(ATTRIBUTION_STORAGE_KEY)).channel, 'asystent-ai')
@@ -477,4 +481,90 @@ test('uwagi 3 i 4: fbclid/gclid bez zrodla, aplikacja Google na Androidzie, pocz
 test('oddzwon z kalkulatora: CRM czyta z attribution tylko identyfikatory klikniecia Google, wiec kanalu tam nie wysylamy', () => {
   const src = readFileSync(new URL('./phoneBlockSubmit.ts', import.meta.url), 'utf8')
   assert.ok(!/channel/.test(src))
+})
+
+// ---- PR 294, Prawnik 1.01: kanal tylko przy zgodzie udzielonej pod nowym tekstem; ir_attr kasowany zawsze bez zgody ----
+test('CHANNEL_CONSENT_FROM w tym PR = null (kanal wylaczony do wdrozenia nowych tekstow)', () => {
+  assert.equal(CHANNEL_CONSENT_FROM, null)
+  assert.equal(channelConsentOk({ attribution: true, ts: Date.now() }), false)
+})
+
+test('channelConsentOk: null, zgoda starsza, rowna, nowsza, brak/uszkodzone ts, brak zgody Marketingowe', () => {
+  const from = 1_800_000_000_000
+  assert.equal(channelConsentOk({ attribution: true, ts: from + 1 }, null), false)
+  assert.equal(channelConsentOk({ attribution: true, ts: from - 1 }, from), false)
+  assert.equal(channelConsentOk({ attribution: true, ts: from }, from), true)
+  assert.equal(channelConsentOk({ attribution: true, ts: from + 86_400_000 }, from), true)
+  assert.equal(channelConsentOk({ attribution: false, ts: from + 1 }, from), false)
+  for (const ts of [undefined, null, NaN, Infinity, '1800000000001', {}, []]) {
+    assert.equal(channelConsentOk({ attribution: true, ts }, from), false, `ts=${String(ts)}`)
+  }
+  assert.equal(channelConsentOk({ attribution: true }, from), false)
+  assert.equal(channelConsentOk(null, from), false)
+  assert.equal(channelConsentOk(undefined, from), false)
+  assert.equal(channelConsentOk({ attribution: true, ts: from }, NaN), false)
+  // getter rzucajacy wyjatek nie przerywa
+  const bad = { get attribution() { throw new Error('x') } }
+  assert.equal(channelConsentOk(bad, from), false)
+})
+
+test('bramka kanalu wylaczona (stara zgoda): kanal nie jest zapisywany, czytany ani wysylany, a UTM dziala jak dotad', () => {
+  const st = memStorage()
+  registerMarketingConsentCheck(() => true)
+  registerChannelConsentCheck(() => false)
+  try {
+    clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/')
+    assert.equal(rememberLeadChannel(st), null)
+    assert.equal(st._m.size, 0)
+    assert.equal(getLeadChannel(st), null)
+    // payload, ktory juz ma kanal, traci go; reszta attribution zostaje
+    assert.deepEqual(withAttribution({ source: 'x', attribution: { utm_source: 'meta', channel: 'google' } }, null, st), { source: 'x', attribution: { utm_source: 'meta' } })
+    assert.deepEqual(withAttribution({ source: 'x', attribution: { channel: 'google' } }, null, st), { source: 'x', attribution: null })
+    // UTM z zapisanej atrybucji wychodzi bez kanalu
+    assert.deepEqual(withAttribution({ source: 'x' }, { utm_source: 'meta' }, st), { source: 'x', attribution: { utm_source: 'meta' } })
+    // nawet gdy w storage lezy stary wpis z kanalem (np. reczna edycja), nie wychodzi
+    const st2 = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'meta', channel: 'google' }) })
+    assert.equal(getLeadChannel(st2), null)
+    assert.equal('channel' in (withAttribution({ source: 'x' }, readStoredAttribution(st2), st2).attribution ?? {}), false)
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null); registerChannelConsentCheck(null) }
+})
+
+test('bramka kanalu wlaczona: kanal dziala (zgoda nowsza)', () => {
+  const st = memStorage()
+  registerMarketingConsentCheck(() => true)
+  registerChannelConsentCheck(() => true)
+  try {
+    clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/')
+    assert.equal(rememberLeadChannel(st), 'google')
+    assert.equal(withAttribution({ source: 'x' }, null, st).attribution.channel, 'google')
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null); registerChannelConsentCheck(null) }
+})
+
+test('bez zarejestrowanej bramki kanalu = odmowa (nawet przy zgodzie Marketingowe)', () => {
+  registerMarketingConsentCheck(() => true)
+  registerChannelConsentCheck(null)
+  try {
+    clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/')
+    assert.equal(rememberLeadChannel(memStorage()), null)
+    assert.equal('attribution' in withAttribution({ source: 'x' }, null, memStorage()), false)
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null); registerChannelConsentCheck(null) }
+})
+
+test('clearStoredAttribution: kasuje ir_attr, nie rzuca przy zepsutym storage i braku storage', () => {
+  const m = new Map([[ATTRIBUTION_STORAGE_KEY, '{"utm_source":"a"}']])
+  const st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }
+  clearStoredAttribution(st)
+  assert.equal(m.size, 0)
+  assert.doesNotThrow(() => clearStoredAttribution({ getItem() { return null }, setItem() {}, removeItem() { throw new Error('x') } }))
+  assert.doesNotThrow(() => clearStoredAttribution(null))
+  assert.doesNotThrow(() => clearStoredAttribution({ getItem() { return null }, setItem() {} }))
+})
+
+test('AttributionCapture: ir_attr kasowany zawsze, gdy brak zgody Marketingowe (takze przy starcie, wycofanie w innej karcie), i rejestruje bramke kanalu', () => {
+  const src = readFileSync(new URL('../components/AttributionCapture.tsx', import.meta.url), 'utf8')
+  assert.ok(/if \(!hasAttributionConsent\(\)\) clearStoredAttribution\(\)/.test(src))
+  assert.ok(/registerChannelConsentCheck\(hasChannelConsent\)/.test(src))
+  assert.ok(/clearLeadChannel\(\)[^\n]*\n\s*clearStoredAttribution\(\)/.test(src))
+  const store = readFileSync(new URL('./consentStore.ts', import.meta.url), 'utf8')
+  assert.ok(/export function hasChannelConsent\(\): boolean \{ return channelConsentOk\(getConsent\(\)\) \}/.test(store))
 })

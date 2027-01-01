@@ -136,7 +136,8 @@ export function readStoredLeadChannel(storage: StorageLike | null = getSessionSt
  * Zapisany kanał nie jest nadpisywany; wyjątek: "bezposrednio" ustępuje realnemu źródłu z późniejszego wejścia. Wejście z własnej domeny (null) nic nie zmienia.
  */
 export function rememberLeadChannel(storage?: StorageLike | null): LeadChannel | null {
-  if (storage === undefined) { if (!consentOk()) return null; storage = getSessionStorage() }
+  if (!channelConsentOkHere()) return null
+  if (storage === undefined) storage = getSessionStorage()
   const current = readStoredLeadChannel(storage)
   const mem = pageLeadChannel
   if (!mem) return current
@@ -151,7 +152,8 @@ export function rememberLeadChannel(storage?: StorageLike | null): LeadChannel |
 
 /** Kanał do wysyłki: zapisany w sesji wygrywa z pamięcią strony; bez zgody zawsze null. */
 export function getLeadChannel(storage?: StorageLike | null): LeadChannel | null {
-  if (storage === undefined) { if (!consentOk()) return null; storage = getSessionStorage() }
+  if (!channelConsentOkHere()) return null
+  if (storage === undefined) storage = getSessionStorage()
   return readStoredLeadChannel(storage) ?? pageLeadChannel
 }
 
@@ -249,6 +251,18 @@ function consentOk(): boolean {
   try { return !!marketingConsentCheck && marketingConsentCheck() === true } catch { return false }
 }
 
+// Bramka KANALU wejscia: zgoda Marketingowe udzielona pod nowym tekstem (consent.ts: channelConsentOk / CHANNEL_CONSENT_FROM). Domyslnie (brak rejestracji) = odmowa.
+let channelConsentCheck: (() => boolean) | null = null
+export function registerChannelConsentCheck(fn: (() => boolean) | null): void { channelConsentCheck = fn }
+function channelConsentOkHere(): boolean {
+  try { return consentOk() && !!channelConsentCheck && channelConsentCheck() === true } catch { return false }
+}
+
+/** Usuwa zapis atrybucji (ir_attr) z przegladarki. Wolane zawsze, gdy brak zgody Marketingowe (takze po wycofaniu w innej karcie). Nigdy nie rzuca. */
+export function clearStoredAttribution(storage: (StorageLike & Partial<Pick<Storage, 'removeItem'>>) | null = getSessionStorage()): void {
+  try { storage?.removeItem?.(ATTRIBUTION_STORAGE_KEY) } catch { /* storage niedostepny */ }
+}
+
 /** Jeden wspolny warunek: parametry utm_* z adresu trafiaja do leada (notatki) tylko za zgoda "Marketingowe", sprawdzana w chwili wysylki. */
 export function utmForLead(search: string, read: (search: string) => string): string {
   return consentOk() ? read(search) : ''
@@ -306,7 +320,7 @@ export function getAttribution(storage?: StorageLike | null): Attribution | null
 // Dokleja `attribution` do payloadu tylko gdy istnieje i jest niepuste; nie nadpisuje juz ustawionego.
 export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution(), channelStorage?: StorageLike | null): T | (T & { attribution: Attribution }) {
   // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" (sprawdzana w chwili wysylki), tak jak UTM; tekst w /rodo, /de/datenschutz i tabeli cookies (ir_attr) opisuje takze kanal wejscia (zob. ZRODLO_klienta_tekst_rodo).
-  const consent = consentOk()
+  const consent = channelConsentOkHere()
   let channel: LeadChannel | null = consent ? getLeadChannel(channelStorage) : null
   if (!channel && consent && typeof window !== 'undefined' && typeof document !== 'undefined') {
     channel = captureLeadChannel(window.location.search, document.referrer)
