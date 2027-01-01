@@ -484,9 +484,10 @@ test('oddzwon z kalkulatora: CRM czyta z attribution tylko identyfikatory klikni
 })
 
 // ---- PR 294, Prawnik 1.01: kanal tylko przy zgodzie udzielonej pod nowym tekstem; ir_attr kasowany zawsze bez zgody ----
-test('CHANNEL_CONSENT_FROM w tym PR = null (kanal wylaczony do wdrozenia nowych tekstow)', () => {
-  assert.equal(CHANNEL_CONSENT_FROM, null)
-  assert.equal(channelConsentOk({ attribution: true, ts: Date.now() }), false)
+test('CHANNEL_CONSENT_FROM: data wdrozenia nowych tekstow; zgoda sprzed tej daty nie obejmuje kanalu', () => {
+  assert.equal(typeof CHANNEL_CONSENT_FROM, 'number')
+  assert.equal(channelConsentOk({ attribution: true, ts: CHANNEL_CONSENT_FROM - 1 }), false)
+  assert.equal(channelConsentOk({ attribution: true, ts: CHANNEL_CONSENT_FROM }), true)
 })
 
 test('channelConsentOk: null, zgoda starsza, rowna, nowsza, brak/uszkodzone ts, brak zgody Marketingowe', () => {

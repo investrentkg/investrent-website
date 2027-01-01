@@ -141,7 +141,9 @@ export const ATTRIBUTION_SESSION_KEY = 'ir_attr'
  * (moment wdrozenia nowych tekstow: baner, /rodo, /de/datenschutz, tabela cookies). null = kanal wylaczony dla wszystkich (bezpieczne ustawienie
  * do czasu wdrozenia nowych tekstow). UTM dziala jak dotad, CONSENT_VERSION bez zmian.
  */
-export const CHANNEL_CONSENT_FROM: number | null = null
+// USTAWIENIE DATY (ta galaz, teksty Prawnika): 04.01.2027 00:00 czasu polskiego. PRZED scaleniem ustawic na moment wdrozenia banera z nowym opisem Marketingowych
+// (zgody udzielone pod starym tekstem, takze miedzy ta data a wdrozeniem, nie obejmuja kanalu).
+export const CHANNEL_CONSENT_FROM: number | null = Date.parse('2027-01-04T00:00:00+01:00')
 
 /** Czy zgoda obejmuje kanal wejscia: zgoda Marketingowe + ts >= from. Brak, uszkodzony lub nieskonczony ts, from=null => false. Nigdy nie rzuca. */
 export function channelConsentOk(state: { attribution?: unknown; ts?: unknown } | null | undefined, from: number | null = CHANNEL_CONSENT_FROM): boolean {
