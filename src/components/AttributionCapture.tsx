@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { captureAttribution, captureLeadChannel, registerMarketingConsentCheck } from '@/lib/attribution'
+import { captureAttribution, captureLeadChannel, clearLeadChannel, registerMarketingConsentCheck, rememberLeadChannel } from '@/lib/attribution'
 import { hasAttributionConsent, hasGoogleAdsConsent, onConsentChange } from '@/lib/consentStore'
 import { captureGclid } from '@/lib/gclid'
 
@@ -14,11 +14,19 @@ registerMarketingConsentCheck(hasAttributionConsent)
 export default function AttributionCapture() {
   useEffect(() => {
     captureLeadChannel(window.location.search, document.referrer)
-    if (hasAttributionConsent()) captureAttribution(window.location.search, undefined, window.location.pathname)
+    if (hasAttributionConsent()) {
+      captureAttribution(window.location.search, undefined, window.location.pathname)
+      rememberLeadChannel() // kanal (sama kategoria) przezywa przeladowanie strony: menu i stopka to zwykle linki
+    }
     // Pelna wartosc gclid: osobna kategoria "Reklamowe" v5 (Meta + Google Ads), nie "Marketingowe".
     captureGclid(window.location.search, hasGoogleAdsConsent())
     return onConsentChange((_analytics, attribution) => {
-      if (attribution) captureAttribution(window.location.search, undefined, window.location.pathname)
+      if (attribution) {
+        captureAttribution(window.location.search, undefined, window.location.pathname)
+        rememberLeadChannel() // zgoda po wejsciu: zapisz kanal z pamieci strony
+      } else {
+        clearLeadChannel() // wycofanie: klucz ir_attr kasuje consentStore, tu czyscimy pamiec strony
+      }
       captureGclid(window.location.search, hasGoogleAdsConsent())
     })
   }, [])

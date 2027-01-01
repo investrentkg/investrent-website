@@ -41,9 +41,24 @@ function isGoogleHost(host: string): boolean {
   return /(^|\.)google\.(?:com(?:\.[a-z]{2})?|[a-z]{2}|co\.[a-z]{2})$/.test(host)
 }
 
+// Jawna tabela utm_source -> kategoria dla zrodel, ktore sami wystawiamy (utmSlownik.ts). Test przechodzi po calym slowniku:
+// nowe zrodlo bez wpisu tutaj oblewa test, zamiast cicho wpasc w "inne".
+export const UTM_SOURCE_CHANNEL: Record<string, LeadChannel> = {
+  meta: 'facebook',
+  google_gbp: 'google',
+  strona: 'inne',
+  ulotka: 'inne',
+  partner: 'inne',
+  email: 'inne',
+}
+
+// Poczta i logowanie Google to nie wyszukiwarka: kategoria "inne".
+const GOOGLE_NON_SEARCH_HOSTS = ['mail.google.com', 'accounts.google.com']
+
 function channelFromUtmSource(raw: string): LeadChannel | null {
   const source = raw.trim().toLowerCase().replace(/\s+/g, '-')
   if (OWN_HOSTS.some(domain => hostMatches(source, domain))) return null
+  if (Object.prototype.hasOwnProperty.call(UTM_SOURCE_CHANNEL, source)) return UTM_SOURCE_CHANNEL[source]
   if (['google', 'google-ads', 'adwords'].includes(source)) return 'google'
   if (source === 'bing' || source === 'microsoft-ads') return 'bing'
   if (['chatgpt', 'chatgpt.com', 'openai', 'perplexity', 'perplexity.ai', 'gemini', 'gemini.google.com', 'copilot', 'copilot.microsoft.com', 'claude', 'claude.ai'].includes(source)) return 'asystent-ai'
@@ -52,6 +67,7 @@ function channelFromUtmSource(raw: string): LeadChannel | null {
   if (['direct', 'bezposrednio'].includes(source)) return 'bezposrednio'
   if (ASSISTANT_HOSTS.some(domain => hostMatches(source, domain))) return 'asystent-ai'
   if (hostMatches(source, 'bing.com')) return 'bing'
+  if (GOOGLE_NON_SEARCH_HOSTS.some(domain => hostMatches(source, domain))) return 'inne'
   if (isGoogleHost(source)) return 'google'
   if (SOCIAL_HOSTS.some(domain => hostMatches(source, domain))) return hostMatches(source, 'instagram.com') ? 'instagram' : 'facebook'
   return 'inne'
@@ -63,25 +79,81 @@ export function classifyLeadChannel(search: string, referrer: string): LeadChann
     const source = new URLSearchParams(search).get('utm_source')
     if (source?.trim()) return channelFromUtmSource(source)
   } catch { /* malformed search falls through to the referrer */ }
-  if (!referrer) return 'bezposrednio'
+  if (!referrer) {
+    // Pusty referrer (np. przegladarka w aplikacji Facebooka): identyfikator klikniecia z adresu wskazuje zrodlo, inaczej bezposrednio.
+    try {
+      const q = new URLSearchParams(search)
+      if ((q.get('fbclid') ?? '').trim()) return 'facebook'
+      if (['gclid', 'gbraid', 'wbraid'].some(k => (q.get(k) ?? '').trim())) return 'google'
+    } catch { /* zly adres: bezposrednio */ }
+    return 'bezposrednio'
+  }
   try {
+    // Aplikacja Google na Androidzie (wyszukiwanie) to Google; inne aplikacje android-app to "inne".
+    if (/^android-app:\/\/com\.google\.android\.googlequicksearchbox(\/|$)/i.test(referrer.trim())) return 'google'
     const host = new URL(referrer).hostname.toLowerCase().replace(/\.$/, '')
     if (OWN_HOSTS.some(domain => hostMatches(host, domain))) return null
     if (ASSISTANT_HOSTS.some(domain => hostMatches(host, domain))) return 'asystent-ai'
     if (hostMatches(host, 'bing.com')) return 'bing'
+    if (GOOGLE_NON_SEARCH_HOSTS.some(domain => hostMatches(host, domain))) return 'inne'
     if (isGoogleHost(host)) return 'google'
     if (SOCIAL_HOSTS.some(domain => hostMatches(host, domain))) return hostMatches(host, 'instagram.com') ? 'instagram' : 'facebook'
     return 'inne'
   } catch { return 'inne' }
 }
 
-/** Pierwszy kanał strony zostaje w pamięci bieżącego dokumentu; nie używa Web Storage ani cookies. */
+/** Pierwszy kanał strony zostaje w pamięci bieżącego dokumentu. Do Web Storage trafia wyłącznie przez rememberLeadChannel (za zgodą Marketingowe). */
 export function captureLeadChannel(search: string, referrer: string): LeadChannel | null {
   if (!pageLeadChannel) pageLeadChannel = classifyLeadChannel(search, referrer)
   return pageLeadChannel
 }
 
-export function getLeadChannel(): LeadChannel | null { return pageLeadChannel }
+/** Kanał z pamięci strony (bez storage). */
+export function getMemoryLeadChannel(): LeadChannel | null { return pageLeadChannel }
+
+/** Po wycofaniu zgody: kanał znika z pamięci strony (z przeglądarki kasuje go consentStore razem z kluczem ir_attr). */
+export function clearLeadChannel(): void { pageLeadChannel = null }
+
+function isLeadChannel(v: unknown): v is LeadChannel { return typeof v === 'string' && (LEAD_CHANNELS as readonly string[]).includes(v) }
+
+function readRawStored(storage: StorageLike | null): Record<string, unknown> {
+  try {
+    const raw = storage?.getItem(ATTRIBUTION_STORAGE_KEY)
+    if (!raw) return {}
+    const o = JSON.parse(raw)
+    return o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : {}
+  } catch { return {} }
+}
+
+/** Zapisany kanał (sama kategoria z zamkniętej listy, walidowana przy odczycie). */
+export function readStoredLeadChannel(storage: StorageLike | null = getSessionStorage()): LeadChannel | null {
+  const v = readRawStored(storage).channel
+  return isLeadChannel(v) ? v : null
+}
+
+/**
+ * Zapis kanału z pamięci strony do ir_attr (sessionStorage), WYŁĄCZNIE za zgodą Marketingowe (storage nie podany = sprawdza bramkę).
+ * Zapisany kanał nie jest nadpisywany; wyjątek: "bezposrednio" ustępuje realnemu źródłu z późniejszego wejścia. Wejście z własnej domeny (null) nic nie zmienia.
+ */
+export function rememberLeadChannel(storage?: StorageLike | null): LeadChannel | null {
+  if (storage === undefined) { if (!consentOk()) return null; storage = getSessionStorage() }
+  const current = readStoredLeadChannel(storage)
+  const mem = pageLeadChannel
+  if (!mem) return current
+  if (current && !(current === 'bezposrednio' && mem !== 'bezposrednio')) return current
+  try {
+    const o = readRawStored(storage ?? null)
+    o.channel = mem
+    storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(o))
+  } catch { /* storage niedostepny: kanal zostaje w pamieci strony */ }
+  return mem
+}
+
+/** Kanał do wysyłki: zapisany w sesji wygrywa z pamięcią strony; bez zgody zawsze null. */
+export function getLeadChannel(storage?: StorageLike | null): LeadChannel | null {
+  if (storage === undefined) { if (!consentOk()) return null; storage = getSessionStorage() }
+  return readStoredLeadChannel(storage) ?? pageLeadChannel
+}
 
 // Strona wejscia w sesji (sciezka od "/", bez domeny, query, hasha). Kontrakt CRM: [a-z0-9/_.-], bez "//", max 80 znakow.
 // Sciezka z innymi znakami (np. polskie litery po kodowaniu) jest pomijana, zeby CRM nie dostal wartosci do odrzucenia.
@@ -218,7 +290,9 @@ export function captureAttribution(search: string, storage?: StorageLike | null,
   const stored = readStoredAttribution(storage)
   const merged = mergeAttribution(stored, parseAttribution(search, pathname))
   if (merged && merged !== stored) {
-    try { storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(merged)) } catch { /* storage niedostepny - trudno */ }
+    // Zapisany kanal (channel) nie jest czescia Attribution z readStoredAttribution: dokladamy go z powrotem, zeby zapis UTM go nie skasowal.
+    const ch = readStoredLeadChannel(storage ?? null)
+    try { storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(ch ? { ...merged, channel: ch } : merged)) } catch { /* storage niedostepny - trudno */ }
   }
   return merged
 }
@@ -230,12 +304,13 @@ export function getAttribution(storage?: StorageLike | null): Attribution | null
 }
 
 // Dokleja `attribution` do payloadu tylko gdy istnieje i jest niepuste; nie nadpisuje juz ustawionego.
-export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution()): T | (T & { attribution: Attribution }) {
-  // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" (sprawdzana w chwili wysylki), tak jak UTM; /rodo i /de/datenschutz mowia to samo.
+export function withAttribution<T extends object>(payload: T, attribution: Attribution | null = getAttribution(), channelStorage?: StorageLike | null): T | (T & { attribution: Attribution }) {
+  // Kanal wejscia idzie do CRM tylko za zgoda "Marketingowe" (sprawdzana w chwili wysylki), tak jak UTM; tekst w /rodo, /de/datenschutz i tabeli cookies (ir_attr) opisuje takze kanal wejscia (zob. ZRODLO_klienta_tekst_rodo).
   const consent = consentOk()
-  let channel: LeadChannel | null = consent ? getLeadChannel() : null
+  let channel: LeadChannel | null = consent ? getLeadChannel(channelStorage) : null
   if (!channel && consent && typeof window !== 'undefined' && typeof document !== 'undefined') {
     channel = captureLeadChannel(window.location.search, document.referrer)
+    if (channel) rememberLeadChannel(channelStorage)
   }
   if ('attribution' in payload) {
     const existing = (payload as { attribution?: Attribution }).attribution

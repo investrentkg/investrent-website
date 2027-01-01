@@ -5,7 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
+  clearLeadChannel, getLeadChannel, readStoredLeadChannel, rememberLeadChannel, UTM_SOURCE_CHANNEL, LEAD_CHANNELS,
 } from './attribution.ts'
+import { UTM_SLOWNIK } from './utmSlownik.ts'
 import { attributionAllowed, adsAllowed, makeConsent } from './consent.ts'
 import { postLead } from './leadSubmit.ts'
 import { buildLeadRequest, buildPayload } from './valuation.ts'
@@ -370,4 +372,109 @@ test('wycena: utm do leada tylko przez utmForLead, bez bezpośredniego readUtm(w
     assert.match(src, /import \{[^}]*\butmForLead\b[^}]*\} from '@\/lib\/attribution'/, name)
     assert.match(src, /utm(: |\s*=\s*)utmForLead\(window\.location\.search, readUtm\)/, name)
   }
+})
+
+// ---- PR 294, recenzja 1.01: kanal przezywa przeladowanie, kategorie zrodel, wycofanie zgody ----
+test('kanal: wejscie z Google -> przeladowanie z wlasnym adresem -> zrodlo zostaje (za zgoda)', () => {
+  registerMarketingConsentCheck(() => true)
+  const st = memStorage()
+  try {
+    clearLeadChannel()
+    assert.equal(captureLeadChannel('', 'https://www.google.com/'), 'google')
+    assert.equal(rememberLeadChannel(st), 'google')
+    assert.equal(readStoredLeadChannel(st), 'google')
+    // pelne przeladowanie: nowa pamiec strony, referrer = wlasna domena (null), storage zostaje
+    clearLeadChannel()
+    assert.equal(captureLeadChannel('', 'https://www.investrent.com.pl/'), null)
+    assert.equal(rememberLeadChannel(st), 'google')
+    assert.equal(getLeadChannel(st), 'google')
+    assert.equal(withAttribution({ source: 'contact_form' }, null, st).attribution.channel, 'google')
+    // pusty referrer po przeladowaniu ("bezposrednio") nie nadpisuje zapisanego zrodla
+    clearLeadChannel()
+    assert.equal(captureLeadChannel('', ''), 'bezposrednio')
+    assert.equal(rememberLeadChannel(st), 'google')
+    assert.equal(readStoredLeadChannel(st), 'google')
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null) }
+})
+
+test('kanal: "bezposrednio" ustepuje realnemu zrodlu z pozniejszego wejscia, odwrotnie nie', () => {
+  const st = memStorage()
+  clearLeadChannel(); captureLeadChannel('', '')
+  assert.equal(rememberLeadChannel(st), 'bezposrednio')
+  clearLeadChannel(); captureLeadChannel('', 'https://www.bing.com/')
+  assert.equal(rememberLeadChannel(st), 'bing')
+  clearLeadChannel(); captureLeadChannel('', 'https://www.facebook.com/')
+  assert.equal(rememberLeadChannel(st), 'bing')
+  clearLeadChannel()
+})
+
+test('kanal: brak zgody = nic w sessionStorage i nic w wysylce', () => {
+  registerMarketingConsentCheck(() => false)
+  try {
+    clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/')
+    assert.equal(rememberLeadChannel(), null)
+    assert.equal(getLeadChannel(), null)
+    assert.deepEqual(withAttribution({ source: 'contact_form' }), { source: 'contact_form' })
+  } finally { clearLeadChannel(); registerMarketingConsentCheck(null) }
+  // brak zarejestrowanej bramki = odmowa
+  clearLeadChannel(); captureLeadChannel('', 'https://www.google.com/')
+  assert.equal(rememberLeadChannel(), null)
+  clearLeadChannel()
+})
+
+test('kanal: zgoda po wejsciu zapisuje kanal z pamieci, UTM go nie kasuje, wycofanie zostawia nic', () => {
+  const st = memStorage()
+  clearLeadChannel(); captureLeadChannel('', 'https://chatgpt.com/')
+  assert.equal(st._m.size, 0) // przed zgoda storage pusty
+  registerMarketingConsentCheck(() => true)
+  try {
+    assert.equal(rememberLeadChannel(st), 'asystent-ai')
+    assert.equal(JSON.parse(st._m.get(ATTRIBUTION_STORAGE_KEY)).channel, 'asystent-ai')
+    captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
+    assert.equal(readStoredLeadChannel(st), 'asystent-ai')
+    assert.equal(readStoredAttribution(st).utm_source, 'meta')
+  } finally { registerMarketingConsentCheck(null) }
+  // wycofanie: consentStore kasuje klucz, aplikacja czysci pamiec strony
+  st._m.delete(ATTRIBUTION_STORAGE_KEY)
+  clearLeadChannel()
+  registerMarketingConsentCheck(() => false)
+  try {
+    assert.equal(getLeadChannel(), null)
+    assert.equal(readStoredLeadChannel(st), null)
+    assert.deepEqual(withAttribution({ source: 'contact_form' }), { source: 'contact_form' })
+  } finally { registerMarketingConsentCheck(null) }
+})
+
+test('kanal w storage: zla wartosc (reczna edycja) jest ignorowana, zepsuty storage nie rzuca', () => {
+  const st = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ channel: 'http://zle.pl', utm_source: 'a' }) })
+  assert.equal(readStoredLeadChannel(st), null)
+  assert.equal(readStoredLeadChannel(brokenStorage), null)
+})
+
+test('slownik UTM: kazde zrodlo z utmSlownik.ts ma jawna kategorie z listy (nowe zrodlo bez kategorii obleje test)', () => {
+  for (const [key, v] of Object.entries(UTM_SLOWNIK)) {
+    const cat = UTM_SOURCE_CHANNEL[v.utm_source]
+    assert.ok(cat && LEAD_CHANNELS.includes(cat), `zrodlo ${v.utm_source} (${key}) bez kategorii w UTM_SOURCE_CHANNEL`)
+    assert.equal(classifyLeadChannel(`?utm_source=${v.utm_source}`, ''), cat)
+  }
+  assert.equal(classifyLeadChannel('?utm_source=google_gbp&utm_medium=organic', ''), 'google')
+})
+
+test('uwagi 3 i 4: fbclid/gclid bez zrodla, aplikacja Google na Androidzie, poczta i logowanie Google', () => {
+  assert.equal(classifyLeadChannel('?fbclid=abc', ''), 'facebook')
+  assert.equal(classifyLeadChannel('?gclid=abc', ''), 'google')
+  assert.equal(classifyLeadChannel('?gbraid=abc', ''), 'google')
+  assert.equal(classifyLeadChannel('?fbclid=', ''), 'bezposrednio')
+  assert.equal(classifyLeadChannel('?fbclid=abc', 'https://www.investrent.com.pl/'), null)
+  assert.equal(classifyLeadChannel('', 'android-app://com.google.android.googlequicksearchbox/'), 'google')
+  assert.equal(classifyLeadChannel('', 'android-app://com.example.other/'), 'inne')
+  assert.equal(classifyLeadChannel('', 'https://mail.google.com/'), 'inne')
+  assert.equal(classifyLeadChannel('', 'https://accounts.google.com/'), 'inne')
+  assert.equal(classifyLeadChannel('', 'https://www.google.pl/'), 'google')
+  assert.equal(classifyLeadChannel('?utm_source=mail.google.com', ''), 'inne')
+})
+
+test('oddzwon z kalkulatora: CRM czyta z attribution tylko identyfikatory klikniecia Google, wiec kanalu tam nie wysylamy', () => {
+  const src = readFileSync(new URL('./phoneBlockSubmit.ts', import.meta.url), 'utf8')
+  assert.ok(!/channel/.test(src))
 })
