@@ -6,7 +6,7 @@ import {
   ATTRIBUTION_STORAGE_KEY, captureAttribution, captureLeadChannel, classifyLeadChannel, getAttribution, mergeAttribution,
   normalizeAttributionValue, normalizeLandingPage, normalizeUtmContent, parseAttribution, readStoredAttribution, withAttribution, registerMarketingConsentCheck, utmForLead,
   clearLeadChannel, getLeadChannel, readStoredLeadChannel, rememberLeadChannel, UTM_SOURCE_CHANNEL, LEAD_CHANNELS,
-  registerChannelConsentCheck, clearStoredAttribution, gateChannel,
+  registerChannelConsentCheck, clearStoredAttribution, gateChannel, writeAttrStore,
 } from './attribution.ts'
 import { CHANNEL_CONSENT_FROM, channelConsentOk } from './consent.ts'
 import { UTM_SLOWNIK } from './utmSlownik.ts'
@@ -651,5 +651,61 @@ test('captureAttribution przy bramce zamknietej nie przepisuje starego kanalu z 
     const st = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'a', channel: 'google' }) })
     captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
     assert.equal(JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY)).channel, 'google')
+  } finally { resetGates() }
+})
+
+// ---- PR 294, recenzja Codexa (rec_c_www294d): zapis do ir_attr tylko przez gateChannel; landing_page zostaje przy zamknietej bramce ----
+test('writeAttrStore: zapis obiektu z channel przy zamknietej bramce = w ir_attr brak channel, reszta zostaje; otwarta = channel jest', () => {
+  const obj = () => ({ utm_source: 'meta', landing_page: '/kontakt', channel: 'google' })
+  for (const [marketing, channel] of [[true, false], [false, false], [false, true]]) {
+    gates(marketing, channel)
+    try {
+      const st = memStorage()
+      writeAttrStore(st, obj())
+      const o = JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY))
+      assert.equal('channel' in o, false, `bramka ${marketing}/${channel}: ${JSON.stringify(o)}`)
+      assert.equal(o.utm_source, 'meta')
+      assert.equal(o.landing_page, '/kontakt')
+    } finally { resetGates() }
+  }
+  gates(true, true)
+  try {
+    const st = memStorage()
+    writeAttrStore(st, obj())
+    assert.equal(JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY)).channel, 'google')
+  } finally { resetGates() }
+  // brak storage i zepsuty storage nie rzucaja
+  assert.doesNotThrow(() => writeAttrStore(null, obj()))
+  assert.doesNotThrow(() => writeAttrStore(brokenStorage, obj()))
+})
+
+test('zrodlo: jedyny zapis do ir_attr w attribution.ts to writeAttrStore i idzie przez gateChannel', () => {
+  const src = readFileSync(new URL('./attribution.ts', import.meta.url), 'utf8')
+  const writes = src.split('\n').filter(l => /setItem\(\s*ATTRIBUTION_STORAGE_KEY/.test(l))
+  assert.equal(writes.length, 1, writes.join('\n'))
+  assert.ok(/gateChannel\(/.test(writes[0]), writes[0])
+  assert.ok(/function writeAttrStore\(/.test(src))
+  // pozostale moduly nie zapisuja ir_attr bokiem
+  for (const f of ['../components/AttributionCapture.tsx', './consentStore.ts']) {
+    assert.ok(!/setItem\(\s*(ATTRIBUTION_STORAGE_KEY|ATTRIBUTION_SESSION_KEY|'ir_attr')/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f)
+  }
+})
+
+test('landing_page zostaje przy zamknietej bramce kanalu: w zapisie ir_attr i na wyjsciu, obok UTM', () => {
+  gates(true, false)
+  try {
+    const st = memStorage({ [ATTRIBUTION_STORAGE_KEY]: JSON.stringify({ utm_source: 'a', channel: 'google' }) })
+    captureAttribution('?utm_source=meta&utm_campaign=c1', st, '/kontakt')
+    const o = JSON.parse(st.getItem(ATTRIBUTION_STORAGE_KEY))
+    assert.equal(o.landing_page, '/kontakt')
+    assert.equal(o.utm_source, 'meta')
+    assert.equal('channel' in o, false)
+    const out = withAttribution({ source: 'x' }, readStoredAttribution(st), st)
+    assert.deepEqual(out.attribution, { utm_source: 'meta', utm_campaign: 'c1', landing_page: '/kontakt' })
+    // jawny argument z landing_page i channel: landing_page zostaje, channel znika
+    const out2 = withAttribution({ source: 'x' }, { landing_page: '/oferty', channel: 'google' }, st)
+    assert.deepEqual(out2.attribution, { landing_page: '/oferty' })
+    const out3 = withAttribution({ source: 'x', attribution: { landing_page: '/oferty', channel: 'google' } }, null, st)
+    assert.deepEqual(out3.attribution, { landing_page: '/oferty' })
   } finally { resetGates() }
 })

@@ -273,7 +273,7 @@ export function gateChannel<T extends object>(o: T | null | undefined): T | null
 }
 
 /** Jedyny zapis do ir_attr: kanal przechodzi przez bramke tuz przed zapisem. */
-function writeAttrStore(storage: StorageLike | null | undefined, obj: Record<string, unknown>): void {
+export function writeAttrStore(storage: StorageLike | null | undefined, obj: Record<string, unknown>): void {
   try { storage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(gateChannel(obj))) } catch { /* storage niedostepny - trudno */ }
 }
 
