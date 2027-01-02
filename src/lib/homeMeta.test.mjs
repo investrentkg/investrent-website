@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { HOME_TITLE, HOME_DESCRIPTION, pickHomeMeta } from './homeMeta.ts'
 
 test('title strony glownej dokladnie wg zatwierdzonego tekstu', () => {
-  assert.equal(HOME_TITLE, 'Nieruchomości Kołobrzeg | Biuro nieruchomości InvestRent')
+  assert.equal(HOME_TITLE, 'Biuro nieruchomości Kołobrzeg | InvestRent')
 })
 
 test('description strony glownej dokladnie wg zatwierdzonego tekstu', () => {
