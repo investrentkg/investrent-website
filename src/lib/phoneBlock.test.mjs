@@ -53,6 +53,7 @@ test('adapter: callback wysyła attribution (kanał wejścia) tylko gdy niepuste
   const deps = { callbackEnabled: true, callbackUrl: 'https://api.test/cb', fetchImpl: async (_u, i) => { captured = JSON.parse(i.body); return okRes() }, submitLeadFallback: async () => assert.fail('nie powinien być fallback') }
   await sendPhoneRequest({ ...base, attribution }, deps)
   assert.deepEqual(captured.attribution, attribution)
+  assert.deepEqual(captured.utm, { utm_source: 'meta', utm_campaign: 'kol' }, 'utm nadal idzie osobnym polem, attribution dochodzi obok')
   await sendPhoneRequest({ ...base, attribution: {} }, deps)
   assert.ok(!('attribution' in captured), 'pusty obiekt nie jest wysyłany')
   await sendPhoneRequest({ ...base, attribution: null }, deps)
