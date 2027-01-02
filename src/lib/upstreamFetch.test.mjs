@@ -197,6 +197,7 @@ test('lead backup URL keeps the default address and is never the main host', () 
   assert.equal(resolveLeadBackupUrl(BACKUP, BACKUP), null)
   assert.equal(resolveLeadBackupUrl(MAIN, 'http://backup.example.test'), null)
   assert.equal(resolveLeadBackupUrl(MAIN, 'not a url'), null)
+  assert.equal(resolveLeadBackupUrl(MAIN, 'https://api.investrent.com.pl:8443'), null)
 })
 
 test('GET and lead backups never point at the main host', async () => {

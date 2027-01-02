@@ -20,3 +20,5 @@ export function fetchWithFailover(
   init?: RequestInit,
   options?: FetchWithFailoverOptions,
 ): Promise<Response>
+
+export function resolveLeadBackupUrl(mainApiUrl?: string, backupApiUrl?: string): string | null
