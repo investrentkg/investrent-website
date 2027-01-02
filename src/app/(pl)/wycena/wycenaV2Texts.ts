@@ -5,19 +5,19 @@ const fmt = (n: number) => new Intl.NumberFormat('pl-PL', { maximumFractionDigit
 const range = (low: number, high: number) => `${fmt(low)} – ${fmt(high)} zł`
 
 export const WYCENA_V2_TEXTS = {
-  heading: (areaM2: number) => `Orientacyjne ceny · mieszkanie ${areaM2} m²`,
+  heading: (areaM2: number, city: string) => `Orientacyjne ceny · mieszkanie ${areaM2} m², ${city}`,
   offers: {
     title: 'Ceny ofert z ogłoszeń',
-    desc: (areaM2: number, condition: boolean) =>
-      `Tyle właściciele proszą za podobne mieszkania o metrażu ${areaM2} m² (środkowe ok. 50% ogłoszeń).${condition ? '' : ' Orientacyjnie, bez uwzględnienia stanu.'}`,
+    desc: (areaM2: number, place: string, condition: boolean) =>
+      `Tyle właściciele proszą za podobne mieszkania o metrażu ${areaM2} m²${place ? ` ${place}` : ''} (środkowe ok. 50% ogłoszeń).${condition ? '' : ' Orientacyjnie, bez uwzględnienia stanu.'}`,
     meta: (n: number, date: string | null) => `Porównanie: ${n} ${n === 1 ? 'ogłoszenie' : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'ogłoszenia' : 'ogłoszeń')} · dane z portali${date ? `, stan na ${date}` : ''}`,
     empty: 'Za mało danych o cenach ofert dla tego segmentu.',
     amount: range,
   },
   sold: {
     title: 'Ceny sprzedanych mieszkań',
-    desc: (areaM2: number) =>
-      `Tyle kupujący faktycznie zapłacili za podobne mieszkania o metrażu ${areaM2} m² (środkowe ok. 50% transakcji). Orientacyjnie, bez uwzględnienia stanu.`,
+    desc: (areaM2: number, place: string) =>
+      `Tyle kupujący faktycznie zapłacili za podobne mieszkania o metrażu ${areaM2} m²${place ? ` ${place}` : ''} (środkowe ok. 50% transakcji). Orientacyjnie, bez uwzględnienia stanu.`,
     meta: (n: number, asOf: string) => `Porównanie: ${n} ${n === 1 ? 'transakcja' : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'transakcje' : 'transakcji')} · rejestr cen nieruchomości, najnowsze dane: ${asOf}`,
     emptyTitle: 'Za mało danych',
     emptyBody: 'Dla takich parametrów mamy w rejestrze mniej niż 8 podobnych transakcji, więc nie pokazujemy przedziału, żeby nie wprowadzać w błąd.',
