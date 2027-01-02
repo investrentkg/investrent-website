@@ -46,7 +46,7 @@ const TEXT: Record<Locale, {
       {
         title: 'Marketingowe (tylko po zgodzie)',
         rows: [
-          { name: 'ir_attr', kind: 'pamięć sesji (sessionStorage)', provider: OWN.pl, purpose: 'Zapisuje, z jakiej kampanii Państwo przyszli (parametry UTM i znacznik wejścia z linku reklamowego Facebooka; z reklamy Google tylko informacja, że wejście z niej nastąpiło, bez wartości identyfikatora), aby dołączyć to do wysłanego zgłoszenia i mierzyć skuteczność kampanii. Dane pozostają w systemach InvestRent.', lifetime: 'do zamknięcia karty przeglądarki; usuwany od razu po wycofaniu zgody' },
+          { name: 'ir_attr', kind: 'pamięć sesji (sessionStorage)', provider: OWN.pl, purpose: 'Zapisuje, z jakiej kampanii Państwo przyszli (parametry UTM i znacznik wejścia z linku reklamowego Facebooka; z reklamy Google tylko informacja, że wejście z niej nastąpiło, bez wartości identyfikatora), aby dołączyć to do wysłanego zgłoszenia i mierzyć skuteczność kampanii. Dane pozostają w systemach InvestRent. Zapisuje też adres naszej podstrony wejścia oraz ogólną kategorię, skąd Państwo do nas trafili (np. Google, Facebook, wejście bezpośrednie), w celu oceny działań marketingowych.', lifetime: 'do zamknięcia karty przeglądarki; usuwany od razu po wycofaniu zgody' },
         ],
       },
       {
@@ -88,7 +88,7 @@ const TEXT: Record<Locale, {
       {
         title: 'Marketing (nur nach Einwilligung)',
         rows: [
-          { name: 'ir_attr', kind: 'Sitzungsspeicher (sessionStorage)', provider: OWN.de, purpose: 'Speichert, über welche Kampagne Sie zu uns gekommen sind (UTM-Parameter und eine Kennzeichnung des Besuchs über einen Werbelink auf Facebook; bei Google-Werbung nur die Information, dass der Besuch darüber erfolgte, ohne den Wert der Kennung), um dies Ihrer abgesendeten Anfrage beizufügen und die Wirksamkeit der Kampagnen zu messen. Die Angaben verbleiben in den Systemen von Invest Rent.', lifetime: 'bis zum Schließen des Browser-Tabs; wird bei Widerruf der Einwilligung sofort gelöscht' },
+          { name: 'ir_attr', kind: 'Sitzungsspeicher (sessionStorage)', provider: OWN.de, purpose: 'Speichert, über welche Kampagne Sie zu uns gekommen sind (UTM-Parameter und eine Kennzeichnung des Besuchs über einen Werbelink auf Facebook; bei Google-Werbung nur die Information, dass der Besuch darüber erfolgte, ohne den Wert der Kennung), um dies Ihrer abgesendeten Anfrage beizufügen und die Wirksamkeit der Kampagnen zu messen. Die Angaben verbleiben in den Systemen von Invest Rent. Außerdem werden die Adresse unserer Einstiegsseite und eine allgemeine Kategorie Ihrer Herkunft (z. B. Google, Facebook, direkter Aufruf) gespeichert, um unsere Marketingmaßnahmen zu bewerten.', lifetime: 'bis zum Schließen des Browser-Tabs; wird bei Widerruf der Einwilligung sofort gelöscht' },
         ],
       },
       {

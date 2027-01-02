@@ -135,7 +135,7 @@ test('język po ścieżce: /de i /de/... = niemiecki, reszta (także /dekoracje)
     assert.equal(c.ads.desc, c.ads.liveDesc, 'v4: jeden tekst dla stanu aktywnego i planowanego')
     assert.ok(!/(wykorzystujemy|używamy Pixel)/i.test(c.ads.desc), 'ads.desc nie opisuje niewdrożonego Pixela jako faktu')
   }
-  assert.ok(CONSENT_COPY.pl.marketing.desc.startsWith('pozwalają nam mierzyć skuteczność kampanii reklamowych, np. zapisując, z jakiej kampanii przyszedł użytkownik'))
+  assert.ok(CONSENT_COPY.pl.marketing.desc.startsWith('pozwalają nam mierzyć skuteczność naszych kampanii i innych działań marketingowych, np. zapisując, skąd Państwo do nas trafili'))
   assert.equal(CONSENT_COPY.pl.privacyHref, '/rodo')
   assert.equal(CONSENT_COPY.de.privacyHref, '/de/datenschutz')
 })

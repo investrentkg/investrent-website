@@ -55,7 +55,7 @@ export const CONSENT_COPY: Record<ConsentLocale, ConsentCopy> = {
     },
     marketing: {
       name: 'Marketingowe',
-      desc: 'pozwalają nam mierzyć skuteczność kampanii reklamowych, np. zapisując, z jakiej kampanii przyszedł użytkownik.',
+      desc: 'pozwalają nam mierzyć skuteczność naszych kampanii i innych działań marketingowych, np. zapisując, skąd Państwo do nas trafili (z jakiej kampanii, wyszukiwarki lub serwisu).',
     },
     ads: {
       name: 'Reklamowe',
@@ -89,7 +89,7 @@ export const CONSENT_COPY: Record<ConsentLocale, ConsentCopy> = {
     },
     marketing: {
       name: 'Marketing',
-      desc: 'ermöglichen uns, die Wirksamkeit unserer Werbekampagnen zu messen, z. B. indem gespeichert wird, über welche Kampagne Sie zu uns gekommen sind.',
+      desc: 'ermöglichen uns, die Wirksamkeit unserer Kampagnen und anderer Marketingmaßnahmen zu messen, z. B. indem gespeichert wird, woher Sie zu uns gekommen sind (Kampagne, Suchmaschine oder Website).',
     },
     ads: {
       name: 'Werbung',

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CheckCircle, Phone } from 'lucide-react'
 import { submitLead } from '@/lib/api'
 import { LEAD_BACKUP_TIMEOUT_MS, LEAD_TIMEOUT_MS } from '@/lib/leadSubmit'
-import { getAttribution } from '@/lib/attribution'
+import { getAttribution, utmForLead } from '@/lib/attribution'
 import { leadSendFailCode, trackLeadSend, trackLeadSendClick } from '@/lib/funnel'
 import {
   OFFICE_PHONE, TS_STUCK_MS, buildLeadRequest, inAppBrowserClass, isValidPhone, leadBlockReason, readUtm, trackValuation,
@@ -101,7 +101,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
     inFlight.current = true
     setState('sending')
     trackValuation('wycena_lead_submit', { mode, iab: iab(), placement: 'phone_block' })
-    const utm = readUtm(window.location.search)
+    const utm = utmForLead(window.location.search, readUtm)
     try {
       const attribution = attributionWithGclid(getAttribution(), hasGoogleAdsConsent())
       const metaReceipt = metaConsent.getReceipt()
