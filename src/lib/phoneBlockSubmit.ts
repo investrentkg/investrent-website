@@ -6,6 +6,7 @@
 import { markLeadSent } from './leadRepeat.ts'
 import type { EstimateOutcome, FormValues } from './valuation'
 import type { WycenaMetaTracking } from './wycenaMetaPixel'
+import { isEmptyAttribution, type Attribution } from './attribution.ts'
 
 export type PhoneRequestInput = {
   phone: string
@@ -20,6 +21,8 @@ export type PhoneRequestInput = {
   contactWindow?: string | null
   /** Tracking metadata is created only after the existing Marketing category is accepted. */
   metaTracking?: WycenaMetaTracking
+  /** to samo pole attribution co w formularzu leada (kanał wejścia, UTM, landing_page); wysyłane tylko gdy niepuste */
+  attribution?: Attribution | null
 }
 // metaCapi: pole meta_capi z odpowiedzi CRM (jest tylko gdy backend je zwrocil), patrz shouldFireBrowserLead w wycenaMetaPixel.ts.
 export type PhoneRequestResult = { ok: true; via: 'callback' | 'lead'; metaCapi?: unknown; repeat?: boolean } | { ok: false; reason: string }
@@ -77,6 +80,7 @@ export async function sendPhoneRequest(input: PhoneRequestInput, deps: PhoneRequ
           ...(input.contactWindow ? { contact_window: input.contactWindow } : {}),
           ...(input.turnstileToken ? { turnstile_token: input.turnstileToken } : {}),
           ...(input.metaTracking ? { meta_tracking: input.metaTracking } : {}),
+          ...(input.attribution && !isEmptyAttribution(input.attribution) ? { attribution: input.attribution } : {}),
           hp_field: input.honeypot ?? '',
         }),
         signal: AbortSignal.timeout(callbackTimeoutMs),

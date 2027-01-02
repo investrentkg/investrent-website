@@ -47,6 +47,19 @@ test('adapter: callback przekazuje wspólny event_id i metadane wyłącznie z Ma
   assert.deepEqual(captured.meta_tracking, metaTracking)
   assert.ok(!JSON.stringify(captured.meta_tracking).includes(base.phone))
 })
+test('adapter: callback wysyła attribution (kanał wejścia) tylko gdy niepuste, w tym samym kształcie co lead', async () => {
+  const attribution = { channel: 'google', utm_source: 'google', landing_page: '/wycena' }
+  let captured
+  const deps = { callbackEnabled: true, callbackUrl: 'https://api.test/cb', fetchImpl: async (_u, i) => { captured = JSON.parse(i.body); return okRes() }, submitLeadFallback: async () => assert.fail('nie powinien być fallback') }
+  await sendPhoneRequest({ ...base, attribution }, deps)
+  assert.deepEqual(captured.attribution, attribution)
+  await sendPhoneRequest({ ...base, attribution: {} }, deps)
+  assert.ok(!('attribution' in captured), 'pusty obiekt nie jest wysyłany')
+  await sendPhoneRequest({ ...base, attribution: null }, deps)
+  assert.ok(!('attribution' in captured))
+  await sendPhoneRequest(base, deps)
+  assert.ok(!('attribution' in captured))
+})
 test('adapter: flaga off albo brak tokenu = tryb awaryjny (jeden lead), callback nie jest wolany', async () => {
   let fetches = 0, leads = 0
   const deps = (cb) => ({ callbackEnabled: cb, callbackUrl: 'x', fetchImpl: async () => { fetches++; return okRes() }, submitLeadFallback: async () => { leads++; return { ok: true } } })
