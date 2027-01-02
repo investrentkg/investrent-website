@@ -100,6 +100,18 @@ export async function fetchWithFailover(input, init = {}, options = {}) {
   return backup.response
 }
 
+/** Adres zapasowy dla POST /api/public/leads; null, gdy zapas jest ten sam host co glowny albo adres jest niepoprawny. */
+export function resolveLeadBackupUrl(mainApiUrl = MAIN_API_URL, backupApiUrl = BACKUP_API_URL) {
+  try {
+    const main = new URL(mainApiUrl)
+    const backup = new URL(backupApiUrl)
+    if (backup.protocol !== 'https:' || backup.origin === main.origin) return null
+    return `${backup.origin}/api/public/leads`
+  } catch {
+    return null
+  }
+}
+
 export const isUnavailableStatus = status => UNAVAILABLE_STATUSES.has(status) || (status >= 500 && status <= 599)
 
 export function assertUpstreamAvailable(response) {

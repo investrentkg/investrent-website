@@ -4,9 +4,9 @@ import { withAttribution, type Attribution } from '@/lib/attribution'
 import type { WycenaMetaTracking } from '@/lib/wycenaMetaPixel'
 
 import { sortTeam } from '@/lib/teamOrder'
-import { assertUpstreamAvailable, fetchWithFailover, handleApiFetchError } from '@/lib/upstreamFetch.js'
+import { assertUpstreamAvailable, fetchWithFailover, handleApiFetchError, resolveLeadBackupUrl } from '@/lib/upstreamFetch.js'
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.investrent.com.pl'
-const BACKUP_LEAD_API = 'https://srv2313953.hstgr.cloud/api/public/leads'
+const BACKUP_LEAD_API = resolveLeadBackupUrl() ?? undefined
 
 // Zapytania z tej strony do CRM idą z serwera Next.js (SSR), nie z przeglądarki -
 // nigdy nie niosą nagłówka Origin, więc dotychczasowy mechanizm rozpoznawania
