@@ -27,8 +27,8 @@ import type { Metadata } from 'next'
 // Dane spolki z odpisu KRS/VIES z 25.09.2026 - do weryfikacji przed publikacja.
 
 // STAN NA (jedno miejsce): data ma byc zaktualizowana w dniu faktycznego wdrozenia na produkcje.
-// 04.01.2027 = nowe teksty o kanale wejscia (zrodle, skad klient trafil na strone; PR 294 + CHANNEL_CONSENT_FROM w consent.ts; poprzednio 10.12.2026 = wlaczenie dodatkowych pytan kalkulatora (PR #232, NEXT_PUBLIC_WYCENA_DETAILS). Ta sama data w src/app/(de)/de/datenschutz/page.tsx, zdanie "Stand:" (PL i DE jednakowo).
-const POLICY_DATE = '04.01.2027'
+// 02.01.2027 = nowe teksty o kanale wejscia (zrodle, skad klient trafil na strone; PR 294 + CHANNEL_CONSENT_FROM w consent.ts; poprzednio 10.12.2026 = wlaczenie dodatkowych pytan kalkulatora (PR #232, NEXT_PUBLIC_WYCENA_DETAILS). Ta sama data w src/app/(de)/de/datenschutz/page.tsx, zdanie "Stand:" (PL i DE jednakowo).
+const POLICY_DATE = '02.01.2027'
 
 // PRZELACZNIK OKRESOW KALKULATORA (wydanie 28.09.2026): true = wariant A (okresy 12/24 mies.), false = wariant B (ogolny: "nie dluzej niz konieczne").
 // MUSI byc zgodny z RETENTION_VARIANT_A w src/app/wycena/texts.ts (oba naraz: klauzula w kalkulatorze i /rodo musza mowic to samo).

@@ -143,8 +143,8 @@ export const ATTRIBUTION_SESSION_KEY = 'ir_attr'
  */
 // USTAWIENIE DATY (ta galaz, teksty Prawnika): polnoc PO dniu wdrozenia nowych tekstow (banera z nowym opisem Marketingowych), czas polski; dzien
 // wdrozenia + zapas na spieszacy sie zegar klienta (ts zgody pochodzi z zegara przegladarki). Zgody udzielone pod starym tekstem nie obejmuja kanalu.
-// Planowane wdrozenie 04.01.2027 => 05.01.2027 00:00. USTAWIC W DNIU PUBLIKACJI (razem z POLICY_DATE w rodo/page.tsx i Stand w datenschutz/page.tsx = dzien wdrozenia).
-export const CHANNEL_CONSENT_FROM: number | null = Date.parse('2027-01-05T00:00:00+01:00')
+// Wdrozenie 02.01.2027 => 03.01.2027 00:00. USTAWIC W DNIU PUBLIKACJI (razem z POLICY_DATE w rodo/page.tsx i Stand w datenschutz/page.tsx = dzien wdrozenia).
+export const CHANNEL_CONSENT_FROM: number | null = Date.parse('2027-01-03T00:00:00+01:00')
 
 /** Czy zgoda obejmuje kanal wejscia: zgoda Marketingowe + ts >= from. Brak, uszkodzony lub nieskonczony ts, from=null => false. Nigdy nie rzuca. */
 export function channelConsentOk(state: { attribution?: unknown; ts?: unknown } | null | undefined, from: number | null = CHANNEL_CONSENT_FROM): boolean {
