@@ -478,9 +478,17 @@ test('uwagi 3 i 4: fbclid/gclid bez zrodla, aplikacja Google na Androidzie, pocz
   assert.equal(classifyLeadChannel('?utm_source=mail.google.com', ''), 'inne')
 })
 
-test('oddzwon z kalkulatora: CRM czyta z attribution tylko identyfikatory klikniecia Google, wiec kanalu tam nie wysylamy', () => {
+test('oddzwon z kalkulatora: attribution (z kanalem) idzie do CRM, ale tylko ten sam obiekt co w leadzie, bez wlasnego dostepu do kanalu i zgod', () => {
   const src = readFileSync(new URL('./phoneBlockSubmit.ts', import.meta.url), 'utf8')
-  assert.ok(!/channel/.test(src))
+  // callback wysyla pole attribution, jesli niepuste
+  assert.ok(/attribution:\s*input\.attribution/.test(src) && /isEmptyAttribution\(input\.attribution\)/.test(src))
+  // adapter nie czyta kanalu ani sessionStorage sam: zgode Marketingowe i date zgody pilnuje wylacznie attribution.ts (getAttribution)
+  assert.ok(!/channel|sessionStorage|ir_attr|getLeadChannel/.test(src.replace(/\/\/.*$/gm, '')))
+  const ui = readFileSync(new URL('../app/(pl)/wycena/PhoneBlock.tsx', import.meta.url), 'utf8')
+  // ten sam obiekt trafia do callbacku i do lead-fallbacku
+  assert.ok(/attributionWithGclid\(getAttribution\(\)/.test(ui))
+  assert.ok(/utm, attribution, turnstileToken: tsToken/.test(ui))
+  assert.ok(/buildLeadRequest\(\{[^}]*attribution/.test(ui))
 })
 
 // ---- PR 294, Prawnik 1.01: kanal tylko przy zgodzie udzielonej pod nowym tekstem; ir_attr kasowany zawsze bez zgody ----

@@ -116,7 +116,7 @@ export default function PhoneBlock({ outcome, values, onDone, funnelVariant }: {
         variant: WYCENA_FUNNEL_EVENTS_V2 ? funnelVariant : undefined,
       })
       const r = await sendPhoneRequest(
-        { phone, valuationToken: token, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION, values, outcome, utm, turnstileToken: tsToken, honeypot: hp, contactWindow: mc && win ? win : null, metaTracking },
+        { phone, valuationToken: token, consentVersion: mc ? CONSENT_VERSION : PHONE_BLOCK_CONSENT_VERSION, values, outcome, utm, attribution, turnstileToken: tsToken, honeypot: hp, contactWindow: mc && win ? win : null, metaTracking },
         {
           callbackEnabled: CALLBACK_ON, callbackUrl: CALLBACK_URL, freshToken,
           submitLeadFallback: async (fallbackToken, remainingTimeoutMs = 30000) => {
