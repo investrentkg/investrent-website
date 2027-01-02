@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assertUpstreamAvailable, DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover, handleApiFetchError, isUnavailableStatus } from './upstreamFetch.js'
+import { assertUpstreamAvailable, DEFAULT_BACKUP_API_URL, UPSTREAM_TIMEOUT_MS, fetchWithFailover, handleApiFetchError, isUnavailableStatus, resolveLeadBackupUrl } from './upstreamFetch.js'
 
 const MAIN = 'https://api.investrent.com.pl'
 const BACKUP = 'https://backup.example.test'
@@ -188,4 +188,21 @@ test('preview returns null and warns once for upstream failures', () => {
 test('production rethrows upstream failures', () => {
   const error = Object.assign(new Error('upstream unavailable'), { name: 'UpstreamUnavailableError' })
   assert.throws(() => handleApiFetchError(error, 'production'), caught => caught === error)
+})
+
+test('lead backup URL keeps the default address and is never the main host', () => {
+  assert.equal(resolveLeadBackupUrl(MAIN, DEFAULT_BACKUP_API_URL), `${DEFAULT_BACKUP_API_URL}/api/public/leads`)
+  assert.equal(resolveLeadBackupUrl(MAIN, BACKUP), `${BACKUP}/api/public/leads`)
+  assert.equal(resolveLeadBackupUrl(MAIN, `${MAIN}/`), null)
+  assert.equal(resolveLeadBackupUrl(BACKUP, BACKUP), null)
+  assert.equal(resolveLeadBackupUrl(MAIN, 'http://backup.example.test'), null)
+  assert.equal(resolveLeadBackupUrl(MAIN, 'not a url'), null)
+  assert.equal(resolveLeadBackupUrl(MAIN, 'https://api.investrent.com.pl:8443'), null)
+  assert.equal(resolveLeadBackupUrl(MAIN, 'https://api.investrent.com.pl.'), null)
+})
+
+test('GET and lead backups never point at the main host', async () => {
+  const calls = []
+  await fetchWithFailover(url, {}, { mainApiUrl: MAIN, backupApiUrl: MAIN, fetchImpl: async input => { calls.push(String(input)); return response(503) } })
+  assert.deepEqual(calls, [url])
 })
